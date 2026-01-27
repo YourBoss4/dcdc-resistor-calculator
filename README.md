@@ -255,7 +255,7 @@ The program automatically tests the following Vout/VFB combinations:
 - 修复浮点数精度问题
 - 优化输出格式
 - 支持中英文双语输出
-- 修复术语错误（"精度" → "误差"）
+- 修复术语错误（"误差" → "精度"）
 
 ### V0.2
 - Add single resistor support with highest priority
