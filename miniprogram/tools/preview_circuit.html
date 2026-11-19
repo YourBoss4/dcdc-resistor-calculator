@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电路示意图预览 · DCDC 电阻计算器</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #f3f4f8;
+    color: #1c1f2b;
+    padding: 32px 24px 48px;
+    transition: background .2s, color .2s;
+  }
+  body.dark { background: #0f1117; color: #e6e8f0; }
+
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  .sub {
+    font-size: 13px; color: #5a5f70; margin-bottom: 20px; line-height: 1.8;
+    padding: 12px 16px; background: rgba(99, 102, 241, 0.07);
+    border-left: 3px solid #6366f1; border-radius: 0 8px 8px 0;
+  }
+  body.dark .sub {
+    color: #aab0c0; background: rgba(129, 140, 248, 0.12); border-left-color: #818cf8;
+  }
+  .sub strong { color: #6366f1; }
+  body.dark .sub strong { color: #a5b4fc; }
+
+  .toolbar { margin-bottom: 24px; display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-size: 13px; font-weight: 500;
+    padding: 9px 18px; border-radius: 8px; cursor: pointer;
+    border: 1px solid #d2d5df; background: #fff; color: #3a3f4e;
+  }
+  body.dark button { background: #1c1f2b; border-color: #2a2e3f; color: #aab0c0; }
+  button:hover { border-color: #6366f1; color: #6366f1; }
+  button.on { background: #6366f1; border-color: #6366f1; color: #fff; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    max-width: 1000px;
+  }
+
+  /* 仿真小程序卡片 */
+  .card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 18px 16px 14px;
+    box-shadow: 0 2px 10px rgba(31,35,64,.06);
+    transition: background .2s;
+  }
+  body.dark .card { background: #1c1f2b; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+
+  .card-title {
+    font-size: 15px; font-weight: 600; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before {
+    content: ''; width: 4px; height: 16px; border-radius: 3px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  }
+  .cd-wrap { display: flex; justify-content: center; padding: 6px 0 2px; }
+  canvas { display: block; }
+
+  .tip {
+    text-align: center; font-size: 11px; color: #8b90a0;
+    margin-top: 8px; line-height: 1.6;
+  }
+  .tip.accent { color: #6366f1; font-weight: 600; margin-top: 4px; }
+  body.dark .tip.accent { color: #818cf8; }
+
+  .case-label {
+    font-size: 12px; color: #8b90a0; margin-bottom: 8px;
+    font-family: 'SF Mono', Menlo, monospace;
+  }
+</style>
+</head>
+<body>
+
+<h1>电路示意图 · Canvas 绘制预览</h1>
+<div class="sub">
+  <strong>这是场景对比页，不是小程序实际界面。</strong><br>
+  小程序里电路图<strong>只在首页顶部出现一次</strong>，结果卡片内<strong>没有任何图形</strong>。<br>
+  下面 4 张图只是为了同时对比「未计算 / 单颗 / 串联 / 并联」四种状态。<br>
+  绘制代码与组件 <code>components/circuit-diagram/circuit-diagram.js</code> 完全一致。
+</div>
+
+<div class="toolbar">
+  <button id="btnLight" class="on" onclick="setTheme('light')">浅色</button>
+  <button id="btnDark" onclick="setTheme('dark')">深色</button>
+  <button onclick="toggleScale()">放大 / 还原</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+/* ============ 与小程序组件完全一致的绘制代码 ============ */
+const THEMES = {
+  light: {
+    rail:  '#1c1f2b', line: '#4a4f60', text: '#1c1f2b', muted: '#8b90a0',
+    accent:'#6366f1', boxBg: '#ffffff', boxBd: '#4a4f60',
+    shadow:'rgba(31,35,64,0.13)', glow: 'rgba(99,102,241,0.20)'
+  },
+  dark: {
+    rail:  '#e6e8f0', line: '#9aa0b4', text: '#e6e8f0', muted: '#7a8095',
+    accent:'#818cf8', boxBg: '#232636', boxBd: '#9aa0b4',
+    shadow:'rgba(0,0,0,0.45)', glow: 'rgba(129,140,248,0.28)'
+  }
+};
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+function drawResistor(ctx, x, y, w, h, name, C) {
+  ctx.save();
+  ctx.shadowColor = C.shadow; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+  ctx.fillStyle = C.boxBg;
+  roundRect(ctx, x, y, w, h, 6); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = C.boxBd; ctx.lineWidth = 2;
+  roundRect(ctx, x, y, w, h, 6); ctx.stroke();
+  ctx.fillStyle = C.text;
+  ctx.font = '600 12px -apple-system, "PingFang SC", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(name, x + w / 2, y + h / 2);
+}
+
+function renderCircuit(ctx, themeName, d, w, h) {
+  const C = THEMES[themeName];
+  const cx = 100;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.textBaseline = 'middle';
+
+  const railY = 30;
+  const rtTop = 48, rtBot = 106;
+  const fbY = 126;
+  const rbTop = 146, rbBot = 204;
+  const gndY = 226;
+  const boxW = 30, boxH = 58;
+
+  /* 1. Vout 输出轨: 横线两端各缩 20, 不加端子圆点 (竖线自中点向下 → T 字形) */
+  ctx.strokeStyle = C.rail; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, railY); ctx.lineTo(cx + 24, railY);
+  ctx.stroke();
+
+  /* 2. 主干竖线 (电阻框上下两端中点引出, 水平居中对称) */
+  ctx.strokeStyle = C.line; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, railY);   ctx.lineTo(cx, rtTop);
+  ctx.moveTo(cx, rtBot);   ctx.lineTo(cx, fbY - 4);
+  ctx.moveTo(cx, fbY + 4); ctx.lineTo(cx, rbTop);
+  ctx.moveTo(cx, rbBot);   ctx.lineTo(cx, gndY);
+  ctx.stroke();
+
+  /* 3. 电阻 (竖向长方形 w=30 h=58) */
+  drawResistor(ctx, cx - boxW / 2, rtTop, boxW, boxH, 'RT', C);
+  drawResistor(ctx, cx - boxW / 2, rbTop, boxW, boxH, 'RB', C);
+
+  /* 4. VFB 节点 */
+  ctx.fillStyle = C.glow;
+  ctx.beginPath(); ctx.arc(cx, fbY, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.accent;
+  ctx.beginPath(); ctx.arc(cx, fbY, 4.2, 0, Math.PI * 2); ctx.fill();
+
+  /* 5. FB 反馈引出线 */
+  const fbEndX = 40;
+  ctx.save();
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(cx - 5, fbY); ctx.lineTo(fbEndX, fbY); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(fbEndX, fbY); ctx.lineTo(fbEndX + 7, fbY - 4);
+  ctx.moveTo(fbEndX, fbY); ctx.lineTo(fbEndX + 7, fbY + 4);
+  ctx.stroke();
+  ctx.fillStyle = C.muted;
+  ctx.font = '500 10px -apple-system, "PingFang SC", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('FB', (fbEndX + cx) / 2, fbY - 10);
+
+  /* 6. GND */
+  ctx.strokeStyle = C.line; ctx.lineWidth = 2;
+  [40, 26, 13].forEach((gw, i) => {
+    const y = gndY + i * 6;
+    ctx.beginPath(); ctx.moveTo(cx - gw / 2, y); ctx.lineTo(cx + gw / 2, y); ctx.stroke();
+  });
+  ctx.fillStyle = C.muted;
+  ctx.font = '500 10px -apple-system, "PingFang SC", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('GND', cx + 52, gndY + 5);
+
+  /* 7. 右侧参数标注 */
+  const lx = 152;
+  ctx.textAlign = 'left';
+  const label = (t, y) => {
+    ctx.fillStyle = C.muted;
+    ctx.font = '500 10px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillText(t, lx, y);
+  };
+  const value = (t, y, color) => {
+    ctx.fillStyle = color || C.text;
+    ctx.font = '600 13px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillText(t, lx, y);
+  };
+
+  label('Vout', 20);
+  value(d.vout ? d.vout + ' V' : '—', 36, C.accent);
+
+  label('上偏置电阻', 64);
+  value(d.rt ? d.rt + ' kΩ' : '—', 80);
+  ctx.fillStyle = C.muted;
+  ctx.font = '400 10px -apple-system, "PingFang SC", sans-serif';
+  if (d.method) {
+    ctx.fillText(d.resistors ? d.method + ' ' + d.resistors : d.method, lx, 94);
+  } else {
+    ctx.fillText('待计算', lx, 94);
+  }
+
+  label('VFB', 118);
+  value(d.vfb ? d.vfb + ' V' : '—', 134);
+
+  label('下偏置电阻', 167);
+  value(d.rb ? d.rb + ' kΩ' : '—', 183);
+}
+
+/* ============ 预览页面逻辑 ============ */
+const CW = 260, CH = 254;
+let theme = 'light';
+let scale = 1.5;
+
+const CASES = [
+  { name: '未计算 (初始态)', data: { vout: '3.3', vfb: '0.60', rt: '', rb: '', method: '', resistors: '' } },
+  { name: 'Top1 · 单颗 100kΩ / 22kΩ', data: { vout: '3.327', vfb: '0.60', rt: '100', rb: '22.0', method: '单颗', resistors: '100' } },
+  { name: '串联组合 · 10 + 11.3kΩ', data: { vout: '3.320', vfb: '0.60', rt: '21.3', rb: '4.7', method: '串联', resistors: '10 + 11.3' } },
+  { name: '并联组合 · 22 ‖ 680kΩ', data: { vout: '3.320', vfb: '0.60', rt: '21.31', rb: '4.7', method: '并联', resistors: '22 ‖ 680' } }
+];
+
+const grid = document.getElementById('grid');
+const canvases = [];
+
+CASES.forEach((c) => {
+  const wrap = document.createElement('div');
+  wrap.innerHTML =
+    '<div class="case-label">' + c.name + '</div>' +
+    '<div class="card">' +
+      '<div class="card-title">电路示意图</div>' +
+      '<div class="cd-wrap"><canvas></canvas></div>' +
+      '<div class="tip">RT 上偏置 · RB 下偏置 · FB 接芯片反馈脚</div>' +
+      '<div class="tip accent"' + (c.data.rt ? '' : ' style="display:none"') + '>已回填最优解 · 点击结果卡片可切换</div>' +
+    '</div>';
+  grid.appendChild(wrap);
+  canvases.push({ cv: wrap.querySelector('canvas'), data: c.data });
+});
+
+function paint() {
+  const dpr = window.devicePixelRatio || 2;
+  const dw = Math.round(CW * scale), dh = Math.round(CH * scale);
+  canvases.forEach(({ cv, data }) => {
+    cv.width = Math.round(dw * dpr);
+    cv.height = Math.round(dh * dpr);
+    cv.style.width = dw + 'px';
+    cv.style.height = dh + 'px';
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr * scale, dpr * scale);
+    renderCircuit(ctx, theme, data, CW, CH);
+  });
+}
+
+function setTheme(t) {
+  theme = t;
+  document.body.classList.toggle('dark', t === 'dark');
+  document.getElementById('btnLight').classList.toggle('on', t === 'light');
+  document.getElementById('btnDark').classList.toggle('on', t === 'dark');
+  paint();
+}
+
+function toggleScale() {
+  scale = (scale === 1.5) ? 1.0 : 1.5;
+  paint();
+}
+
+paint();
+</script>
+</body>
+</html>

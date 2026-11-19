@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电阻逆推计算器</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            background-color: #121212;
+            color: #00FFCC;
+            font-family: Arial, sans-serif;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        form {
+            background-color: #222;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        label {
+            margin-bottom: 5px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: #333;
+            color: #00FFCC;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: #00FFCC;
+            color: #121212;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #00CC99;
+        }
+
+        #result {
+            margin-top: 20px;
+            color: #00FFCC;
+            text-align: left;
+            width: 80%;
+            max-width: 800px;
+            padding: 20px;
+            background-color: rgba(34, 34, 34, 0.8);
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+    <pre>                                                     
+                                                                |              
+         @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@     __|__            
+         @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@    |     |           
+         @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@    |     |   R       
+         @@@@#=========%@@@@@%*=---=#@@@@@@@=======@@@@@@    |     |           
+         @@@@#===   ===%@@@@%: .=+=-*@@@@@@@@#  =@@@@@@@@    |_____|           
+         @@@@@@@@. :@@@@@@@@%. .+#%@@@@@@@@@@#  +@@@@@@@@       |              
+         @@@@@@@%. :@@@@@@@@@%+:   -#@@@@@@@@#  +@@@@@@@@       |     |        
+         @@@@@@@%. :@@@@@@@@%%@@%*  .%@@@@%@@+  *@@@@@@@@             |        
+         @@@@@@@%. :@@@@@@@@#..::: .+%@@@@+..  =%@@@@@@@@         ---------    
+         @@@@@@@%# #@@@@@@@@%#*++*#%@@@@@@#***%@@@@@@@@@@     C   ---------    
+         @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@             |        
+         @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@             |        
+         @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@                      
+                                                                                  
+    </pre>
+    <h1>降本计算器</h1>
+    <form id="resistorForm">
+        <label for="targetValue">目标值 (kΩ):</label>
+        <input type="text" id="targetValue" name="targetValue" pattern="\d*(\.\d+)?" required>
+        <label for="precision">精度:</label>
+        <select id="precision" name="precision">
+            <option value="0">0误差</option>
+            <option value="0.005">±0.5%</option>
+            <option value="0.01">±1%</option>
+            <option value="0.02">±2%</option>
+            <option value="0.05">±5%</option>
+        </select>
+        <button type="submit">开始计算</button>
+    </form>
+    <div id="result"></div>
+    <script>
+        // 电阻值数据集
+        const array6 = [1, 1.5, 2.2, 3.3, 4.7, 6.8];
+        const array12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+        const array24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1, 10];
+
+        // 生成电阻值（kΩ单位）
+        const multipliers = Array.from({ length: 7 }, (_, i) => 10 ** (i - 1));
+
+        // E系列电阻值
+        const E6_values = array6.flatMap(r => multipliers.map(m => r * m));
+        const E12_values = array12.flatMap(r => multipliers.map(m => r * m));
+        const E24_values = array24.flatMap(r => multipliers.map(m => r * m));
+
+        // 计算电阻组合
+        function calculateCombinations(target, precision, series) {
+            const results = [];
+
+            // 单个电阻
+            series.forEach(r => {
+                const r_rounded = Math.round(r * 1000) / 1000;
+                const error = Math.abs(r_rounded - target) / target;
+                if (error <= precision) {
+                    results.push({ resistors: [r_rounded], value: r_rounded, method: '单个电阻' });
+                }
+            });
+
+            // 两个电阻组合
+            for (let i = 0; i < series.length; i++) {
+                for (let j = i + 1; j < series.length; j++) {
+                    const r1 = Math.round(series[i] * 1000) / 1000;
+                    const r2 = Math.round(series[j] * 1000) / 1000;
+
+                    // 串联
+                    const seriesValue = r1 + r2;
+                    const seriesValueRounded = Math.round(seriesValue * 1000) / 1000;
+                    const errorSeries = Math.abs(seriesValueRounded - target) / target;
+                    if (errorSeries <= precision) {
+                        results.push({ resistors: [r1, r2], value: seriesValueRounded, method: '串联' });
+                    }
+
+                    // 并联
+                    if (r1 !== 0 && r2 !== 0 && (r1 / r2) <= 2000 && (r2 / r1) <= 2000) {
+                        const parallelValue = 1 / (1 / r1 + 1 / r2);
+                        const parallelValueRounded = Math.round(parallelValue * 1000) / 1000;
+                        const errorParallel = Math.abs(parallelValueRounded - target) / target;
+                        if (errorParallel <= precision) {
+                            results.push({ resistors: [r1, r2], value: parallelValueRounded, method: '并联' });
+                        }
+                    }
+                }
+            }
+
+            return results;
+        }
+
+        // 主函数
+        function findBestResistors(target, precision) {
+            let resultText = '';
+
+            // 先尝试E6系列
+            let results = calculateCombinations(target, precision, E6_values);
+            if (results.length > 0) {
+                resultText = 'E6系列：';
+                const uniqueResults = new Set();
+                results.forEach(({ resistors, value, method }) => {
+                    const key = resistors.sort().join(',');
+                    if (!uniqueResults.has(key)) {
+                        uniqueResults.add(key);
+                        resultText += `\n${method}组合：${resistors}，总值为 ${value.toFixed(3)}kΩ`;
+                    }
+                });
+                return resultText;
+            }
+
+            // 如果E6无法满足，尝试E12系列
+            results = calculateCombinations(target, precision, E12_values);
+            if (results.length > 0) {
+                resultText = 'E12系列：';
+                const uniqueResults = new Set();
+                results.forEach(({ resistors, value, method }) => {
+                    const key = resistors.sort().join(',');
+                    if (!uniqueResults.has(key)) {
+                        uniqueResults.add(key);
+                        resultText += `\n${method}组合：${resistors}，总值为 ${value.toFixed(3)}kΩ`;
+                    }
+                });
+                return resultText;
+            }
+
+            // 如果E12无法满足，尝试E24系列
+            results = calculateCombinations(target, precision, E24_values);
+            if (results.length > 0) {
+                resultText = 'E24系列：';
+                const uniqueResults = new Set();
+                results.forEach(({ resistors, value, method }) => {
+                    const key = resistors.sort().join(',');
+                    if (!uniqueResults.has(key)) {
+                        uniqueResults.add(key);
+                        resultText += `\n${method}组合：${resistors}，总值为 ${value.toFixed(3)}kΩ`;
+                    }
+                });
+                return resultText;
+            }
+
+            return '无法找到满足条件的电阻组合。';
+        }
+
+        // 绑定表单提交事件
+        document.getElementById('resistorForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const targetValue = parseFloat(document.getElementById('targetValue').value);
+            const precision = parseFloat(document.getElementById('precision').value);
+            if (isNaN(targetValue) || isNaN(precision)) {
+                alert('请输入有效的数字');
+                return;
+            }
+            if (!/^\d+(\.\d{1,2})?$/.test(document.getElementById('targetValue').value)) {
+                alert('请输入整数或最多两位小数');
+                return;
+            }
+            const result = findBestResistors(targetValue, precision);
+            document.getElementById('result').innerText = result;
+        });
+    </script>
+</body>
+
+</html>    

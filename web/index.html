@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="4oPP9eQZSbZnCpaHhTgSS2">
+<head data-page-node-id="e3EpUuIkXU8hJHNGQLFibE">
+    <meta charset="UTF-8" data-page-node-id="9NAMBrY24MsryloYFPol0g">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" data-page-node-id="cxbfbqOBbeZFJ0YiRfrwJR">
+    <title>DCDC电阻计算器 V4.0 - 移动版</title>
+    <style>
+        :root {
+            --accent: #6366f1;
+            --accent-2: #8b5cf6;
+            --accent-soft: #eef0ff;
+            --bg: #f3f4f8;
+            --card: #ffffff;
+            --text: #1c1f2b;
+            --muted: #8b90a0;
+            --border: #edeef3;
+            --ok: #16a34a;
+            --bad: #e11d48;
+            --radius: 18px;
+            --radius-sm: 12px;
+            --shadow: 0 6px 24px rgba(31, 35, 64, 0.08);
+            --shadow-sm: 0 2px 10px rgba(31, 35, 64, 0.06);
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #d9dbe4;
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* ===== App shell (phone-like) ===== */
+        .app {
+            width: 100%;
+            max-width: 460px;
+            min-height: 100vh;
+            background: var(--bg);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 40px rgba(0,0,0,0.18);
+            overflow: hidden;
+        }
+
+        /* ===== Header ===== */
+        .app-header {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+            color: #fff;
+            padding: calc(14px + var(--safe-top)) 20px 16px;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .app-header .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .app-header .brand-mark {
+            width: 34px; height: 34px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.18);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px;
+            backdrop-filter: blur(4px);
+        }
+        .app-header h1 {
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            line-height: 1.2;
+        }
+        .app-header .subtitle {
+            font-size: 12px;
+            opacity: 0.85;
+            margin-top: 2px;
+            padding-left: 44px;
+        }
+
+        /* ===== Content (single scroll) ===== */
+        .app-content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px 16px calc(96px + var(--safe-bottom));
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .screen { display: none; flex-direction: column; gap: 16px; }
+        .screen.active { display: flex; animation: fadeUp .28s ease; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== Card / Panel ===== */
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 18px 16px;
+            box-shadow: var(--shadow-sm);
+        }
+        .card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title::before {
+            content: '';
+            width: 4px; height: 16px;
+            border-radius: 3px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        }
+
+        /* ===== Info box ===== */
+        .info-box {
+            background: var(--accent-soft);
+            border-left: 3px solid var(--accent);
+            padding: 12px 14px;
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            margin-bottom: 14px;
+        }
+        .info-box h4 { color: var(--accent); font-size: 13px; margin-bottom: 6px; }
+        .info-box p { color: #555a6b; font-size: 13px; line-height: 1.6; }
+        .formula {
+            background: #f6f7fb;
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            font-family: 'SF Mono', 'Courier New', monospace;
+            text-align: center;
+            margin: 10px 0;
+            font-size: 15px;
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        /* ===== Form ===== */
+        .field { margin-bottom: 16px; }
+        .field:last-child { margin-bottom: 0; }
+        .field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a4f60;
+            margin-bottom: 8px;
+        }
+        .field input[type="number"],
+        .field input[type="text"],
+        .field select {
+            width: 100%;
+            height: 48px;
+            padding: 0 14px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 16px;
+            background: #fafbfc;
+            color: var(--text);
+            transition: border-color .2s, box-shadow .2s, background .2s;
+            appearance: none;
+        }
+        .field input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(99,102,241,0.12);
+        }
+
+        /* quick chips */
+        .chips {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .chip {
+            flex: 1;
+            min-width: 56px;
+            padding: 9px 0;
+            border: 1px solid var(--border);
+            background: #fff;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #5a5f70;
+            cursor: pointer;
+            transition: all .18s;
+            text-align: center;
+        }
+        .chip:active, .chip.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+            transform: scale(0.96);
+        }
+
+        /* checkbox list */
+        .check-list { display: flex; flex-direction: column; gap: 12px; }
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #3a3f4e;
+        }
+        .check-item input { display: none; }
+        .check-box {
+            width: 22px; height: 22px;
+            border-radius: 7px;
+            border: 2px solid #d2d5df;
+            background: #fff;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            transition: all .18s;
+        }
+        .check-box svg { width: 13px; height: 13px; opacity: 0; transition: opacity .15s; }
+        .check-item input:checked + .check-box {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .check-item input:checked + .check-box svg { opacity: 1; }
+
+        .hint {
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        /* ===== Diagram ===== */
+        .diagram {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 18px 8px 8px;
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+        }
+        .diagram .card-title { padding: 0 8px; }
+        .circuit-svg {
+            width: 100%;
+            max-width: 300px;
+            height: auto;
+            margin: 6px auto 0;
+        }
+
+        /* ===== Buttons ===== */
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 4px;
+        }
+        .btn {
+            flex: 1;
+            height: 52px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform .12s, box-shadow .2s, opacity .2s;
+            display: flex; align-items: center; justify-content: center;
+            gap: 8px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #fff;
+            box-shadow: 0 8px 20px rgba(99,102,241,0.35);
+        }
+        .btn-ghost {
+            background: #fff;
+            color: #5a5f70;
+            border: 1px solid var(--border);
+            flex: 0 0 38%;
+        }
+
+        /* ===== Results ===== */
+        .results {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            display: none;
+        }
+        .results.show { display: block; animation: fadeUp .25s ease; }
+        .results-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .results-title { font-size: 15px; font-weight: 700; }
+        .results-count {
+            background: var(--accent);
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .result-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #fcfcfe;
+        }
+        .result-card:last-child { margin-bottom: 0; }
+        .rc-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .rc-index {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+            background: var(--accent-soft);
+            width: 26px; height: 26px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .rc-vout { font-size: 16px; font-weight: 700; }
+        .err {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+        .err.pos { color: var(--ok); background: #e7f7ec; }
+        .err.neg { color: var(--bad); background: #fdeaef; }
+        .err.zero { color: var(--accent); background: var(--accent-soft); }
+        .rc-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .kv {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 7px 8px;
+            text-align: center;
+        }
+        .kv span { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+        .kv b { font-size: 13px; color: var(--text); }
+        .rc-method {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 2px;
+        }
+        .method-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .method-single { background: #e7f7ec; color: #15803d; }
+        .method-series { background: #fff7e0; color: #a16207; }
+        .method-parallel { background: #e0f2fe; color: #0369a1; }
+
+        .empty {
+            text-align: center;
+            padding: 30px 10px;
+            color: var(--muted);
+        }
+        .empty .icon { font-size: 32px; margin-bottom: 8px; }
+
+        /* ===== Help section ===== */
+        .help-step {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            align-items: flex-start;
+        }
+        .help-step:last-child { margin-bottom: 0; }
+        .step-num {
+            flex-shrink: 0;
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .help-step p { font-size: 13.5px; color: #4a4f60; line-height: 1.55; }
+        .section-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent);
+            margin: 16px 0 10px;
+        }
+        .series-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #fcfcfe;
+        }
+        .series-card h4 { font-size: 14px; margin-bottom: 4px; }
+        .series-card .vals { font-size: 12px; color: var(--muted); font-family: 'SF Mono', monospace; word-break: break-all; }
+        .series-card .meta { font-size: 12px; color: #4a4f60; margin-top: 4px; }
+        .bullet-list { margin-left: 18px; }
+        .bullet-list li { font-size: 13.5px; color: #4a4f60; line-height: 1.9; }
+        .about-row { display: flex; font-size: 13px; line-height: 1.9; }
+        .about-row b { flex: 0 0 70px; color: #4a4f60; }
+        .about-row span { color: #1c1f2b; }
+
+        /* ===== Bottom pill tab bar ===== */
+        .tab-bar {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            padding: 10px 16px calc(12px + var(--safe-bottom));
+            display: flex;
+            justify-content: center;
+            background: linear-gradient(to top, rgba(243,244,248,0.96) 60%, rgba(243,244,248,0));
+            pointer-events: none;
+        }
+        .tab-pill {
+            pointer-events: auto;
+            width: 100%;
+            max-width: 420px;
+            height: 62px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 32px;
+            display: flex;
+            padding: 5px;
+            box-shadow: 0 8px 28px rgba(31,35,64,0.14);
+        }
+        .tab-item {
+            flex: 1;
+            border: none;
+            background: transparent;
+            border-radius: 26px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            cursor: pointer;
+            color: var(--muted);
+            transition: all .2s;
+        }
+        .tab-item svg { width: 20px; height: 20px; }
+        .tab-item span {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+        .tab-item.active {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(99,102,241,0.4);
+        }
+        .tab-item:active { transform: scale(0.94); }
+    </style>
+</head>
+<body data-page-node-id="hGfuHc99detmGfAhAm90ta">
+    <div class="app" data-page-node-id="gy0BOaxTATJCDMSuA7Ngf6">
+        <!-- Header -->
+        <header class="app-header" data-page-node-id="LLfC9CSxtTuAgTAlFb2CAT">
+            <div class="brand" data-page-node-id="Nyx7izenmpkOMwuAZiuOjx">
+                <div class="brand-mark" data-page-node-id="BoRb4IPJ33N0u5PwRXFpWL">D</div>
+                <div data-page-node-id="4ZXAoKoA7bTjPQQ90nXARX">
+                    <h1 id="screen-title" data-page-node-id="M8BkFQygNZxTKwwmb5KvEC">DCDC分压计算</h1>
+                </div>
+            </div>
+            <p class="subtitle" data-page-node-id="7HV2VZlY1sS7ZVQ9XVc0oX">分压电阻计算 · 元器件拆解 · 纯前端</p>
+        </header>
+
+        <!-- Content -->
+        <main class="app-content" data-page-node-id="pD7jxaVLrApMPwzZFNc80S">
+            <!-- ===== DCDC 分压计算 ===== -->
+            <section id="screen-dcdc" class="screen active" data-page-node-id="ZYA4dhb6uGMWAyrfggPdYV">
+                <div class="card" data-page-node-id="8B65Zmk1vXKz539adxnJhB">
+                    <div class="card-title" data-page-node-id="1sYklA3hpKjofB6e1BAD2D">计算参数设置</div>
+                    <div class="info-box" data-page-node-id="2IS0EKrOUzmQelweAD3Dxi">
+                        <h4 data-page-node-id="t2yODGhXLuwAEwReWiPnPk">计算公式</h4>
+                        <div class="formula" data-page-node-id="YXigKCJL1m1eTrazwksmnH">Vout = (1 + RT/RB) × VFB</div>
+                        <p data-page-node-id="uP7gbkdNbC7g2Ki3CLnGiC">RT 为上偏置电阻，RB 为下偏置电阻，VFB 为芯片反馈参考电压</p>
+                    </div>
+
+                    <div class="field" data-page-node-id="FrHRm75jk7vdnzfATetGq3">
+                        <label data-page-node-id="2vkK67ZLYf1bYmWDXGFXwl">输出电压 Vout (V)</label>
+                        <input type="number" id="vout" step="0.1" value="3.3" placeholder="如: 3.3, 5.0, 1.2" data-page-node-id="R1Ovx703kfN4oD0tqkHCCe">
+                        <div class="chips" data-page-node-id="mYM1YKtIx4e2UF3Sck4kEs">
+                            <button class="chip" onclick="setVout('1.2')" data-page-node-id="XyAu3IQjduWSAllKkQeVPw">1.2V</button>
+                            <button class="chip" onclick="setVout('1.8')" data-page-node-id="fLDtIdobq7q2Hi22PoY2DM">1.8V</button>
+                            <button class="chip" onclick="setVout('3.3')" data-page-node-id="MKAyY7Ps12lu1MkVESnhVV">3.3V</button>
+                            <button class="chip" onclick="setVout('5.0')" data-page-node-id="iGK8GqcWg3fpwDALvH7BwH">5.0V</button>
+                        </div>
+                    </div>
+
+                    <div class="field" data-page-node-id="tFhHP5v25bKDAyODYkOJeG">
+                        <label data-page-node-id="MNBHJNs7EVJAgKBREfEy2F">反馈电压 VFB (V)</label>
+                        <input type="number" id="vfb" step="0.1" value="0.6" placeholder="如: 0.6, 0.8, 1.0" data-page-node-id="oHrxDJncIF5TZN8oBslZTW">
+                        <div class="chips" data-page-node-id="7OWRSekwuxtaG1Fdsbm8UX">
+                            <button class="chip" onclick="setVfb('0.6')" data-page-node-id="e5wWdgqKDfswpZwBvp4S0H">0.6V</button>
+                            <button class="chip" onclick="setVfb('0.8')" data-page-node-id="SfyPy47Bz755XGDoeBbs00">0.8V</button>
+                            <button class="chip" onclick="setVfb('1.0')" data-page-node-id="lwhhBTRJK4hNwUvEB8JpFL">1.0V</button>
+                        </div>
+                    </div>
+
+                    <div class="field" data-page-node-id="4oYCpPtu9qQOavdMexRraj">
+                        <label data-page-node-id="hUq01MIWR0W71HwrGnX7SD">误差范围 (%)</label>
+                        <input type="number" id="tolerance" step="0.1" value="3" placeholder="默认3%" data-page-node-id="tIt9PMTw3iLpnLY6aJtwxQ">
+                        <div class="chips" data-page-node-id="6lmX6pWAIjnRZ5QhcELlHg">
+                            <button class="chip" onclick="setTolerance('1')" data-page-node-id="3mV1krx9UEoYBpRe0fUoqO">1%</button>
+                            <button class="chip" onclick="setTolerance('3')" data-page-node-id="GEEFBBVgb1AdRZ67XtfboM">3%</button>
+                            <button class="chip" onclick="setTolerance('5')" data-page-node-id="rmxvly5IjdTF8mKxScSokY">5%</button>
+                        </div>
+                    </div>
+
+                    <div class="field" data-page-node-id="hYinyfQLYV7dfZxFj6p73s">
+                        <label data-page-node-id="pmFbCGGuxhWl1JXLFyAG2a">自定义电阻 (可选, 逗号分隔)</label>
+                        <input type="text" id="custom-e6" placeholder="如: 10, 47, 100" data-page-node-id="7DLMKfjZB3BGydvM9Fxw7b">
+                    </div>
+
+                    <div class="field">
+                        <label>RB 取值模式</label>
+                        <select id="rb-mode">
+                            <option value="common" selected>常用5值 (4.7/10/22/47/100)</option>
+                            <option value="extended">扩展E系列 (4~100kΩ)</option>
+                            <option value="inventory">库存库 (R50W_E24_plus)</option>
+                        </select>
+                        <p class="hint">库存/扩展模式下，RT 候选池同样并入所选电阻库</p>
+                    </div>
+                </div>
+
+                <div class="card" data-page-node-id="bF67aS9l98VWMmi8AlJhLF">
+                    <div class="card-title" data-page-node-id="9q21hZTAU6lPbd6GFUaTOh">电阻系列选择</div>
+                    <div class="check-list" data-page-node-id="boZuCwbnb1RUPoF78WgymX">
+                        <label class="check-item" data-page-node-id="AbslSwQY7E9uchstA4Im6F">
+                            <input type="checkbox" id="e6" checked data-page-node-id="f7Fb9CM2ztvWNeo6uNLnJT">
+                            <span class="check-box" data-page-node-id="bPQleVD2JYwwx1FQgDRhfs">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="KaN5MtUfwFlAxvbLCThiun"><path d="M5 12l5 5L20 6" data-page-node-id="T5oxw6xrFsTWWXpTXCxGAy"/></svg>
+                            </span>
+                            <span data-page-node-id="GAPL6xIvI88RaHcvljERXV">E6系列 (基础)</span>
+                        </label>
+                    </div>
+                    <p class="hint" data-page-node-id="Zb7HqD4LErCl8GLD2mQNiW">注：DCDC计算模式仅使用通用电阻，降低成本</p>
+                </div>
+
+                <div class="diagram" data-page-node-id="NIkJHXTqdFJIgnRwJPOVPK">
+                    <div class="card-title" data-page-node-id="49k2i3YG0RpkWSBaEp4HEd">电路示意图</div>
+                    <svg class="circuit-svg" viewBox="0 0 400 250" data-page-node-id="IihW1LJXE0Q76q2aAxcrcT">
+                        <text x="200" y="25" text-anchor="middle" font-size="16" fill="#333" data-page-node-id="QHh0AAB7TlANgFdz7JeZN9">Vout</text>
+                        <line x1="180" y1="35" x2="220" y2="35" stroke="#333" stroke-width="2" data-page-node-id="tQHbJp9ERq9b72fh9vSlOt"/>
+                        <rect x="175" y="50" width="50" height="80" fill="#eee" stroke="#333" stroke-width="2" data-page-node-id="ZgrE8sMB5xQjJMzb3Qhrtu"/>
+                        <text x="200" y="95" text-anchor="middle" font-size="14" fill="#333" data-page-node-id="HwhJZSPK0EFgS0usSRF338">RT</text>
+                        <line x1="200" y1="35" x2="200" y2="50" stroke="#333" stroke-width="2" data-page-node-id="vlP1yr44e5FezVy5OFAf6V"/>
+                        <circle cx="200" cy="160" r="4" fill="#6366f1" data-page-node-id="Mm0FNUHJvp7pWSiNpzKHVO"/>
+                        <text x="140" y="130" text-anchor="end" font-size="14" fill="#333" data-page-node-id="5A4qcb3So0qnuEOraYMDvq">VFB</text>
+                        <line x1="145" y1="140" x2="200" y2="140" stroke="#333" stroke-width="2" data-page-node-id="bmhimwoORJgnvGjZaaArcK"/>
+                        <line x1="200" y1="130" x2="200" y2="150" stroke="#333" stroke-width="2" data-page-node-id="D5Znivc6Oz7KmU9EuN9mWq"/>
+                        <rect x="175" y="150" width="50" height="80" fill="#eee" stroke="#333" stroke-width="2" data-page-node-id="hChqnTDGKUqda17cplY6DY"/>
+                        <text x="200" y="195" text-anchor="middle" font-size="14" fill="#333" data-page-node-id="XZ7NNajbV5HeFGLh2vQRi7">RB</text>
+                        <line x1="180" y1="240" x2="220" y2="240" stroke="#333" stroke-width="2" data-page-node-id="u27dBW9bwvnNIiD0qAgBfd"/>
+                        <line x1="185" y1="245" x2="215" y2="245" stroke="#333" stroke-width="2" data-page-node-id="5ktJ8yDdR2z9ZcqhL5tHaw"/>
+                        <line x1="190" y1="250" x2="210" y2="250" stroke="#333" stroke-width="2" data-page-node-id="jptttAzeGVGzN4UAcMrYEN"/>
+                        <text x="250" y="240" text-anchor="middle" font-size="12" fill="#333" data-page-node-id="yX6VG6hw0bWzhEAisjdnea">GND</text>
+                        <line x1="200" y1="230" x2="200" y2="240" stroke="#333" stroke-width="2" data-page-node-id="w1WJohnLimvcIxWt1WKyHy"/>
+                        <text x="240" y="95" font-size="12" fill="#666" data-page-node-id="897xqcpxW0ypopmyFPXRru">上偏置电阻</text>
+                        <text x="240" y="195" font-size="12" fill="#666" data-page-node-id="A5GW19nHzIDDno1gOues5l">下偏置电阻</text>
+                    </svg>
+                </div>
+
+                <div class="btn-row" data-page-node-id="QRKE4z9bzxdgoBDrYRtTRW">
+                    <button class="btn btn-primary" onclick="calculateDCDC()" data-page-node-id="RpA58acCpf5DcNq4rFY1qL">开始计算</button>
+                    <button class="btn btn-ghost" onclick="clearDCDCResults()" data-page-node-id="5ZX28FpGcqBjccmqpBqSrE">清空</button>
+                </div>
+
+                <div id="dcdc-results" class="results" data-page-node-id="ib2tUwSjepHOMsRimS95VL">
+                    <div class="results-head" data-page-node-id="mWvRxednQ8FNyLILCMHC3f">
+                        <span class="results-title" data-page-node-id="yVnUPLVEqFbxBFh89XQQuZ">计算结果</span>
+                        <span class="results-count" id="dcdc-count" data-page-node-id="7UPAWXZInM3Iwu7b7Xvapq">0 组结果</span>
+                    </div>
+                    <div id="dcdc-results-body" data-page-node-id="GGYHEtwMveRX5eGN2eOoZX"></div>
+                    <button class="btn btn-primary" style="margin-top:14px; height:46px; font-size:14px;" onclick="exportDCDCResults()" data-page-node-id="tfEskPFKHUmCGyEVhhk6At">导出结果到 TXT</button>
+                </div>
+            </section>
+
+            <!-- ===== 元器件拆解 ===== -->
+            <section id="screen-disassemble" class="screen" data-page-node-id="0UI4eMIKFdUXnB6Inb19mK">
+                <div class="card" data-page-node-id="z6PdNBZYrmoxf0aUUvdxFS">
+                    <div class="card-title" data-page-node-id="roseIcQM0y0GVwnrAIX3bV">拆解参数设置</div>
+                    <div class="info-box" data-page-node-id="jrpU5O03tbOFwCA6ipnPeW">
+                        <h4 data-page-node-id="0J3WGCQixViAQByCsFiAtb">功能说明</h4>
+                        <p data-page-node-id="7U4DW4xlWF0Ayw2C12apsW">将非标准电阻值拆解为标准电阻的串联或并联组合。适用于需要特定阻值但库存中没有的情况，或用于BOM成本优化。</p>
+                    </div>
+
+                    <div class="field" data-page-node-id="6bayiketvVQYLmjKjmp5YX">
+                        <label data-page-node-id="VHcVJGDeHqOLTcTZtM2vjv">目标电阻值 (kΩ)</label>
+                        <input type="number" id="target-resistor" step="0.1" value="12.5" placeholder="如: 12.5, 33.3" data-page-node-id="hJzYJu6Ov79gFFFIdjgVP2">
+                    </div>
+
+                    <div class="field" data-page-node-id="xlqDw0WaXrcCmavBkjCW0r">
+                        <label data-page-node-id="JauSPEJqAh7nHrqf6ddEoP">允许误差 (%)</label>
+                        <input type="number" id="dis-tolerance" step="0.1" value="1" placeholder="默认1%" data-page-node-id="RGg1bJKwPvRmQUz6ao7Wqe">
+                        <div class="chips" data-page-node-id="BRWNFZt2wNZEmkzKQe66EQ">
+                            <button class="chip" onclick="setDisTolerance('0.1')" data-page-node-id="OcRFFn1mlTBvXrThjO6wvd">0.1%</button>
+                            <button class="chip" onclick="setDisTolerance('1')" data-page-node-id="AFZpSFWEwUNmdlH9fSayXf">1%</button>
+                            <button class="chip" onclick="setDisTolerance('2')" data-page-node-id="TlYgQl1WjLPyyetgdkluTM">2%</button>
+                            <button class="chip" onclick="setDisTolerance('5')" data-page-node-id="gU2pgVtHFB6iSpFg2nXNoQ">5%</button>
+                        </div>
+                    </div>
+
+                    <div class="field" data-page-node-id="tXIEH0pqAFyGTAh0w1B6q9">
+                        <label data-page-node-id="ADMcP4y8QMuGqKJDgagDa4">自定义电阻 (可选, 逗号分隔, 单位kΩ)</label>
+                        <input type="text" id="custom-resistors" placeholder="如: 10, 47, 100, 220" data-page-node-id="5bAggt57fHVujGXGslqEzk">
+                    </div>
+                </div>
+
+                <div class="card" data-page-node-id="0XNL2WkqmC45TkGecqsRRA">
+                    <div class="card-title" data-page-node-id="07aJItyUf2dShDEHLDP89l">启用的电阻系列</div>
+                    <div class="check-list" data-page-node-id="n9Ntcvo3aelP4faA9u36rF">
+                        <label class="check-item" data-page-node-id="EUMLxkHZ6XH112gIBCYxHH">
+                            <input type="checkbox" id="dis-e6" checked data-page-node-id="a61IYWVsJMiRKvx0wEYDnR">
+                            <span class="check-box" data-page-node-id="45emPR0dVjdVwFZAAUQk6a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="0jIx4XF1YXpCA0ndFreUCb"><path d="M5 12l5 5L20 6" data-page-node-id="ivGCBrtIS3cBJlx1bm96hO"/></svg></span>
+                            <span data-page-node-id="HdHvC9YNYbvjDkJqxGJyEa">E6系列 [1.0,1.5,2.2,3.3,4.7,6.8]</span>
+                        </label>
+                        <label class="check-item" data-page-node-id="rzanOScD3AsBEj7oc6dhbh">
+                            <input type="checkbox" id="dis-e12" data-page-node-id="5uMHP5p5gEtjzPDWetlJuk">
+                            <span class="check-box" data-page-node-id="C5CUXcKD53Zmrio9TDUMig"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="QLOkeriDlZAdnwg8YFFATL"><path d="M5 12l5 5L20 6" data-page-node-id="gBAltSiIT4pa6sZsJPvdMC"/></svg></span>
+                            <span data-page-node-id="Db0sbIHfD7J2Da4RqxBDvR">E12系列</span>
+                        </label>
+                        <label class="check-item" data-page-node-id="fl2g7fo2FToGP3NQgPdQQb">
+                            <input type="checkbox" id="dis-e24" data-page-node-id="zXLkZw6ejZEqehx7Gn9q4G">
+                            <span class="check-box" data-page-node-id="CwTxCAbhMDOMRvD0TNfcNu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="4Q71spumMEoO8RuCmMn6U7"><path d="M5 12l5 5L20 6" data-page-node-id="DBw8u4nkvRperfDFd2xhYW"/></svg></span>
+                            <span data-page-node-id="VDD1dtQisq7rz9uMkMQMMV">E24系列</span>
+                        </label>
+                        <label class="check-item" data-page-node-id="cpmgKz56nMDKyyAE2Xs4Ps">
+                            <input type="checkbox" id="dis-e96" data-page-node-id="8abSRTNzRyEM3IK5LYAz4C">
+                            <span class="check-box" data-page-node-id="t1I36vtVLrhFzz5BZT6aAL"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="xsktCH1MYhf5EIQMISFjrv"><path d="M5 12l5 5L20 6" data-page-node-id="46pz3E1SwBp3n53lpMJXHB"/></svg></span>
+                            <span data-page-node-id="h5UqVUgZJtDRoW7Own3Dww">E96系列</span>
+                        </label>
+                        <label class="check-item" data-page-node-id="hZGU59zHHZM2i5cVnxOwkA">
+                            <input type="checkbox" id="dis-user" checked data-page-node-id="ceSh02yFy9yDi1iGskYaxr">
+                            <span class="check-box" data-page-node-id="CtPzt7niy9z49PA8HKKsy4"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="0vgk2EYfuHTkgSZBcYjRau"><path d="M5 12l5 5L20 6" data-page-node-id="145VtACHRmk0lq4UwhkgET"/></svg></span>
+                            <span data-page-node-id="NowizfW3H2kAsMVRrAKa4u">自定义电阻</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="btn-row" data-page-node-id="7gWraBzZ4D7QIr3zTNUIBK">
+                    <button class="btn btn-primary" onclick="disassembleResistor()" data-page-node-id="IWUfSW1NeshTuMn0BjX7FU">开始拆解计算</button>
+                    <button class="btn btn-ghost" onclick="clearDisResults()" data-page-node-id="UnyHdLN2z9ZSy1sNIiDECx">清空</button>
+                </div>
+
+                <div id="dis-results" class="results" data-page-node-id="XTD5CWiLMm0tWLWXiLDlfo">
+                    <div class="results-head" data-page-node-id="6wER8cfMdBBCnxhpFtpTdh">
+                        <span class="results-title" data-page-node-id="NLZUgpWDs5nSdkpQQwmlic">拆解结果</span>
+                        <span class="results-count" id="dis-count" data-page-node-id="OX6TH6LqjUQHOwY42uqdc0">0 组方案</span>
+                    </div>
+                    <div id="dis-results-body" data-page-node-id="kcCHQBXCjElzCmZmEEzAD8"></div>
+                </div>
+            </section>
+
+            <!-- ===== 使用帮助 ===== -->
+            <section id="screen-help" class="screen" data-page-node-id="CEg0oiBSY3vuFxRaKZHOCA">
+                <div class="card" data-page-node-id="J9NWeLptVDITKSaZNUGbsi">
+                    <div class="card-title" data-page-node-id="ZGqTtaW3qfeOKRF3iMo75D">快速开始</div>
+                    <div class="section-label" data-page-node-id="NBBOAi3eUe619EgsYg4gX1">DCDC分压计算</div>
+                    <div class="help-step" data-page-node-id="EOVVGRz8EswU9o2lREz5JB"><div class="step-num" data-page-node-id="V8mB7HdcxzTExzzvI4v7LT">1</div><p data-page-node-id="N3HzYMDM0CoUuW3EkPH7HT">输入目标输出电压 Vout（如 3.3V）</p></div>
+                    <div class="help-step" data-page-node-id="MT79BZpKXgY8XP3APfn4un"><div class="step-num" data-page-node-id="W5h9AkdT3bNsxjT8xjxfrZ">2</div><p data-page-node-id="n9h6ApHP93jZoZICJucQnc">输入芯片反馈电压 VFB（如 0.6V）</p></div>
+                    <div class="help-step" data-page-node-id="4Xn6fofqXqK2g4BDEaKFiV"><div class="step-num" data-page-node-id="M3JPSPQJcaVMCx3X6n3Jgm">3</div><p data-page-node-id="ASWBep1vK3v4OnCRKvrp52">设置允许的误差范围（默认 3%）</p></div>
+                    <div class="help-step" data-page-node-id="2Spxx4J4uDXgfDeeYAGhHr"><div class="step-num" data-page-node-id="nhEu00TfCb4XdyMWANSlAO">4</div><p data-page-node-id="xDAqT4H94uAXiklo7mZXCb">点击「开始计算」按钮</p></div>
+                    <div class="help-step" data-page-node-id="zg3z1u3CPyltE1DgtNlDGF"><div class="step-num" data-page-node-id="WAB9fVBBW35ZOahYjuzRle">5</div><p data-page-node-id="hQ1YtPJdqCX3cQ7l53XKSh">查看结果卡片，可导出到 TXT 文件</p></div>
+
+                    <div class="section-label" data-page-node-id="0lhsaSBUauKguW6RzGWA5r">元器件拆解</div>
+                    <div class="help-step" data-page-node-id="fmqPWG6R6ALgaB9Zg6BMKB"><div class="step-num" data-page-node-id="8mzpS8bT2Kxbo0SCn7HSGC">1</div><p data-page-node-id="DD2FvetaHs196tdWcWDWLG">输入目标电阻值（如 12.5kΩ）</p></div>
+                    <div class="help-step" data-page-node-id="baO3VGSSoxYRq4CYxhSBPO"><div class="step-num" data-page-node-id="lbEKEGQf2nsvBqREWG2XTN">2</div><p data-page-node-id="SiW8FnHCDJ0ULLyBcugzTY">设置允许的误差范围（默认 1%）</p></div>
+                    <div class="help-step" data-page-node-id="V6LWzlTsQG3gBmrlE0oWJ2"><div class="step-num" data-page-node-id="ZagDsS2tkM01Fh74HBYIBW">3</div><p data-page-node-id="GRvoHf24Ca7R9Cw7NV5MV7">选择启用的电阻系列（E6/E12/E24/E96）</p></div>
+                    <div class="help-step" data-page-node-id="ZqZgkoNcKi5It52OejX0Lm"><div class="step-num" data-page-node-id="vP7vSMI0nwEKHXRfUefgcJ">4</div><p data-page-node-id="QUg2nBNMFlwhfIgsVAnt5o">点击「开始拆解计算」按钮</p></div>
+                    <div class="help-step" data-page-node-id="lvgzmdocuS41gpKHex1rTQ"><div class="step-num" data-page-node-id="rXDTNJnS2FNn5C8iD4JdAv">5</div><p data-page-node-id="IR68xu9AjtGBrI9yG9kqX4">查看所有可能的串联/并联组合方案</p></div>
+                </div>
+
+                <div class="card" data-page-node-id="wnDyr7vtTh8UpKlOth4pWA">
+                    <div class="card-title" data-page-node-id="kcQRu02zIZeEClZq34nT6o">电阻系列说明</div>
+                    <div class="series-card" data-page-node-id="c8wPGZQn9K6sdOMdADAxCF">
+                        <h4 data-page-node-id="E0g8E2HEKxEX7ypK5YtUBZ">E6</h4>
+                        <div class="vals" data-page-node-id="lunmJGKru1GCZ35H0LmbtC">1.0, 1.5, 2.2, 3.3, 4.7, 6.8</div>
+                        <div class="meta" data-page-node-id="0f4tvfolkV8B1PXCsWE1rK">±20% · 最常用，DCDC计算默认使用</div>
+                    </div>
+                    <div class="series-card" data-page-node-id="6K28b9iAbXtTqONAPHVPpj">
+                        <h4 data-page-node-id="LAsP2q6EEm290IxEIEdq7B">E12</h4>
+                        <div class="vals" data-page-node-id="ILiyNypEzmVHBTFBMLd1TC">在E6基础上增加中间值</div>
+                        <div class="meta" data-page-node-id="qPF9meX0g0DLAMIlzcjuSB">±10% · 一般精度要求</div>
+                    </div>
+                    <div class="series-card" data-page-node-id="tGpM5G2CHfEyBe7L68pK0K">
+                        <h4 data-page-node-id="8OKsSn85cJsU3WVlRXMypU">E24</h4>
+                        <div class="vals" data-page-node-id="9T5doWvlFzFUg8Zv4I8Hxx">24个基础值</div>
+                        <div class="meta" data-page-node-id="DsNICT1eGxMGeVDmD7H91D">±5% · 较高精度要求</div>
+                    </div>
+                    <div class="series-card" data-page-node-id="H5XwKflFTuq8HjEaD6eQJt">
+                        <h4 data-page-node-id="KrCiF3nQVb1o5aEVJBE9m7">E96</h4>
+                        <div class="vals" data-page-node-id="AFbwCsBOrD6esGlnJzpTIE">96个基础值</div>
+                        <div class="meta" data-page-node-id="o6pZe59wP5KDGi4jPbSDmf">±1% · 高精度要求</div>
+                    </div>
+                </div>
+
+                <div class="card" data-page-node-id="w1ADYfhntjbglSfS6HG168">
+                    <div class="card-title" data-page-node-id="kGS0ih3dOFfU4O9bgDItUK">计算公式</div>
+                    <div class="formula" data-page-node-id="FtV4zULLVwYHfnCdWfzDxH">Vout = VFB × (1 + RT/RB)</div>
+                    <div class="bullet-list" data-page-node-id="nelHIUUMqA6R3i3dEWP1JH">
+                        <li data-page-node-id="UdZXM94f7EZD50sQ8cy5gm"><b data-page-node-id="a3QXkn3g3dvlsEU3jlKHDG">Vout</b>: 目标输出电压（V）</li>
+                        <li data-page-node-id="XRAyCwm2TLHd3l162pL7V2"><b data-page-node-id="JMyn3jjn7gkHjBItPYKWwm">VFB</b>: 芯片反馈参考电压（V）</li>
+                        <li data-page-node-id="GjvQ7KbsnxvGAJ8R5YBmfC"><b data-page-node-id="lCjLbyDqWXLvdfes7gkraG">RT</b>: 上偏置电阻，连接Vout和VFB（kΩ）</li>
+                        <li data-page-node-id="62rAjdJjtzUA6y6jfdEUOa"><b data-page-node-id="OIldZQ4zfbJnQxuFpA98mp">RB</b>: 下偏置电阻，连接VFB和GND（kΩ）</li>
+                    </div>
+                    <div class="formula" style="margin-top:14px;" data-page-node-id="Z2i3pUiEM4i3aPmaBc9hsA">串联: R = R1 + R2</div>
+                    <div class="formula" data-page-node-id="b22GW63RGW5HZYjRVf5XdX">并联: R = (R1 × R2) / (R1 + R2)</div>
+                </div>
+
+                <div class="card" data-page-node-id="P0xBM5h534ZTHYcRvKlD2t">
+                    <div class="card-title" data-page-node-id="aKnhuy41AEzjtVgATANedQ">结果排序规则</div>
+                    <ul class="bullet-list" data-page-node-id="sUsT3Rozsks4mYzCpsDefH">
+                        <li data-page-node-id="EHAyfo7ug3MSm8XImyCaJf"><b data-page-node-id="5bbRJKDi8J9bIV8kHpDpK3">RT使用电阻数量少</b>：单颗电阻优先于两颗组合</li>
+                        <li data-page-node-id="3xeBSr3mH76rNsVlc8VAqq"><b data-page-node-id="TTm0yD18QakH32VU8jrYnb">Vout误差类型</b>：零误差 &gt; 正误差 &gt; 负误差</li>
+                        <li data-page-node-id="BrksvcIvClSk3NS1ay6BjC"><b data-page-node-id="WiSjC3bkv8j0gLraQvgtv4">Vout误差绝对值</b>：越小越好</li>
+                        <li data-page-node-id="yva0RUm3vg92UovglLZH9x"><b data-page-node-id="IWUFksM0z001m5PI568MAK">RT使用电阻种类少</b>：种类越少越好</li>
+                        <li data-page-node-id="AkQ5QyF8ry3rgNzqMKR8Lj"><b data-page-node-id="E5S0UGV35HyQuG34yWfHvx">常用电阻值</b>：10kΩ、47kΩ、100kΩ优先</li>
+                    </ul>
+                </div>
+
+                <div class="card" data-page-node-id="0ZnmPox7oH9aiDvYGfnS9u">
+                    <div class="card-title" data-page-node-id="11fzWCWMt5C4H0yn9mRrTJ">关于本工具</div>
+                    <div class="about-row" data-page-node-id="3TRVu9Kpxu5KE0cLB6ARJi"><b data-page-node-id="xlOgcV8sjrSnYDuAFnzp98">版本</b><span data-page-node-id="4ktENbIMkZFFoeXjGWvoum">V4.0 移动版</span></div>
+                    <div class="about-row" data-page-node-id="aSVUqPdBef7dURJUf3v8ED"><b data-page-node-id="EzRJwjvtXoQcyeJLHAXeBc">作者</b><span data-page-node-id="kmlBE2AzszRJ9qIoJAH5Vw">谭树杰</span></div>
+                    <div class="about-row" data-page-node-id="RniMMDWWjPBgXkwTh534L7"><b data-page-node-id="4SclDzSnbuCTBj6e0Dxo2z">功能</b><span data-page-node-id="VqDraFrcCxbrWCR0VvkL7N">DCDC分压电阻计算 + 元器件拆解</span></div>
+                    <div class="about-row" data-page-node-id="sL3sAdNcYcaFxePK5R10A1"><b data-page-node-id="Z3SF9oGZdBCOPiavfrOGo0">特点</b><span data-page-node-id="JAJhGGHLqsQMyQQGFgaPgb">纯前端实现，无需服务器，打开即用</span></div>
+                    <p class="hint" style="margin-top:12px;" data-page-node-id="PwzhczpsuCUKueZn3IOA5v">本工具完全在浏览器中运行，不会上传任何数据到服务器。</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom pill tab bar -->
+        <nav class="tab-bar" data-page-node-id="0RaIGfcuVKsUbclLsul9Hj">
+            <div class="tab-pill" data-page-node-id="FdOhcgmvtdL2q4w2CF76jS">
+                <button class="tab-item active" data-tab="dcdc" onclick="switchScreen('dcdc')" data-page-node-id="oqvC7R8Gg5trwXNqFIge5J">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="dne1Rrjs9eRKZAyH6ReftE"><path d="M13 2L4 14h7l-1 8 9-13h-7l1-7z" data-page-node-id="o9vHGICxKcW4F7Q602dQRp"/></svg>
+                    <span data-page-node-id="nJ3edJwMobLVIRUbDB4L0T">DCDC</span>
+                </button>
+                <button class="tab-item" data-tab="disassemble" onclick="switchScreen('disassemble')" data-page-node-id="pJV0BMIUvsUzNjlIBZBg8J">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="Cmq0v5dAz3sYAp4xLeuJXe"><rect x="6" y="6" width="12" height="12" rx="2" data-page-node-id="ojF7FhdrMPnVgXkDK8z3IU"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" data-page-node-id="eOflp9j4weAmEcCioTzOir"/></svg>
+                    <span data-page-node-id="1KJr7TBjsXnDnGCJOYmCl6">拆解</span>
+                </button>
+                <button class="tab-item" data-tab="help" onclick="switchScreen('help')" data-page-node-id="EDziF8SFPkAj6OXFYPQVJS">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="9NukqMxHsO6vAvHvaAaEva"><circle cx="12" cy="12" r="9" data-page-node-id="6m6mzyE0xtSCECHUAUjxRv"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7" data-page-node-id="xLEEpKhiSfDI1UlF3eaPua"/><circle cx="12" cy="17" r="0.6" fill="currentColor" data-page-node-id="px2BlFQdpTWIegH6tIUEKs"/></svg>
+                    <span data-page-node-id="PXuFXBfccv5JTpyAXPdV0Q">帮助</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <script>
+        // ========== 电阻系列基础值 ==========
+        const E6_BASE = [1.0, 2.2, 3.3, 4.7, 6.8];
+        const E6_BASE_FULL = [1.0, 1.5, 2.2, 3.3, 4.7, 6.8];
+        const E12_BASE = [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+        const E24_BASE = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+        const E96_BASE = [1.0, 1.02, 1.05, 1.07, 1.1, 1.13, 1.15, 1.18, 1.21, 1.24, 1.27, 1.3, 1.33, 1.37, 1.4, 1.43, 1.47, 1.5, 1.54, 1.58, 1.62,
+            1.65, 1.69, 1.74, 1.78, 1.82, 1.87, 1.91, 1.96, 2.0, 2.05, 2.1, 2.15, 2.21, 2.26, 2.32, 2.37, 2.43, 2.49, 2.55, 2.61, 2.67,
+            2.74, 2.8, 2.87, 2.94, 3.01, 3.09, 3.16, 3.24, 3.32, 3.4, 3.48, 3.57, 3.65, 3.74, 3.83, 3.92, 4.02, 4.12, 4.22, 4.32, 4.42,
+            4.53, 4.64, 4.75, 4.87, 4.99, 5.11, 5.23, 5.36, 5.49, 5.62, 5.76, 5.9, 6.04, 6.19, 6.34, 6.49, 6.65, 6.81, 6.98, 7.15, 7.32,
+            7.5, 7.68, 7.87, 8.06, 8.25, 8.45, 8.66, 8.87, 9.09, 9.31, 9.53, 9.76];
+        const RB_VALUES = [4.7, 10, 22, 47, 100];
+        const COMMON_RESISTORS = [10, 47, 100];
+        const MULTIPLIERS = [1, 10, 100, 1000];
+
+        // ========== 库存电阻库 (内联自 miniprogram/utils/inventory.js 的 R50W_E24_plus, 单位kΩ) ==========
+        const R50W_E24_PLUS = [
+            10, 1, 4.7, 0.1, 0.022, 47, 20, 0.033,
+            0.24, 1000, 3.3, 51, 1.5, 15, 0.047, 0.01,
+            33, 68, 100, 5.1, 1.8, 2, 150, 27,
+            300, 470, 18, 510, 22, 120, 30, 0.47,
+            12, 6.2, 1.2, 200, 0.56, 24, 0.027, 330,
+            56, 5.6, 0.039, 0.0047, 270, 0.082, 53.6, 0.051,
+            39, 4700, 2.2, 10000, 100000, 0.11, 1.1, 11,
+            110, 1100, 11000, 110000, 0.12, 1200, 12000, 120000,
+            0.13, 1.3, 13, 130, 1300, 13000, 130000, 0.15,
+            1500, 15000, 150000, 0.16, 1.6, 16, 160, 1600,
+            16000, 160000, 0.18, 180, 1800, 18000, 180000, 0.2,
+            2000, 20000, 200000, 0.22, 220, 2200, 22000, 220000,
+            2.4, 240, 2400, 24000, 240000, 0.27, 2.7, 2700,
+            27000, 270000, 0.3, 3, 3000, 30000, 300000, 0.33,
+            3300, 33000, 330000, 0.36, 3.6, 36, 360, 3600,
+            36000, 360000, 0.39, 3.9, 390, 3900, 39000, 390000,
+            0.43, 4.3, 43, 430, 4300, 43000, 430000, 47000,
+            470000, 0.51, 5100, 51000, 510000, 560, 5600, 56000,
+            560000, 0.62, 62, 620, 6200, 62000, 620000, 0.68,
+            6.8, 680, 6800, 68000, 680000, 0.75, 7.5, 75,
+            750, 7500, 75000, 750000, 0.82, 8.2, 82, 820,
+            8200, 82000, 820000, 0.91, 9.1, 91, 910, 9100,
+            91000, 910000, 1000000, 1200000, 1500000, 1800000, 2000000, 2200000,
+            2400000, 2700000, 3000000, 3300000, 3900000, 4700000, 5100000, 5600000,
+            6200000, 6800000, 7500000, 8200000, 9100000, 10000000, 12000000, 15000000,
+            18000000, 20000000, 22000000, 24000000, 27000000, 30000000, 33000000, 39000000,
+            47000000, 51000000, 56000000, 62000000, 68000000, 75000000, 82000000, 91000000,
+            100000000
+        ];
+        window.R50W_E24_plus = R50W_E24_PLUS;
+
+        // ========== 工具函数 ==========
+        function generateE6Resistors() {
+            const resistors = [];
+            for (const base of E6_BASE) {
+                for (const mult of MULTIPLIERS) {
+                    const r = base * mult;
+                    if (r >= 1 && r <= 1000) {
+                        resistors.push(parseFloat(r.toFixed(1)));
+                    }
+                }
+            }
+            return [...new Set(resistors)].sort((a, b) => a - b);
+        }
+
+        function generateResArray(baseValues) {
+            const result = [];
+            for (const val of baseValues) {
+                for (const mult of MULTIPLIERS) {
+                    result.push(parseFloat((val * mult).toFixed(2)));
+                }
+            }
+            return [...new Set(result)].sort((a, b) => a - b);
+        }
+
+        function seriesResistance(r1, r2) { return r1 + r2; }
+
+        function parallelResistance(r1, r2, maxRatio = 200) {
+            if (r1 === 0 || r2 === 0) return null;
+            const ratio = Math.max(r1, r2) / Math.min(r1, r2);
+            if (ratio > maxRatio) return null;
+            return (r1 * r2) / (r1 + r2);
+        }
+
+        function formatNumber(num, decimals = 3) {
+            return parseFloat(num.toFixed(decimals)).toString();
+        }
+
+        // ========== 自定义电阻解析 (规格 3.4, 对齐 miniprogram/utils/calc.js parseCustomResistors) ==========
+        // 纯数字→kΩ; 后缀 m×1e-6, R/Ω×1e-3, k/K×1, M×1e3; 丝印简写 4R7/2K2/1M5;
+        // round6 去浮点噪声后去重保留首现
+        function parseCustomResistors(text) {
+            if (!text) return [];
+            const SUFFIX = {
+                'm': 1e-6, 'mΩ': 1e-6,
+                'r': 1e-3, 'R': 1e-3, 'Ω': 1e-3,
+                'k': 1.0, 'K': 1.0, 'kΩ': 1.0, 'KΩ': 1.0,
+                'M': 1e3, 'MΩ': 1e3,
+            };
+            const SILK = { 'R': 1e-3, 'K': 1.0, 'M': 1e3 };
+
+            function parseToken(token) {
+                token = String(token).trim();
+                if (!token) return null;
+                // 丝印简写: 数字+单位字母+数字, 如 4R7 / 2K2 / 1M5
+                const silk = /^(\d+)([RKM])(\d+)$/.exec(token);
+                if (silk) return parseFloat(silk[1] + '.' + silk[3]) * SILK[silk[2]];
+                // 纯数字 (无后缀) → kΩ
+                const num = /^\d+(\.\d+)?$/.exec(token);
+                if (num) return parseFloat(token);
+                // 数字 + 单位后缀
+                const suf = /^(\d+(?:\.\d+)?)(mΩ|kΩ|MΩ|Ω|m|r|R|k|K|M)$/.exec(token);
+                if (suf) return parseFloat(suf[1]) * SUFFIX[suf[2]];
+                return null;
+            }
+
+            const parsed = [];
+            const seen = new Set();
+            for (const token of String(text).split(',')) {
+                let value = parseToken(token);
+                if (value === null) continue;
+                if (value <= 0 || !isFinite(value)) continue;
+                // round 到 6 位消除浮点噪声, 再去重保留首现顺序
+                value = Math.round(value * 1e6) / 1e6;
+                if (!seen.has(value)) {
+                    seen.add(value);
+                    parsed.push(value);
+                }
+            }
+            return parsed;
+        }
+
+        // ========== DCDC计算核心 ==========
+        function generateRTCandidates(customE6 = null, inventory = null) {
+            // 修复 (与小程序对齐): 原实现是二选一 (customE6 有值就完全替换 E6),
+            // 导致用户填了自定义电阻后 E6 系列被丢弃。改为合并: E6 始终参与, 自定义电阻作为补充。
+            // inventory 模式: 库存库也并入候选池 (单颗候选, 仅收 >0 且 <=1000 的有限值)。
+            const e6Resistors = [
+                ...generateE6Resistors(),
+                ...(customE6 || []),
+                ...(inventory || []).filter(v => v > 0 && v <= 1000 && isFinite(v))
+            ];
+            const candidates = [];
+            for (const r of e6Resistors) {
+                if (r >= 1 && r <= 1000) candidates.push({ rt: r, method: '单颗', resistors: [r] });
+            }
+            for (let i = 0; i < e6Resistors.length; i++) {
+                for (let j = i; j < e6Resistors.length; j++) {
+                    const r1 = e6Resistors[i], r2 = e6Resistors[j];
+                    // 修复 (与小程序对齐): 防御 r1/r2 必须为正, 杜绝 0/负泄漏进组合
+                    if (r1 > 0 && r2 > 0) {
+                        const seriesVal = seriesResistance(r1, r2);
+                        if (seriesVal >= 1 && seriesVal <= 1000) candidates.push({ rt: seriesVal, method: '串联', resistors: [r1, r2] });
+                        const parallelVal = parallelResistance(r1, r2);
+                        if (parallelVal !== null && parallelVal >= 1 && parallelVal <= 1000) candidates.push({ rt: parallelVal, method: '并联', resistors: [r1, r2] });
+                    }
+                }
+            }
+            const seen = new Set();
+            return candidates.filter(c => {
+                const key = `${c.rt.toFixed(3)}-${c.method}-${c.resistors.slice().sort().join(',')}`;
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+        }
+
+        // 对齐小程序 getRtCandidates 公开入口: inventory 也并入 RT 候选池 (>0 且 <=1000)
+        function getRtCandidates(customE6, inventory) {
+            return generateRTCandidates(customE6, inventory);
+        }
+
+        // RB 取值三模式 (对齐小程序 getRbValues):
+        // common (默认) → RB_VALUES 固定 5 值; extended → E6 完整系列 (含1.5) 截取 [4,100];
+        // inventory → 库存库中 >0 且 <=1000 的离散值 (排序去重)
+        function getRbValues(rbMode, inventory) {
+            if (rbMode === 'inventory') {
+                const vals = new Set((inventory || []).filter(v => v > 0 && v <= 1000 && isFinite(v)));
+                return [...vals].sort((a, b) => a - b);
+            }
+            if (rbMode === 'extended') {
+                const vals = new Set(generateResArray(E6_BASE_FULL).filter(v => v >= 4 && v <= 100));
+                return [...vals].sort((a, b) => a - b);
+            }
+            return RB_VALUES;
+        }
+
+        function calculateDCDCResistors(vout, vfb, tolerance = 3, customE6 = null, rbMode = 'common', inventory = null) {
+            const rtCandidates = getRtCandidates(customE6, inventory);
+            const rbValues = getRbValues(rbMode, inventory);
+            const idealK = (vout / vfb) - 1;
+            const results = [];
+            for (const rb of rbValues) {
+                const idealRT = idealK * rb;
+                for (const candidate of rtCandidates) {
+                    const actualVout = vfb * (1 + candidate.rt / rb);
+                    const error = actualVout - vout;
+                    const errorMV = error * 1000;
+                    const errorPercent = (error / vout) * 100;
+                    // 修复 (与小程序对齐): 容差=0 时要求精确相等 (下界 0);
+                    // 容差>0 时允许轻微欠压至 -1% (刻意设计: 欠压优于过压)
+                    const lowerBound = (tolerance === 0) ? 0 : -1;
+                    if (errorPercent >= lowerBound && errorPercent <= tolerance) {
+                        const resistorTypes = new Set(candidate.resistors).size;
+                        const commonScore = candidate.resistors.filter(r => COMMON_RESISTORS.includes(r)).length;
+                        results.push({
+                            rt: candidate.rt, rb: rb, actualVout, errorMV, errorPercent,
+                            method: candidate.method, resistors: candidate.resistors,
+                            resistorTypes, commonScore, resistorCount: candidate.resistors.length
+                        });
+                    }
+                }
+            }
+            results.sort((a, b) => {
+                if (a.resistorCount !== b.resistorCount) return a.resistorCount - b.resistorCount;
+                const getErrorType = (e) => Math.abs(e) < 0.001 ? 0 : (e > 0 ? 1 : 2);
+                const typeA = getErrorType(a.errorMV), typeB = getErrorType(b.errorMV);
+                if (typeA !== typeB) return typeA - typeB;
+                if (Math.abs(a.errorPercent) !== Math.abs(b.errorPercent)) return Math.abs(a.errorPercent) - Math.abs(b.errorPercent);
+                if (a.resistorTypes !== b.resistorTypes) return a.resistorTypes - b.resistorTypes;
+                return b.commonScore - a.commonScore;
+            });
+            return results;
+        }
+
+        // ========== 拆解功能核心 ==========
+        function getEnabledSeriesArrays() {
+            const arrays = [];
+            if (document.getElementById('dis-e6').checked) arrays.push(...generateResArray(E6_BASE_FULL));
+            if (document.getElementById('dis-e12').checked) arrays.push(...generateResArray(E12_BASE));
+            if (document.getElementById('dis-e24').checked) arrays.push(...generateResArray(E24_BASE));
+            if (document.getElementById('dis-e96').checked) arrays.push(...generateResArray(E96_BASE));
+            return [...new Set(arrays)].sort((a, b) => a - b);
+        }
+
+        function disassembleResistorCalc(target, precision, customResistors = null) {
+            const inputArray = [...getEnabledSeriesArrays()];
+            if (document.getElementById('dis-user').checked && customResistors && customResistors.length) {
+                // 修复 (与小程序对齐): 仅收正数, 排除 0/负/NaN (由 parseCustomResistors 统一解析, 支持后缀/丝印简写)
+                inputArray.push(...customResistors);
+            }
+            if (inputArray.length === 0) inputArray.push(...generateResArray(E6_BASE_FULL));
+            const uniqueInputs = [...new Set(inputArray)].sort((a, b) => a - b);
+            const results = [];
+            const seen = new Set();
+            for (const r of uniqueInputs) {
+                const roundedR = parseFloat(r.toFixed(3));
+                if (roundedR > 0) {
+                    const error = Math.abs(roundedR - target) / target;
+                    if (error <= precision) {
+                        const key = `${roundedR}-单个电阻`;
+                        if (!seen.has(key)) { seen.add(key); results.push({ resistors: [roundedR], total: roundedR, method: '单个电阻', error }); }
+                    }
+                }
+            }
+            for (let i = 0; i < uniqueInputs.length; i++) {
+                for (let j = i; j < uniqueInputs.length; j++) {
+                    const r1 = parseFloat(uniqueInputs[i].toFixed(3)), r2 = parseFloat(uniqueInputs[j].toFixed(3));
+                    const seriesVal = parseFloat(seriesResistance(r1, r2).toFixed(3));
+                    const error = Math.abs(seriesVal - target) / target;
+                    if (error <= precision) {
+                        const key = `${Math.min(r1, r2)},${Math.max(r1, r2)}-串联`;
+                        if (!seen.has(key)) { seen.add(key); results.push({ resistors: [r1, r2], total: seriesVal, method: '串联', error }); }
+                    }
+                }
+            }
+            const smallResistors = uniqueInputs.filter(r => r <= 1000);
+            for (let i = 0; i < smallResistors.length; i++) {
+                for (let j = i; j < smallResistors.length; j++) {
+                    const r1 = parseFloat(smallResistors[i].toFixed(3)), r2 = parseFloat(smallResistors[j].toFixed(3));
+                    if (r1 !== 0 && r2 !== 0) {
+                        const parallelVal = parallelResistance(r1, r2);
+                        if (parallelVal !== null) {
+                            const roundedParallel = parseFloat(parallelVal.toFixed(3));
+                            const error = Math.abs(roundedParallel - target) / target;
+                            if (error <= precision) {
+                                const key = `${Math.min(r1, r2)},${Math.max(r1, r2)}-并联`;
+                                if (!seen.has(key)) { seen.add(key); results.push({ resistors: [r1, r2], total: roundedParallel, method: '并联', error }); }
+                            }
+                        }
+                    }
+                }
+            }
+            results.sort((a, b) => a.error - b.error);
+            return results;
+        }
+
+        // ========== UI交互 ==========
+        const SCREEN_TITLES = { dcdc: 'DCDC分压计算', disassemble: '元器件拆解', help: '使用帮助' };
+
+        function switchScreen(tabName) {
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab-item[data-tab="${tabName}"]`).classList.add('active');
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(`screen-${tabName}`).classList.add('active');
+            document.getElementById('screen-title').textContent = SCREEN_TITLES[tabName];
+            document.querySelector('.app-content').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setVout(val) { document.getElementById('vout').value = val; }
+        function setVfb(val) { document.getElementById('vfb').value = val; }
+        function setTolerance(val) { document.getElementById('tolerance').value = val; }
+        function setDisTolerance(val) { document.getElementById('dis-tolerance').value = val; }
+
+        let currentDCDCResults = [];
+
+        function calculateDCDC() {
+            const vout = parseFloat(document.getElementById('vout').value);
+            const vfb = parseFloat(document.getElementById('vfb').value);
+            const tolerance = parseFloat(document.getElementById('tolerance').value) || 3;
+            const customE6Str = document.getElementById('custom-e6').value;
+            if (!vout || !vfb || vout <= 0 || vfb <= 0) { alert('请输入有效的Vout和VFB值'); return; }
+            // DC-03 守卫 (与小程序对齐): 物理不可达直接提示返回, 不产生负阻值/NaN
+            if (vfb >= vout) { alert('输出电压必须大于基准电压 VFB'); return; }
+            // 自定义电阻统一解析 (规格 3.4): 支持纯数字/后缀/丝印简写
+            let customE6 = null;
+            const parsedCustom = parseCustomResistors(customE6Str);
+            if (parsedCustom.length) customE6 = parsedCustom;
+            const rbModeSelect = document.getElementById('rb-mode');
+            const rbMode = rbModeSelect ? rbModeSelect.value : 'common';
+            const inventory = (rbMode === 'inventory') ? window.R50W_E24_plus : null;
+            currentDCDCResults = calculateDCDCResistors(vout, vfb, tolerance, customE6, rbMode, inventory);
+            displayDCDCResults();
+        }
+
+        function displayDCDCResults() {
+            const resultsDiv = document.getElementById('dcdc-results');
+            const body = document.getElementById('dcdc-results-body');
+            const countSpan = document.getElementById('dcdc-count');
+            body.innerHTML = '';
+            if (currentDCDCResults.length === 0) {
+                body.innerHTML = `<div class="empty"><div class="icon">🔍</div><p>未找到符合要求的结果</p><p style="font-size:12px;margin-top:8px;">请尝试放宽误差范围或检查输入参数</p></div>`;
+            } else {
+                currentDCDCResults.forEach((result, index) => {
+                    const errType = Math.abs(result.errorMV) < 0.001 ? 'zero' : (result.errorMV > 0 ? 'pos' : 'neg');
+                    const methodClass = result.method === '单颗' ? 'method-single' : (result.method === '串联' ? 'method-series' : 'method-parallel');
+                    const errTxt = `${result.errorMV > 0 ? '+' : ''}${formatNumber(result.errorMV, 1)}mV`;
+                    const card = document.createElement('div');
+                    card.className = 'result-card';
+                    card.innerHTML = `
+                        <div class="rc-top">
+                            <span class="rc-index">${index + 1}</span>
+                            <span class="rc-vout">${formatNumber(result.actualVout, 3)}V</span>
+                            <span class="err ${errType}">${errTxt}</span>
+                        </div>
+                        <div class="rc-grid">
+                            <div class="kv"><span>RT(kΩ)</span><b>${formatNumber(result.rt, 3)}</b></div>
+                            <div class="kv"><span>RB(kΩ)</span><b>${formatNumber(result.rb, 1)}</b></div>
+                            <div class="kv"><span>误差%</span><b class="err ${errType}">${result.errorPercent > 0 ? '+' : ''}${formatNumber(result.errorPercent, 2)}</b></div>
+                            <div class="rc-method">
+                                <span style="font-size:12px;color:#5a5f70;">使用电阻: ${result.resistors.map(r => formatNumber(r, 1)).join(', ')}</span>
+                                <span class="method-badge ${methodClass}">${result.method}</span>
+                            </div>
+                        </div>`;
+                    body.appendChild(card);
+                });
+            }
+            countSpan.textContent = `${currentDCDCResults.length} 组结果`;
+            resultsDiv.classList.add('show');
+            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function clearDCDCResults() {
+            document.getElementById('dcdc-results').classList.remove('show');
+            currentDCDCResults = [];
+        }
+
+        function exportDCDCResults() {
+            if (currentDCDCResults.length === 0) { alert('没有可导出的结果'); return; }
+            const vout = document.getElementById('vout').value;
+            const vfb = document.getElementById('vfb').value;
+            let content = `DCDC分压电阻计算结果 (Vout=${vout}V, VFB=${vfb}V)\n`;
+            content += '='.repeat(80) + '\n';
+            content += '排序规则：Vout零误差 > 正误差 > 负误差\n';
+            content += '优先标准：RT使用电阻数量少(单颗优先) > Vout误差最小 > RT使用电阻种类少 > 常用电阻值\n';
+            content += '-'.repeat(80) + '\n\n';
+            content += '序号 | 实际Vout | 误差(mV) | 误差(%) | RT(kΩ) | 使用电阻 | 组合 | RB(kΩ)\n';
+            content += '-'.repeat(80) + '\n';
+            currentDCDCResults.forEach((result, index) => {
+                content += `${String(index + 1).padStart(3)} | `;
+                content += `${formatNumber(result.actualVout, 3).padStart(8)} | `;
+                content += `${(result.errorMV > 0 ? '+' : '') + formatNumber(result.errorMV, 1).padStart(7)} | `;
+                content += `${(result.errorPercent > 0 ? '+' : '') + formatNumber(result.errorPercent, 2).padStart(6)} | `;
+                content += `${formatNumber(result.rt, 3).padStart(7)} | `;
+                content += `${result.resistors.map(r => formatNumber(r, 1)).join(', ').padStart(12)} | `;
+                content += `${result.method.padStart(4)} | `;
+                content += `${formatNumber(result.rb, 1).padStart(6)}\n`;
+            });
+            content += '\n' + '='.repeat(80) + '\n详细结果:\n' + '-'.repeat(80) + '\n';
+            currentDCDCResults.forEach((result, index) => {
+                const resistorsStr = result.resistors.map(r => formatNumber(r, 1) + 'kΩ').join(' 和 ');
+                content += `第[${String(index + 1).padStart(2)}]组: 输出${formatNumber(result.actualVout, 3)}V, 精度${formatNumber(Math.abs(result.errorPercent), 1)}%, RT=${formatNumber(result.rt, 3)}kΩ, RT由${resistorsStr}${result.method}得到, RB=${formatNumber(result.rb, 1)}kΩ\n`;
+            });
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `dcdc_results_vout${vout}_vfb${vfb}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        let currentDisResults = [];
+
+        function disassembleResistor() {
+            const target = parseFloat(document.getElementById('target-resistor').value);
+            const precision = (parseFloat(document.getElementById('dis-tolerance').value) || 1) / 100;
+            const customResistorsStr = document.getElementById('custom-resistors').value;
+            if (!target || target <= 0) { alert('请输入有效的目标电阻值'); return; }
+            // 自定义电阻统一解析 (规格 3.4): 支持纯数字/后缀/丝印简写
+            currentDisResults = disassembleResistorCalc(target, precision, parseCustomResistors(customResistorsStr));
+            displayDisResults();
+        }
+
+        function displayDisResults() {
+            const resultsDiv = document.getElementById('dis-results');
+            const body = document.getElementById('dis-results-body');
+            const countSpan = document.getElementById('dis-count');
+            body.innerHTML = '';
+            if (currentDisResults.length === 0) {
+                body.innerHTML = `<div class="empty"><div class="icon">🔍</div><p>未找到符合条件的电阻组合</p><p style="font-size:12px;margin-top:8px;">请尝试放宽精度要求或启用更多电阻系列</p></div>`;
+            } else {
+                currentDisResults.forEach((result, index) => {
+                    const methodClass = result.method === '单个电阻' ? 'method-single' : (result.method === '串联' ? 'method-series' : 'method-parallel');
+                    const errType = result.error === 0 ? 'zero' : (result.error > 0 ? 'pos' : 'neg');
+                    const card = document.createElement('div');
+                    card.className = 'result-card';
+                    card.innerHTML = `
+                        <div class="rc-top">
+                            <span class="rc-index">${index + 1}</span>
+                            <span class="rc-vout">${formatNumber(result.total, 3)}kΩ</span>
+                            <span class="err ${errType}">${(result.error * 100).toFixed(2)}%</span>
+                        </div>
+                        <div class="rc-grid">
+                            <div class="kv" style="grid-column:1/-1;"><span>使用电阻</span><b>${result.resistors.map(r => formatNumber(r, 1)).join(' 和 ')}</b></div>
+                            <div class="rc-method">
+                                <span style="font-size:12px;color:#5a5f70;">组合方式</span>
+                                <span class="method-badge ${methodClass}">${result.method}</span>
+                            </div>
+                        </div>`;
+                    body.appendChild(card);
+                });
+            }
+            countSpan.textContent = `${currentDisResults.length} 组方案`;
+            resultsDiv.classList.add('show');
+            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function clearDisResults() {
+            document.getElementById('dis-results').classList.remove('show');
+            currentDisResults = [];
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('DCDC电阻计算器 V4.0 移动版已加载');
+        });
+    </script>
+</body>
+</html>

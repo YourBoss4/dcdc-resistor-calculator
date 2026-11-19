@@ -1,0 +1,16 @@
+{
+  "_comment": "DCDC 跨端黄金用例集 — JS(calc.js) 与 Python(core) 必须对这些用例产生一致结果",
+  "dcdc": [
+    {"name": "经典BUCK 3.3V/0.8V", "vout": 3.3, "vfb": 0.8, "tolerance": 3},
+    {"name": "经典BUCK 3.3V/0.6V", "vout": 3.3, "vfb": 0.6, "tolerance": 3},
+    {"name": "5V/0.8V", "vout": 5.0, "vfb": 0.8, "tolerance": 3},
+    {"name": "1.2V/0.6V", "vout": 1.2, "vfb": 0.6, "tolerance": 3},
+    {"name": "容差0严格", "vout": 3.3, "vfb": 0.8, "tolerance": 0},
+    {"name": "自定义E6合并", "vout": 3.3, "vfb": 0.8, "tolerance": 3, "customE6": [33, 47, 68]}
+  ],
+  "disassemble": [
+    {"name": "拆解33kΩ", "target": 33, "precision": 0.01, "options": {"e6": true}},
+    {"name": "拆解12.5kΩ全系列", "target": 12.5, "precision": 0.05, "options": {"e6": true, "e12": true, "e24": true}},
+    {"name": "拆解带自定义", "target": 10, "precision": 0.01, "options": {"e6": true, "custom": [10, 22, 47]}}
+  ]
+}

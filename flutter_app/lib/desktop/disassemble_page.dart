@@ -1,0 +1,662 @@
+/// 元器件拆解 · 桌面端页面
+/// 深色精密仪器风：左参数面板 / 右等效电路示意 + 白话配方 + 联动结果列表。
+/// 专为新手设计：所见即所得、真一键复制、图形化串并联显示、点击联动。
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../logic/dcdc_core.dart' show parseCustomResistors;
+import '../logic/disassemble_core.dart';
+import '../theme.dart';
+
+class DisassemblePage extends StatefulWidget {
+  const DisassemblePage({super.key});
+
+  @override
+  State<DisassemblePage> createState() => _DisassemblePageState();
+}
+
+class _DisassemblePageState extends State<DisassemblePage> {
+  // ── 参数输入 ──
+  final _targetCtrl = TextEditingController(text: '33');
+  final _precisionCtrl = TextEditingController(text: '1');
+  final _customCtrl = TextEditingController();
+
+  // ── 启用系列 ──
+  bool _e6 = true;
+  bool _e12 = false;
+  bool _e24 = false;
+  bool _e96 = false;
+
+  // ── 排序视角：误差优先 / 成本优先 ──
+  bool _costFirst = false;
+
+  // ── 结果与选中项 ──
+  List<DisassembleResult> _results = [];
+  int _selectedIndex = 0;
+
+  static const _e6BaseFull = [1.0, 1.5, 2.2, 3.3, 4.7, 6.8];
+  static const _e12Base = [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+  static const _e24Base = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0,
+                            3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+  static final Set<double> _e6Set = _buildSeries(_e6BaseFull);
+  static final Set<double> _e12Set = _buildSeries(_e12Base);
+  static final Set<double> _e24Set = _buildSeries(_e24Base);
+  static Set<double> _buildSeries(List<double> base) {
+    final s = <double>{};
+    for (final b in base) {
+      for (final m in [0.1, 1.0, 10.0, 100.0, 1000.0]) {
+        s.add((b * m * 1e6).round() / 1e6);
+      }
+    }
+    return s;
+  }
+
+  static int _costRank(DisassembleResult r) {
+    int rank = 0;
+    for (final v in r.resistors) {
+      final vv = (v * 1e6).round() / 1e6;
+      if (_e6Set.contains(vv)) continue;
+      if (_e12Set.contains(vv)) { if (rank < 1) rank = 1; continue; }
+      if (_e24Set.contains(vv)) { if (rank < 2) rank = 2; continue; }
+      rank = 3;
+    }
+    return rank;
+  }
+
+  final numberInput = [
+    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*$')),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _disassemble());
+  }
+
+  @override
+  void dispose() {
+    _targetCtrl.dispose();
+    _precisionCtrl.dispose();
+    _customCtrl.dispose();
+    super.dispose();
+  }
+
+  static String _fmt(double v) {
+    final s = v.abs() >= 100
+        ? v.toStringAsFixed(1)
+        : (v.abs() >= 10 ? v.toStringAsFixed(2) : v.toStringAsFixed(3));
+    return s.contains('.') ? s.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '') : s;
+  }
+
+  static String _connectSymbol(String method) => method == '并联' ? ' || ' : ' + ';
+
+  void _snack(String msg, {bool isSuccess = false}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          backgroundColor: isSuccess ? const Color(0xFF1E3A28) : null,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+  }
+
+  void _disassemble() {
+    final target = double.tryParse(_targetCtrl.text.trim());
+    if (target == null || target <= 0 || !target.isFinite) {
+      _snack('请输入有效的目标阻值（> 0，单位 kΩ）');
+      return;
+    }
+    final precision = double.tryParse(_precisionCtrl.text.trim());
+    if (precision == null || precision < 0 || !precision.isFinite) {
+      _snack('精度必须为非负数字（%）');
+      return;
+    }
+
+    final custom = parseCustomResistors(_customCtrl.text);
+
+    try {
+      final results = disassembleResistor(
+        target,
+        precision / 100,
+        e6: _e6,
+        e12: _e12,
+        e24: _e24,
+        e96: _e96,
+        custom: custom.isEmpty ? null : custom,
+      );
+      setState(() {
+        if (_costFirst) {
+          final topo = {'单个电阻': 0, '并联': 1, '串联': 2};
+          results.sort((a, b) {
+            final c = _costRank(a).compareTo(_costRank(b));
+            if (c != 0) return c;
+            final n = a.resistors.length.compareTo(b.resistors.length);
+            if (n != 0) return n;
+            final e = a.error.compareTo(b.error);
+            if (e != 0) return e;
+            return topo[a.method]!.compareTo(topo[b.method]!);
+          });
+        }
+        _results = results;
+        _selectedIndex = 0;
+      });
+    } catch (e) {
+      _snack('拆解失败：$e');
+    }
+  }
+
+  void _copyCurrentRecipe() {
+    if (_results.isEmpty) return;
+    final sel = _results[_selectedIndex.clamp(0, _results.length - 1)];
+    final parts = sel.resistors.map((r) => '${_fmt(r)}kΩ').join(_connectSymbol(sel.method));
+    final text = '【元器件拆解配方】\n'
+        '• 目标阻值: ${_targetCtrl.text} kΩ\n'
+        '• 拆解方案: $parts (${sel.method})\n'
+        '• 等效总阻值: ${_fmt(sel.total)} kΩ\n'
+        '• 偏离误差: ${(sel.error * 100).toStringAsFixed(3)}%';
+    Clipboard.setData(ClipboardData(text: text));
+    _snack('✓ 已复制当前拆解配方到剪贴板', isSuccess: true);
+  }
+
+  void _exportAll() {
+    if (_results.isEmpty) return;
+    final lines = _results.asMap().entries.map((e) {
+      final i = e.key + 1;
+      final r = e.value;
+      final parts = r.resistors.map(_fmt).join(_connectSymbol(r.method));
+      return '#$i | $parts (${r.method}) | 总计=${_fmt(r.total)}kΩ | 误差=${(r.error * 100).toStringAsFixed(3)}%';
+    }).toList();
+    final text = '【目标阻值 ${_targetCtrl.text}kΩ 拆解结果汇总 (共 ${_results.length} 组)】\n'
+        '${lines.join('\n')}';
+    Clipboard.setData(ClipboardData(text: text));
+    _snack('✓ 已复制全部 ${_results.length} 组拆解方案至剪贴板', isSuccess: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final targetValue = double.tryParse(_targetCtrl.text.trim());
+    final selectedResult = _results.isEmpty
+        ? null
+        : _results[_selectedIndex.clamp(0, _results.length - 1)];
+
+    return Scaffold(
+      backgroundColor: DcdcTheme.canvas,
+      body: SafeArea(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ───── 左侧：参数面板 ─────
+            SizedBox(
+              width: 330,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _PurposeNote(
+                      Icons.account_tree_outlined,
+                      '手头没有非标阻值？自动拆解为最少颗数、最通用的标准电阻串并联方案',
+                    ),
+                    const SizedBox(height: 12),
+                    CardBox(
+                      title: '拆解目标',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            controller: _targetCtrl,
+                            inputFormatters: numberInput,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            style: DcdcTheme.valueStyle,
+                            decoration: const InputDecoration(
+                              labelText: '目标阻值 (kΩ)',
+                              hintText: '例：33 或 29.4',
+                            ),
+                            onSubmitted: (_) => _disassemble(),
+                          ),
+                          const SizedBox(height: 8),
+                          _targetPresets(),
+                          const SizedBox(height: 14),
+
+                          TextField(
+                            controller: _precisionCtrl,
+                            inputFormatters: numberInput,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            style: DcdcTheme.valueStyle,
+                            decoration: const InputDecoration(
+                              labelText: '允许精度 (%)',
+                              hintText: '允许偏离目标阻值的百分比，例 1 表示 ±1%',
+                            ),
+                            onSubmitted: (_) => _disassemble(),
+                          ),
+                          const SizedBox(height: 8),
+                          _precisionButtons(),
+                          const SizedBox(height: 14),
+
+                          TextField(
+                            controller: _customCtrl,
+                            style: DcdcTheme.valueStyle,
+                            decoration: const InputDecoration(
+                              labelText: '补充私有阻值 (kΩ, 可选)',
+                              hintText: '例：33, 47, 68',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _disassemble,
+                        icon: const Icon(Icons.calculate_outlined, size: 18),
+                        label: const Text('开始拆解'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    CardBox(
+                      title: '允许阻值系列',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _seriesTile('E6 (超通用大宗料)', _e6, (v) {
+                            setState(() => _e6 = v ?? false);
+                            _disassemble();
+                          }),
+                          _seriesTile('E12 (常规料)', _e12, (v) {
+                            setState(() => _e12 = v ?? false);
+                            _disassemble();
+                          }),
+                          _seriesTile('E24 (标准精密料)', _e24, (v) {
+                            setState(() => _e24 = v ?? false);
+                            _disassemble();
+                          }),
+                          _seriesTile('E96 (1% 高精料)', _e96, (v) {
+                            setState(() => _e96 = v ?? false);
+                            _disassemble();
+                          }),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    CardBox(
+                      title: '排序视角',
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _radio('误差优先（最逼近目标阻值）', false),
+                          _radio('成本优先（E6 大宗料优先 · 降本）', true),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // ───── 右侧：电路示意 + 白话配方 + 联动结果 ─────
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 顶部等效电路图与方案看板
+                  _buildVisualEquivalent(targetValue, selectedResult),
+
+                  // 统计与批量导出
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
+                    child: Row(
+                      children: [
+                        Text(
+                          '拆解结果 ${_results.length} 组 (点击任意行可在上方查看等效电路)',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: DcdcTheme.muted,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                        const Spacer(),
+                        OutlinedButton.icon(
+                          onPressed: _exportAll,
+                          icon: const Icon(Icons.ios_share_outlined, size: 15),
+                          label: const Text('导出全部结果'),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // 结果表格
+                  Expanded(
+                    child: _results.isEmpty
+                        ? const Center(
+                            child: Text(
+                              '暂无匹配拆解组合，可放宽精度或勾选更多系列',
+                              style: TextStyle(color: DcdcTheme.muted),
+                            ),
+                          )
+                        : ResultTable(
+                            headers: const [
+                              '#', '推荐用料', '等效总阻值(kΩ)', '连接方式', '误差(%)'
+                            ],
+                            selectedIndex: _selectedIndex,
+                            onRowSelected: (i) => setState(() => _selectedIndex = i),
+                            rows: [
+                              for (int i = 0; i < _results.length; i++)
+                                () {
+                                  final r = _results[i];
+                                  return [
+                                    '${i + 1}',
+                                    r.resistors.map(_fmt).join(_connectSymbol(r.method)),
+                                    _fmt(r.total),
+                                    r.method,
+                                    (r.error * 100).toStringAsFixed(3),
+                                  ];
+                                }(),
+                            ],
+                            errorColumn: 4,
+                            rowErrorKinds: [
+                              for (final r in _results)
+                                r.error < 1e-6 ? 'zero' : 'pos',
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 绘制直观的等效串并联电路看板
+  Widget _buildVisualEquivalent(double? target, DisassembleResult? sel) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: DcdcTheme.panel,
+          borderRadius: BorderRadius.circular(DcdcTheme.radius),
+          border: Border.all(color: DcdcTheme.accent.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // 左：目标阻值
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('目标目标阻值', style: DcdcTheme.labelStyle),
+                const SizedBox(height: 4),
+                Text(
+                  target == null ? '--' : '${_fmt(target)} kΩ',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: DcdcTheme.accent,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 24),
+            const Icon(Icons.arrow_forward_rounded, color: DcdcTheme.accent, size: 24),
+            const SizedBox(width: 24),
+
+            // 中：电路拓扑示意
+            Expanded(
+              child: sel == null
+                  ? Text('暂无拆解组合', style: DcdcTheme.labelStyle)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              '等效连接: ${sel.method}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: DcdcTheme.text,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: DcdcTheme.signalBg,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                '误差: ${(sel.error * 100).toStringAsFixed(2)}%',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: DcdcTheme.signal,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            for (int i = 0; i < sel.resistors.length; i++) ...[
+                              if (i > 0)
+                                Text(
+                                  sel.method == '并联' ? '||' : '+',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: DcdcTheme.accent,
+                                  ),
+                                ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: DcdcTheme.surface,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: DcdcTheme.border),
+                                ),
+                                child: Text(
+                                  '${_fmt(sel.resistors[i])} kΩ',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: DcdcTheme.text,
+                                    fontFamily: 'SF Mono',
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const Text(
+                              '=',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: DcdcTheme.muted),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: DcdcTheme.signalBg,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: DcdcTheme.signal.withValues(alpha: 0.5)),
+                              ),
+                              child: Text(
+                                '${_fmt(sel.total)} kΩ',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: DcdcTheme.signal,
+                                  fontFamily: 'SF Mono',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
+
+            if (sel != null) ...[
+              const SizedBox(width: 16),
+              ElevatedButton.icon(
+                onPressed: _copyCurrentRecipe,
+                icon: const Icon(Icons.copy_rounded, size: 15),
+                label: const Text('复制拆解配方'),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  textStyle: const TextStyle(fontSize: 13),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 目标阻值常用胶囊（均为默认 E6@1% 下有解的阻值，避免新手点了空白）
+  Widget _targetPresets() {
+    final values = [33.0, 37.4, 45.3, 71.5, 88.7];
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: values.map((v) {
+        final isSelected = double.tryParse(_targetCtrl.text.trim()) == v;
+        return InkWell(
+          onTap: () {
+            _targetCtrl.text = _fmt(v);
+            _disassemble();
+          },
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: isSelected ? DcdcTheme.accentDim : DcdcTheme.panel,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: isSelected ? DcdcTheme.accent : DcdcTheme.border),
+            ),
+            child: Text(
+              '${_fmt(v)}k',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                color: isSelected ? DcdcTheme.accent : DcdcTheme.text,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _precisionButtons() {
+    const values = ['0.5', '1', '2', '5'];
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: values.map((v) {
+        final isSelected = _precisionCtrl.text.trim() == v;
+        return InkWell(
+          onTap: () {
+            _precisionCtrl.text = v;
+            _disassemble();
+          },
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: isSelected ? DcdcTheme.accentDim : DcdcTheme.panel,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: isSelected ? DcdcTheme.accent : DcdcTheme.border),
+            ),
+            child: Text(
+              '$v%',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                color: isSelected ? DcdcTheme.accent : DcdcTheme.text,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _seriesTile(String label, bool value, ValueChanged<bool?> onChanged) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 20,
+            height: 20,
+            child: Checkbox(
+              value: value,
+              onChanged: onChanged,
+              activeColor: DcdcTheme.accent,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(label, style: DcdcTheme.valueStyle),
+        ],
+      ),
+    );
+  }
+
+  Widget _radio(String label, bool value) {
+    final selected = _costFirst == value;
+    return InkWell(
+      onTap: () {
+        setState(() => _costFirst = value);
+        _disassemble();
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(
+              selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+              size: 16,
+              color: selected ? DcdcTheme.accent : DcdcTheme.muted,
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label, style: DcdcTheme.valueStyle)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PurposeNote extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _PurposeNote(this.icon, this.text);
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 14, color: DcdcTheme.accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: const TextStyle(fontSize: 12, height: 1.4, color: DcdcTheme.muted)),
+          ),
+        ],
+      );
+}

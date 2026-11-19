@@ -1,0 +1,14 @@
+/* 电路示意图组件样式
+ * canvas 尺寸由 wxml 内联 style ({{cw}} / {{ch}}) 控制, 此处只负责居中与显示方式
+ */
+.cd-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 8rpx 0 4rpx;
+  width: 100%;
+}
+
+.cd-canvas {
+  display: block;
+}

@@ -1,0 +1,30 @@
+{
+  "light": {
+    "navBgColor":      "#6366f1",
+    "navTextStyle":    "white",
+    "backgroundColor": "#f3f4f8",
+    "cardColor":       "#ffffff",
+    "textColor":       "#1c1f2b",
+    "mutedColor":      "#8b90a0",
+    "borderColor":     "#edeef3",
+    "accentColor":     "#6366f1",
+    "accentColor2":    "#8b5cf6",
+    "accentSoft":      "#eef0ff",
+    "okColor":         "#16a34a",
+    "badColor":        "#e11d48"
+  },
+  "dark": {
+    "navBgColor":      "#1a1d2b",
+    "navTextStyle":    "white",
+    "backgroundColor": "#0f1117",
+    "cardColor":       "#1c1f2b",
+    "textColor":       "#e6e8f0",
+    "mutedColor":      "#7a8095",
+    "borderColor":     "#2a2e3f",
+    "accentColor":     "#818cf8",
+    "accentColor2":    "#a78bfa",
+    "accentSoft":      "#262a40",
+    "okColor":         "#22c55e",
+    "badColor":        "#f43f5e"
+  }
+}

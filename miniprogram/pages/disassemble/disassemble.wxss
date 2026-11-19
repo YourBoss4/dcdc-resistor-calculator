@@ -1,0 +1,7 @@
+.loadmore {
+  text-align: center;
+  padding: 24rpx;
+  font-size: 34rpx;
+  color: var(--accent);
+  font-weight: 600;
+}

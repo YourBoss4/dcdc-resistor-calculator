@@ -1,0 +1,97 @@
+<nav-bar title="使用帮助" />
+<view class="page">
+  <!-- ===== 快速开始 ===== -->
+  <view class="card">
+    <view class="card-title">快速开始</view>
+
+    <view class="section-label">DCDC分压计算</view>
+    <view class="help-step"><view class="step-num">1</view><text class="step-text">输入目标输出电压 Vout（如 3.3V）</text></view>
+    <view class="help-step"><view class="step-num">2</view><text class="step-text">输入芯片反馈电压 VFB（如 0.6V）</text></view>
+    <view class="help-step"><view class="step-num">3</view><text class="step-text">设置允许的误差范围（默认 3%）</text></view>
+    <view class="help-step"><view class="step-num">4</view><text class="step-text">点击「开始计算」按钮</text></view>
+    <view class="help-step"><view class="step-num">5</view><text class="step-text">点「导出结果」复制全部结果</text></view>
+    <view class="help-step"><view class="step-num">6</view><text class="step-text">点结果卡片标注方案到电路图</text></view>
+
+    <view class="section-label">元器件拆解</view>
+    <view class="help-step"><view class="step-num">1</view><text class="step-text">输入目标电阻值（如 12.5kΩ）</text></view>
+    <view class="help-step"><view class="step-num">2</view><text class="step-text">设置允许的误差范围（默认 1%）</text></view>
+    <view class="help-step"><view class="step-num">3</view><text class="step-text">选择启用的电阻系列（E6/E12/E24/E96）</text></view>
+    <view class="help-step"><view class="step-num">4</view><text class="step-text">点击「开始拆解计算」按钮</text></view>
+    <view class="help-step"><view class="step-num">5</view><text class="step-text">查看所有可能的串联/并联组合方案</text></view>
+  </view>
+
+  <!-- ===== 小程序功能 ===== -->
+  <view class="card">
+    <view class="card-title">小程序功能</view>
+    <view class="bullet-list">
+      <view class="bullet-item"><text class="bk">电路示意图</text><text class="bv">：位于首页顶部，计算后自动显示最优方案的 RT / RB 值</text></view>
+      <view class="bullet-item"><text class="bk">切换方案</text><text class="bv">：点击任意结果卡片，可把该方案标注到顶部电路图上</text></view>
+      <view class="bullet-item"><text class="bk">结果导出</text><text class="bv">：点「导出结果到 TXT」复制到剪贴板，粘贴到文本编辑器另存为 .txt</text></view>
+      <view class="bullet-item"><text class="bk">深色模式</text><text class="bv">：跟随系统设置自动切换深浅主题</text></view>
+    </view>
+  </view>
+
+  <!-- ===== 电阻系列说明 ===== -->
+  <view class="card">
+    <view class="card-title">电阻系列说明</view>
+
+    <view class="series-card">
+      <view class="sc-title">E6</view>
+      <view class="sc-vals">1.0, 1.5, 2.2, 3.3, 4.7, 6.8</view>
+      <view class="sc-meta">±20% · 最常用，DCDC计算默认使用</view>
+    </view>
+    <view class="series-card">
+      <view class="sc-title">E12</view>
+      <view class="sc-vals">在E6基础上增加中间值</view>
+      <view class="sc-meta">±10% · 一般精度要求</view>
+    </view>
+    <view class="series-card">
+      <view class="sc-title">E24</view>
+      <view class="sc-vals">24个基础值</view>
+      <view class="sc-meta">±5% · 较高精度要求</view>
+    </view>
+    <view class="series-card">
+      <view class="sc-title">E96</view>
+      <view class="sc-vals">96个基础值</view>
+      <view class="sc-meta">±1% · 高精度要求</view>
+    </view>
+  </view>
+
+  <!-- ===== 计算公式 ===== -->
+  <view class="card">
+    <view class="card-title">计算公式</view>
+    <view class="formula">Vout = VFB × (1 + RT/RB)</view>
+
+    <view class="bullet-list">
+      <view class="bullet-item"><text class="bk">Vout</text><text class="bv">: 目标输出电压（V）</text></view>
+      <view class="bullet-item"><text class="bk">VFB</text><text class="bv">: 芯片反馈参考电压（V）</text></view>
+      <view class="bullet-item"><text class="bk">RT</text><text class="bv">: 上偏置电阻，连接Vout和VFB（kΩ）</text></view>
+      <view class="bullet-item"><text class="bk">RB</text><text class="bv">: 下偏置电阻，连接VFB和GND（kΩ）</text></view>
+    </view>
+
+    <view class="formula">串联: R = R1 + R2</view>
+    <view class="formula">并联: R = (R1 × R2) / (R1 + R2)</view>
+  </view>
+
+  <!-- ===== 结果排序规则 ===== -->
+  <view class="card">
+    <view class="card-title">结果排序规则</view>
+    <view class="bullet-list">
+      <view class="bullet-item"><text class="bk">RT使用电阻数量少</text><text class="bv">：单颗电阻优先于两颗组合</text></view>
+      <view class="bullet-item"><text class="bk">Vout误差类型</text><text class="bv">：零误差 > 正误差 > 负误差</text></view>
+      <view class="bullet-item"><text class="bk">Vout误差绝对值</text><text class="bv">：越小越好</text></view>
+      <view class="bullet-item"><text class="bk">RT使用电阻种类少</text><text class="bv">：种类越少越好</text></view>
+      <view class="bullet-item"><text class="bk">常用电阻值</text><text class="bv">：10kΩ、47kΩ、100kΩ优先</text></view>
+    </view>
+  </view>
+
+  <!-- ===== 关于本工具 ===== -->
+  <view class="card">
+    <view class="card-title">关于本工具</view>
+    <view class="about-row"><text class="about-k">版本</text><text class="about-v">V4.0 小程序版</text></view>
+    <view class="about-row"><text class="about-k">作者</text><text class="about-v">谭树杰</text></view>
+    <view class="about-row"><text class="about-k">功能</text><text class="about-v">DCDC分压电阻计算 + 元器件拆解</text></view>
+    <view class="about-row"><text class="about-k">特点</text><text class="about-v">纯前端实现，无需服务器，打开即用</text></view>
+    <view class="hint">本工具完全在小程序本地运行，不联网、不上传任何数据到服务器。</view>
+  </view>
+</view>

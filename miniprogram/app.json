@@ -1,0 +1,44 @@
+{
+  "pages": [
+    "pages/dcdc/dcdc",
+    "pages/disassemble/disassemble",
+    "pages/help/help"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationStyle": "custom",
+    "backgroundColor": "#f3f4f8"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#5c6477",
+    "selectedColor": "#6366f1",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/dcdc/dcdc",
+        "text": "DCDC",
+        "iconPath": "images/tab_dcdc.png",
+        "selectedIconPath": "images/tab_dcdc_on.png"
+      },
+      {
+        "pagePath": "pages/disassemble/disassemble",
+        "text": "拆解",
+        "iconPath": "images/tab_dis.png",
+        "selectedIconPath": "images/tab_dis_on.png"
+      },
+      {
+        "pagePath": "pages/help/help",
+        "text": "帮助",
+        "iconPath": "images/tab_help.png",
+        "selectedIconPath": "images/tab_help_on.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "darkmode": true,
+  "themeLocation": "theme.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,920 @@
+{
+  "suite_version": "v2.3",
+  "generated_at": "2026-11-19",
+  "description": "DCDC 电阻设计器三端（JS / Python / Dart）统一黄金与边界测试套件",
+  "cases": [
+    {
+      "case_id": "GOLD-DC-01",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 默认模式 3.3V / 0.8VFB @ 3% 黄金例",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.8,
+        "tolerance_pct": 3.0,
+        "rb_mode": "common_5",
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "top1": {
+          "rt_topo": "single",
+          "rt_parts": [
+            68.0
+          ],
+          "rb_topo": "single",
+          "rb_parts": [
+            22.0
+          ],
+          "error_pct_approx": -0.826446
+        }
+      }
+    },
+    {
+      "case_id": "GOLD-DC-02",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 3.3V/0.6VFB @3% 常用5值",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.6,
+        "tolerance_pct": 3.0,
+        "rb_mode": "common_5"
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "top1": {
+          "rt_topo": "single",
+          "rt_parts": [
+            100.0
+          ],
+          "rb_topo": "single",
+          "rb_parts": [
+            22.0
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "GOLD-DC-03",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 5V/0.8VFB @3%",
+      "inputs": {
+        "vout": 5.0,
+        "vfb": 0.8,
+        "tolerance_pct": 3.0,
+        "rb_mode": "common_5"
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-04",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 1.2V/0.6VFB @3%",
+      "inputs": {
+        "vout": 1.2,
+        "vfb": 0.6,
+        "tolerance_pct": 3.0,
+        "rb_mode": "common_5"
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-05",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "库存模式六组验证方案 3.3V/0.6VFB @2%",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.6,
+        "tolerance_pct": 2.0,
+        "rb_mode": "inventory",
+        "inventory": "R50W_E24_plus"
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "must_contain": [
+          {
+            "rt_topo": "parallel",
+            "rt_parts": [
+              82.0,
+              100.0
+            ],
+            "rb_parts": [
+              10.0
+            ]
+          },
+          {
+            "rt_topo": "series",
+            "rt_parts": [
+              27.0,
+              27.0
+            ],
+            "rb_parts": [
+              12.0
+            ]
+          },
+          {
+            "rt_topo": "parallel",
+            "rt_parts": [
+              180.0,
+              180.0
+            ],
+            "rb_parts": [
+              20.0
+            ]
+          },
+          {
+            "rt_topo": "series",
+            "rt_parts": [
+              27.0,
+              82.0
+            ],
+            "rb_parts": [
+              24.0
+            ]
+          },
+          {
+            "rt_topo": "series",
+            "rt_parts": [
+              22.0,
+              100.0
+            ],
+            "rb_parts": [
+              27.0
+            ]
+          },
+          {
+            "rt_topo": "series",
+            "rt_parts": [
+              68.0,
+              68.0
+            ],
+            "rb_parts": [
+              30.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "GOLD-DC-06",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "自定义E6合并 3.3V/0.8VFB [33,47,68]",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.8,
+        "tolerance_pct": 3.0,
+        "rb_mode": "common_5",
+        "custom_resistors": [
+          33.0,
+          47.0,
+          68.0
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DS-01",
+      "module": "MOD-002",
+      "category": "golden",
+      "description": "拆解 33kΩ E6 1% 单颗33",
+      "inputs": {
+        "target_kohm": 33.0,
+        "precision": 0.01,
+        "selected_series": [
+          "E6"
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "top1": {
+          "method": "单个电阻",
+          "parts": [
+            33.0
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "GOLD-DS-02",
+      "module": "MOD-002",
+      "category": "golden",
+      "description": "拆解 12.5kΩ 全系列 5%",
+      "inputs": {
+        "target_kohm": 12.5,
+        "precision": 0.05,
+        "selected_series": [
+          "E6",
+          "E12",
+          "E24"
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DS-03",
+      "module": "MOD-002",
+      "category": "golden",
+      "description": "拆解 10kΩ E6 带自定义",
+      "inputs": {
+        "target_kohm": 10.0,
+        "precision": 0.01,
+        "selected_series": [
+          "E6"
+        ],
+        "custom_resistors": [
+          10.0,
+          22.0,
+          47.0
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "FLT-01",
+      "module": "MOD-001",
+      "category": "boundary_float",
+      "description": "IEEE 754 幽灵正误差归零判定",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.6,
+        "tolerance_pct": 1.0,
+        "rb_mode": "inventory",
+        "inventory_override": [
+          10.0,
+          45.0
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "top1": {
+          "rt_topo": "single",
+          "rt_parts": [
+            45.0
+          ],
+          "rb_parts": [
+            10.0
+          ],
+          "expect_zero_error_rank": true
+        }
+      }
+    },
+    {
+      "case_id": "FLT-02",
+      "module": "MOD-001",
+      "category": "boundary_float",
+      "description": "负向 -1% 压线边界保留",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.6,
+        "tolerance_pct": 3.0,
+        "rb_mode": "inventory",
+        "inventory_override": [
+          10.0,
+          44.45
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "FLT-03",
+      "module": "MOD-002",
+      "category": "boundary_float",
+      "description": "等效阻值相同同分决胜（并联优先）",
+      "inputs": {
+        "target_kohm": 20.0,
+        "precision": 0.01,
+        "custom_resistors": [
+          10.0,
+          40.0
+        ],
+        "selected_series": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "FLT-04",
+      "module": "MISC",
+      "category": "boundary_float",
+      "description": "去尾零防误伤整数",
+      "inputs": {
+        "values": [
+          220.00000000000003,
+          4.3,
+          13.0,
+          100.0,
+          0.05
+        ]
+      },
+      "assertions": {
+        "expect_display": [
+          "220",
+          "4.3",
+          "13",
+          "100",
+          "0.05"
+        ]
+      }
+    },
+    {
+      "case_id": "FLT-05",
+      "module": "MISC",
+      "category": "boundary_float",
+      "description": "负零归一化",
+      "inputs": {
+        "value": -1e-12
+      },
+      "assertions": {
+        "expect_display": "0"
+      }
+    },
+    {
+      "case_id": "INP-01",
+      "module": "MISC",
+      "category": "boundary_parse",
+      "description": "纯数字与标准单位后缀换算",
+      "inputs": {
+        "text": "10, 470R, 470Ω, 2.2K, 1M, 500m"
+      },
+      "assertions": {
+        "expect_parsed": [
+          10.0,
+          0.47,
+          0.47,
+          2.2,
+          1000.0,
+          0.0005
+        ]
+      }
+    },
+    {
+      "case_id": "INP-02",
+      "module": "MISC",
+      "category": "boundary_parse",
+      "description": "非法阻值与重复项处理",
+      "inputs": {
+        "text": "10, -5, 0, NaN, Infinity, 10k, 4.7"
+      },
+      "assertions": {
+        "expect_parsed": [
+          10.0,
+          4.7
+        ]
+      }
+    },
+    {
+      "case_id": "INP-03",
+      "module": "MISC",
+      "category": "boundary_parse",
+      "description": "极端量程与超长列表稳定性",
+      "inputs": {
+        "count": 1000
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "DC-01",
+      "module": "MOD-001",
+      "category": "boundary_quirk",
+      "description": "零容差精确窗 1.2V/0.6V",
+      "inputs": {
+        "vout": 1.2,
+        "vfb": 0.6,
+        "tolerance_pct": 0.0,
+        "rb_mode": "common_5"
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "all_zero_error": true
+      }
+    },
+    {
+      "case_id": "DC-02",
+      "module": "MOD-001",
+      "category": "boundary_quirk",
+      "description": "倒挂非对称容差 tol=0.2%",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.8,
+        "tolerance_pct": 0.2,
+        "rb_mode": "common_5"
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "DC-03",
+      "module": "MOD-001",
+      "category": "boundary_quirk",
+      "description": "物理不可能目标 Vout<=VFB",
+      "inputs": {
+        "vout": 0.5,
+        "vfb": 0.8,
+        "tolerance_pct": 3.0,
+        "rb_mode": "common_5"
+      },
+      "assertions": {
+        "expect_status": "NO_SOLUTION"
+      }
+    },
+    {
+      "case_id": "DC-04",
+      "module": "MOD-001",
+      "category": "boundary_quirk",
+      "description": "E6 不含 1.5 隔离性",
+      "inputs": {
+        "vout": 1.5,
+        "vfb": 0.6,
+        "tolerance_pct": 1.0,
+        "rb_mode": "common_5"
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "must_not_contain_single": [
+          15.0
+        ]
+      }
+    },
+    {
+      "case_id": "DC-05",
+      "module": "MOD-001",
+      "category": "boundary_quirk",
+      "description": "库存库六组黄金全命中（同 GOLD-DC-05）",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.6,
+        "tolerance_pct": 2.0,
+        "rb_mode": "inventory",
+        "inventory": "R50W_E24_plus"
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "DC-06",
+      "module": "MOD-001",
+      "category": "boundary_quirk",
+      "description": "库存候选拓扑反算",
+      "inputs": {
+        "vout": 1.2,
+        "vfb": 0.6,
+        "tolerance_pct": 1.0,
+        "rb_mode": "inventory",
+        "inventory_override": [
+          10.0
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "DS-01",
+      "module": "MOD-002",
+      "category": "boundary_quirk",
+      "description": "并联比值 200 压线",
+      "inputs": {
+        "target_kohm": 1.0,
+        "precision": 0.01,
+        "selected_series": [
+          "E6",
+          "E12",
+          "E24",
+          "E96"
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "DS-02",
+      "module": "MOD-002",
+      "category": "boundary_quirk",
+      "description": "1000kΩ 并联子集上限",
+      "inputs": {
+        "target_kohm": 600.0,
+        "precision": 0.01,
+        "custom_resistors": [
+          1500.0
+        ],
+        "selected_series": [
+          "E24"
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "DS-03",
+      "module": "MOD-002",
+      "category": "boundary_quirk",
+      "description": "全不勾选回落 E6_FULL",
+      "inputs": {
+        "target_kohm": 15.0,
+        "precision": 0.01,
+        "selected_series": []
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "top1": {
+          "method": "单个电阻",
+          "parts": [
+            15.0
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "DS-04",
+      "module": "MOD-002",
+      "category": "boundary_quirk",
+      "description": "纯误差排序双子断言",
+      "inputs": {
+        "target_kohm": 10.0,
+        "precision": 0.01,
+        "custom_resistors": [
+          9.5,
+          4.99,
+          5.01
+        ],
+        "selected_series": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "KR-01",
+      "module": "MOD-003",
+      "category": "boundary_quirk",
+      "description": "小 k 非正档位跳过",
+      "inputs": {
+        "k": 0.01,
+        "precision": 0.05,
+        "mode": "basic"
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "no_divide_by_zero": true
+      }
+    },
+    {
+      "case_id": "KR-02",
+      "module": "MOD-003",
+      "category": "boundary_quirk",
+      "description": "误差分母为扩展档位",
+      "inputs": {
+        "k": 1.0,
+        "precision": 0.01,
+        "mode": "basic"
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "KR-03",
+      "module": "MOD-003",
+      "category": "boundary_quirk",
+      "description": "R2 严格锁定 array24",
+      "inputs": {
+        "k": 1.0,
+        "precision": 0.05,
+        "mode": "basic"
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "r2_must_in_array24_range": true
+      }
+    },
+    {
+      "case_id": "KR-04",
+      "module": "MOD-003",
+      "category": "boundary_quirk",
+      "description": "高级模式延迟三并 & 禁用优先级",
+      "inputs": {
+        "k": 0.3333,
+        "tolerance": 0.01,
+        "mode": "advanced",
+        "user_values": [
+          10.0
+        ],
+        "max_parts": 3,
+        "use_e24": false,
+        "use_e96": false,
+        "r1_bounds": [
+          3.0,
+          1000.0
+        ],
+        "r2_bounds": [
+          4.0,
+          100.0
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "perf_lt_2s": true
+      }
+    },
+    {
+      "case_id": "RV-01",
+      "module": "MOD-004",
+      "category": "boundary_quirk",
+      "description": "逆推无解严禁暗中升级系列",
+      "inputs": {
+        "target_kohm": 12.3,
+        "precision": 0.005,
+        "selected_series": [
+          "E6"
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "must_not_contain_series": [
+          "E12",
+          "E24"
+        ]
+      }
+    },
+    {
+      "case_id": "RV-02",
+      "module": "MOD-004",
+      "category": "boundary_quirk",
+      "description": "逆推并联比值 2000 宽限",
+      "inputs": {
+        "target_kohm": 0.0999500249875,
+        "precision": 0.001,
+        "selected_series": [
+          "E24"
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "UI-01",
+      "module": "MOD-001",
+      "category": "boundary_ui",
+      "description": "双并联极端拓扑 SVG 防穿模",
+      "inputs": {
+        "rt_parts": [
+          82.0,
+          100.0
+        ],
+        "rb_parts": [
+          47.0,
+          47.0
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK",
+        "geometry_ok": true
+      }
+    },
+    {
+      "case_id": "GOLD-DC-07",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 历史 1.8/0.6",
+      "inputs": {
+        "vout": 1.8,
+        "vfb": 0.6,
+        "tolerance_pct": 3,
+        "rb_mode": "common_5",
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-08",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 历史 12.0/0.6",
+      "inputs": {
+        "vout": 12.0,
+        "vfb": 0.6,
+        "tolerance_pct": 3,
+        "rb_mode": "common_5",
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-09",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 历史 0.9/0.6",
+      "inputs": {
+        "vout": 0.9,
+        "vfb": 0.6,
+        "tolerance_pct": 3,
+        "rb_mode": "common_5",
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-10",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 历史 1.0/≈1.0",
+      "inputs": {
+        "vout": 1.0,
+        "vfb": 0.999999999,
+        "tolerance_pct": 3,
+        "rb_mode": "common_5",
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-11",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 历史 3.3/0.8 tol0",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.8,
+        "tolerance_pct": 0,
+        "rb_mode": "common_5",
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-12",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 历史 3.3/0.8 tol0.1",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.8,
+        "tolerance_pct": 0.1,
+        "rb_mode": "common_5",
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-13",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 历史 3.3/0.8 tol50",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.8,
+        "tolerance_pct": 50,
+        "rb_mode": "common_5",
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DS-04",
+      "module": "MOD-002",
+      "category": "golden",
+      "description": "拆解历史 1kΩ",
+      "inputs": {
+        "target_kohm": 1,
+        "precision": 0.01,
+        "selected_series": [
+          "E6"
+        ],
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DS-05",
+      "module": "MOD-002",
+      "category": "golden",
+      "description": "拆解历史 0.5kΩ",
+      "inputs": {
+        "target_kohm": 0.5,
+        "precision": 0.01,
+        "selected_series": [
+          "E6"
+        ],
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DS-06",
+      "module": "MOD-002",
+      "category": "golden",
+      "description": "拆解历史 1000kΩ",
+      "inputs": {
+        "target_kohm": 1000,
+        "precision": 0.01,
+        "selected_series": [
+          "E6",
+          "E24"
+        ],
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DS-07",
+      "module": "MOD-002",
+      "category": "golden",
+      "description": "拆解历史 50kΩ",
+      "inputs": {
+        "target_kohm": 50,
+        "precision": 0.02,
+        "selected_series": [],
+        "custom_resistors": []
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-14",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 历史 5.0/0.8 custom[10,47,100,220]",
+      "inputs": {
+        "vout": 5.0,
+        "vfb": 0.8,
+        "tolerance_pct": 3.0,
+        "rb_mode": "common_5",
+        "custom_resistors": [
+          10.0,
+          47.0,
+          100.0,
+          220.0
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    },
+    {
+      "case_id": "GOLD-DC-15",
+      "module": "MOD-001",
+      "category": "golden",
+      "description": "DCDC 历史 3.3/0.8 custom 含非法值[-5,0,68]（过滤）",
+      "inputs": {
+        "vout": 3.3,
+        "vfb": 0.8,
+        "tolerance_pct": 3.0,
+        "rb_mode": "common_5",
+        "custom_resistors": [
+          -5.0,
+          0.0,
+          68.0
+        ]
+      },
+      "assertions": {
+        "expect_status": "OK"
+      }
+    }
+  ]
+}

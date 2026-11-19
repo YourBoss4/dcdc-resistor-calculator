@@ -1,0 +1,7 @@
+<view class="nav-bar" style="padding-top: {{statusBarHeight}}px; background: {{bgColor}};">
+  <view class="nav-bar-inner" style="height: {{navBarHeight}}px;">
+    <view class="nav-capsule-placeholder" style="width: {{capsuleWidth}}px;"></view>
+    <view class="nav-title">{{title}}</view>
+    <view class="nav-capsule-placeholder" style="width: {{capsuleWidth}}px;"></view>
+  </view>
+</view>

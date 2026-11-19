@@ -1,0 +1,122 @@
+<nav-bar title="元器件拆解" />
+<view class="page">
+  <view class="card">
+    <view class="card-title">拆解参数设置</view>
+
+    <view class="info-box">
+      <view class="info-title">功能说明</view>
+      <view class="info-desc">将非标准电阻值拆解为标准电阻的串联或并联组合。适用于需要特定阻值但库存中没有的情况，或用于BOM成本优化。</view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">目标电阻值 (kΩ)</text>
+      <input
+        class="field-input"
+        type="digit"
+        value="{{target}}"
+        bindinput="onInputTarget"
+        placeholder="如: 14.7, 33.3"
+        placeholder-style="color:#9aa0b0"
+      />
+    </view>
+
+    <view class="field">
+      <text class="field-label">允许误差 (%)</text>
+      <input
+        class="field-input"
+        type="digit"
+        value="{{tolerance}}"
+        bindinput="onInputTolerance"
+        placeholder="默认1%"
+        placeholder-style="color:#9aa0b0"
+      />
+      <view class="chips">
+        <view class="chip {{tolerance === '0.1' ? 'active' : ''}}" data-val="0.1" bindtap="pickTolerance">0.1%</view>
+        <view class="chip {{tolerance === '1'   ? 'active' : ''}}" data-val="1"   bindtap="pickTolerance">1%</view>
+        <view class="chip {{tolerance === '2'   ? 'active' : ''}}" data-val="2"   bindtap="pickTolerance">2%</view>
+        <view class="chip {{tolerance === '5'   ? 'active' : ''}}" data-val="5"   bindtap="pickTolerance">5%</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">自定义电阻 (可选, 逗号分隔, 单位kΩ)</text>
+      <input
+        class="field-input"
+        type="text"
+        value="{{custom}}"
+        bindinput="onInputCustom"
+        placeholder="如: 10, 47, 100, 220"
+        placeholder-style="color:#9aa0b0"
+      />
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">启用的电阻系列</view>
+    <view class="check-list">
+      <view class="check-item {{series.e6 ? 'checked' : ''}}" bindtap="toggleSeries" data-key="e6">
+        <view class="check-box"></view>
+        <text>E6系列 [1.0,1.5,2.2,3.3,4.7,6.8]</text>
+      </view>
+      <view class="check-item {{series.e12 ? 'checked' : ''}}" bindtap="toggleSeries" data-key="e12">
+        <view class="check-box"></view>
+        <text>E12系列</text>
+      </view>
+      <view class="check-item {{series.e24 ? 'checked' : ''}}" bindtap="toggleSeries" data-key="e24">
+        <view class="check-box"></view>
+        <text>E24系列</text>
+      </view>
+      <view class="check-item {{series.e96 ? 'checked' : ''}}" bindtap="toggleSeries" data-key="e96">
+        <view class="check-box"></view>
+        <text>E96系列</text>
+      </view>
+      <view class="check-item {{series.custom ? 'checked' : ''}}" bindtap="toggleSeries" data-key="custom">
+        <view class="check-box"></view>
+        <text>自定义电阻</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="btn-row">
+    <button class="btn btn-primary" bindtap="onCalculate">开始拆解计算</button>
+    <button class="btn btn-ghost" bindtap="onClear">清空</button>
+  </view>
+
+  <view class="results" wx:if="{{hasResults}}">
+    <view class="results-head">
+      <text class="results-title">拆解结果</text>
+      <text class="results-count">{{totalCount}} 组方案</text>
+    </view>
+
+    <view wx:if="{{truncated}}" class="truncate-tip">
+      已显示前 {{allResults.length}} 组，共 {{totalCount}} 组符合条件；可放宽精度或启用更多电阻系列查看全部
+    </view>
+
+    <view wx:if="{{allResults.length === 0}}" class="empty">
+      <view class="empty-icon">🔍</view>
+      <view>未找到符合条件的电阻组合</view>
+      <view class="hint">请尝试放宽精度要求或启用更多电阻系列</view>
+    </view>
+
+    <block wx:else>
+      <result-card
+        wx:for="{{shownResults}}"
+        wx:key="uid"
+        item="{{item}}"
+        index="{{index + 1}}"
+        kind="dis"
+        bind:copy="onCopyOne"
+        bind:share="onShareOne"
+      />
+
+      <view wx:if="{{hasMore}}" class="loadmore" bindtap="onLoadMore">
+        <text>展开更多 ({{shownResults.length}}/{{allResults.length}})</text>
+      </view>
+    </block>
+  </view>
+</view>
+
+<!-- Toast -->
+<view class="toast-mask" wx:if="{{toastText}}">
+  <view class="toast-box">{{toastText}}</view>
+</view>

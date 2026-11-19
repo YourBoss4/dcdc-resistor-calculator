@@ -1,0 +1,26 @@
+.nav-bar {
+  width: 100%;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.nav-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-capsule-placeholder {
+  flex-shrink: 0;
+}
+
+.nav-title {
+  flex: 1;
+  text-align: center;
+  color: #ffffff;
+  font-size: 34rpx;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

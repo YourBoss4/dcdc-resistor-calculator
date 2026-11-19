@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K比例取值设计工具</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #121212;
+            color: #5cafee;
+            font-family: Arial, sans-serif;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        form {
+            background-color: #222;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(92, 175, 238, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        label {
+            margin-bottom: 5px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: #333;
+            color: #5cafee;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: #5cafee;
+            color: #121212;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #3b92d1;
+        }
+
+        #result {
+            margin-top: 20px;
+            color: #5cafee;
+            text-align: left;
+            width: 80%;
+            max-width: 800px;
+            padding: 20px;
+            background-color: rgba(34, 34, 34, 0.8);
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(92, 175, 238, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+    <pre>
+                                                             _______           
+       @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@         |              
+       @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@       __|__            
+       @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@      |     |           
+       @@@@#=========%@@@@@%*=---=#@@@@@@@=======@@@@@@      |  R1 |           
+       @@@@#===   ===%@@@@%: .=+=-*@@@@@@@@#  =@@@@@@@@      |     |           
+       @@@@@@@@. :@@@@@@@@%. .+#%@@@@@@@@@@#  +@@@@@@@@      |_____|           
+       @@@@@@@%. :@@@@@@@@@%+:   -#@@@@@@@@#  +@@@@@@@@         |              
+       @@@@@@@%. :@@@@@@@@%%@@%*  .%@@@@%@@+  *@@@@@@@@         |--- K=R1/R2   
+       @@@@@@@%. :@@@@@@@@#..::: .+%@@@@+..  =%@@@@@@@@       __|__            
+       @@@@@@@%# #@@@@@@@@%#*++*#%@@@@@@#***%@@@@@@@@@@      |     |           
+       @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@      |  R2 |           
+       @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@      |     |           
+                                                             |_____|           
+                                                                |              
+             --------k比例取值设计工具----------                |                
+                                                              -----            
+                                                               ---  GND        
+                                                                -              
+    </pre>
+    <form id="kForm">
+        <label for="kValue">请输入目标比例 k 值 (最多3位有效小数)：</label>
+        <input type="text" id="kValue" name="kValue" pattern="\d*(\.\d{1,3})?" required>
+        <button type="submit">开始计算</button>
+    </form>
+    <div id="result"></div>
+    <script>
+        // 定义 E24 数据集及扩展
+        const base_array24 = [1.0, 1.5, 2.0, 2.2, 2.7, 3.3, 4.7, 5.1, 5.6, 6.8, 8.2, 9.1];
+
+        // 电阻值范围定义
+        const R1min = 5; // RA 最小值
+        const R1max = 1500; // RA 最大值
+        const R2min = 4; // RB 最小值
+        const R2max = 100; // RB 最大值
+
+        // 扩展 E24 数据集
+        function expand_array(base_array, factors) {
+            let expanded_array = [];
+            for (let factor of factors) {
+                expanded_array = expanded_array.concat(base_array.map(x => Math.round(x * factor * 1000) / 1000));
+            }
+            return expanded_array;
+        }
+
+        // 计算满足目标值的串联和并联电阻组合
+        function calculate_combinations(target, precision, series) {
+            let results = [];
+            for (let r of series) {
+                let r_rounded = Math.round(r * 1000) / 1000;
+                let error = Math.abs(r_rounded - target) / target;
+                if (error <= precision) {
+                    results.push([[r_rounded], r_rounded, "可直接使用"]);
+                }
+            }
+
+            for (let i = 0; i < series.length; i++) {
+                for (let j = i + 1; j < series.length; j++) {
+                    let r1_rounded = Math.round(series[i] * 1000) / 1000;
+                    let r2_rounded = Math.round(series[j] * 1000) / 1000;
+
+                    // 串联
+                    let series_value = r1_rounded + r2_rounded;
+                    let error_series = Math.abs(series_value - target) / target;
+                    if (error_series <= precision) {
+                        results.push([[r1_rounded, r2_rounded], series_value, "串联实现"]);
+                    }
+
+                    // 并联
+                    if (r1_rounded !== 0 && r2_rounded !== 0) {
+                        let parallel_value = 1 / (1 / r1_rounded + 1 / r2_rounded);
+                        let error_parallel = Math.abs(parallel_value - target) / target;
+                        if (error_parallel <= precision) {
+                            results.push([[r1_rounded, r2_rounded], parallel_value, "并联实现"]);
+                        }
+                    }
+                }
+            }
+            return results;
+        }
+
+        // 拆解 RA 的组合
+        function decompose_RA(ra, precision, array) {
+            let results = calculate_combinations(ra, precision, array);
+            let decomposed_results = [];
+            for (let [combination, value, method] of results) {
+                decomposed_results.push(`由${combination} ${method}`);
+            }
+            return decomposed_results;
+        }
+
+        // 计算满足 k = RA / RB 且误差在 k_tolerance 范围内的电阻组合
+        function find_k_resistors(k, precision = 0.001) {
+            let array24 = expand_array(base_array24, [1, 10, 100, 1000]);
+            let results = [];
+
+            // 扩展 k 值，k-0.01, k, k+0.01, k+0.02, k+0.03
+            let k_values = [k - 0.01, k, k + 0.01, k + 0.02, k + 0.03];
+
+            for (let k_value of k_values) {
+                for (let rb of array24) { // RB 从扩展的 E24 数据集中取值
+                    if (rb < R2min || rb > R2max) {
+                        continue; // 跳过不在范围内的 RB 值
+                    }
+
+                    let ra_calculated = rb * k_value; // 根据公式反推 RA
+                    ra_calculated = Math.round(ra_calculated * 1000) / 1000;
+
+                    if (ra_calculated < R1min || ra_calculated > R1max) {
+                        continue; // 跳过不在范围内的 RA 值
+                    }
+
+                    // 判断实际 k 值与目标 k 的误差
+                    let k_actual = ra_calculated / rb;
+                    let error_k = Math.abs(k_actual - k_value) / k_value;
+
+                    if (error_k <= precision) { // 检查 k 的误差是否满足要求
+                        if (array24.includes(ra_calculated)) {
+                            results.push([ra_calculated, rb, `可直接使用 ${ra_calculated} kΩ`, k_value]);
+                        } else {
+                            let ra_decompositions = decompose_RA(ra_calculated, precision, array24);
+                            for (let decomposition of ra_decompositions) {
+                                results.push([ra_calculated, rb, decomposition, k_value]);
+                            }
+                        }
+                    }
+                }
+            }
+            return results;
+        }
+
+        // 格式化显示电阻值
+        function format_display(value) {
+            if (Number.isInteger(value)) {
+                return value;
+            }
+            return value;
+        }
+
+        // 主程序入口
+        document.getElementById('kForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            let k = parseFloat(document.getElementById('kValue').value);
+            if (isNaN(k)) {
+                alert('输入无效，请输入有效的数值！');
+                return;
+            }
+
+            let results = find_k_resistors(k);
+
+            let resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '';
+
+            if (results.length > 0) {
+                resultDiv.innerHTML += '满足条件的电阻组合如下：<br>';
+                for (let i = 0; i < results.length; i++) {
+                    let [ra, rb, decomposition, k_value] = results[i];
+                    let ra_display = format_display(ra);
+                    let rb_display = format_display(rb);
+                    resultDiv.innerHTML += `[${i + 1}] R1 = ${ra_display} kΩ，${decomposition}；R2 = ${rb_display} kΩ （k = ${k_value.toFixed(3)}）<br>`;
+                }
+            } else {
+                resultDiv.innerHTML = '没有找到符合条件的电阻组合，请调整目标值或精度！';
+            }
+        });
+    </script>
+</body>
+
+</html>    

@@ -1,264 +1,161 @@
-# DCDC电阻计算器
-# DCDC Resistor Calculator
+# DCDC 电阻设计器
 
-## 项目简介
-## Project Introduction
+多端合一的 DCDC 分压电阻 / 元器件拆解 / K 比例 / 电阻逆推设计工具。
 
-DCDC电阻计算器是一个用于计算DCDC电源分压电阻的工具，支持单颗电阻、串联和并联组合，能够根据目标输出电压和反馈参考电压自动计算最佳的电阻组合方案。
+本目录由原先分散的 `HW_clac`（Python 工具）与 `DCDC设计`（网页/小程序/安卓 App）**合并重构**而来（2026-11-18），统一了算法基准，修复了过时/错误版本。
 
-The DCDC Resistor Calculator is a tool for calculating voltage divider resistors for DCDC power supplies, supporting single resistors, series and parallel combinations, and automatically calculating optimal resistor combinations based on target output voltage and feedback reference voltage.
+---
 
-## 功能特性
-## Features
+## 一、快速开始
 
-- **多电阻组合支持**：单颗电阻（优先级最高）、两颗电阻串联、两颗电阻并联
-- **Multi-resistor combination support**：Single resistor (highest priority), two resistors in series, two resistors in parallel
-- **E6电阻系列**：基于E6系列及其衍生值生成电阻候选值
-- **E6 resistor series**：Generate resistor candidates based on E6 series and its derivatives
-- **广泛的电压范围**：支持多种目标输出电压和反馈参考电压
-- **Wide voltage range**：Support multiple target output voltages and feedback reference voltages
-- **精确的误差计算**：电压输出允许误差范围为-1%到3%
-- **Accurate error calculation**：Allowable output voltage error range from -1% to 3%
-- **智能排序**：基于电阻数量、误差类型、误差大小等多维度排序
-- **Intelligent sorting**：Multi-dimensional sorting based on number of resistors, error type, error magnitude, etc.
-- **双语输出**：支持中英文双语输出和导出
-- **Bilingual output**：Support Chinese and English bilingual output and export
-- **TXT文件导出**：将计算结果导出为格式良好的TXT文件
-- **TXT file export**：Export calculation results to well-formatted TXT files
+### ★ 主程序：Flutter 跨平台应用（`flutter_app/`）
+一套代码产出 **macOS 桌面版 + 安卓 APK**，功能最全（复古调谐波段滑块 / 三场景 K 比例 / 全量点击已测试）：
+```bash
+cd flutter_app
+flutter run -d macos            # macOS 桌面版
+./build_install.sh release      # 构建并安装安卓 APK
+flutter test                    # 26 项自动化测试（含全量点击巡检）
+```
 
-## 设计思路
-## Design Concept
+### Python 轻量客户端（备用）
+需要带 tkinter 的 Python（本机 `/opt/homebrew/bin/python3.12` 可用；默认 `python3` 3.15 缺 tkinter）：
+```bash
+/opt/homebrew/bin/python3.12 py_client/gui.py
+```
+一个窗口 5 个选项卡：① DCDC 分压 ② 元器件拆解 ③ K 比例设计 ④ 电阻逆推降本 ⑤ 使用说明。
 
-### 电阻生成策略
-### Resistor Generation Strategy
+### 命令行
+```bash
+python3 py_client/cli.py verify                              # 跑用户 6 个验证方案
+python3 py_client/cli.py calc 3.3 0.6 1 --rb inventory --inv R50W_E24_plus
+python3 py_client/cli.py dis 33 1 --series e6,e12
+python3 py_client/cli.py k 4.5 0.01 --advanced
+python3 py_client/cli.py rev 12.5 1 --series E6
+python3 py_client/cli.py inventory
+```
 
-1. **E6电阻系列**：使用E6系列的基础值[1.0, 2.2, 3.3, 4.7, 6.8]，通过不同倍率（1, 10, 100, 1000）生成完整的电阻系列
-2. **浮点数精度处理**：对计算结果进行四舍五入处理，确保电阻值显示正确，避免精度误差
-3. **组合计算**：支持单颗电阻、串联和并联三种组合方式，满足不同场景需求
+### 网页 / 小程序
+- 网页：双击 `web/index.html`（V4 65KB，含 4 处算法修复）。
+- 小程序：用微信开发者工具导入 `miniprogram/`。
 
-### 计算逻辑
-### Calculation Logic
+---
 
-1. **理想值计算**：根据目标输出电压和反馈参考电压计算理想的k值（k = RT/RB）
-2. **误差评估**：计算实际输出电压与目标电压的误差，确保在允许范围内
-3. **并联限制**：对并联电阻设置倍率限制（不超过200倍），确保电路稳定性
+## 二、目录结构
 
-### 排序算法
-### Sorting Algorithm
+```
+HW_clac/
+├── flutter_app/           ★ 主程序：Flutter 跨平台应用（macOS 桌面 + 安卓 APK）
+│   ├── lib/               #   Dart 源码（logic 算法 / desktop 页面 / widgets 组件）
+│   ├── test/              #   26 项自动化测试
+│   ├── android/  macos/   #   Flutter 标准双平台壳工程
+│   └── build_install.sh   #   一键构建 APK 脚本（内置 JDK 探测）
+├── core/
+│   ├── dcdc_core.py       # 唯一算法真源（Python），四端对照基准
+│   └── inventory.py       # 库存电阻库 + 用户验证方案 + E24/E96 完整数组
+├── py_client/             # Python 轻量客户端（tkinter GUI + CLI，备用入口）
+│   ├── gui.py             #   统一多 Tab 客户端
+│   └── cli.py             #   命令行入口
+├── web/index.html         # 网页版（V4 65KB 修复版，权威网页端）
+├── miniprogram/           # 微信小程序完整源码（utils/calc.js = 算法原始真源）
+├── tools/                 # 两个独立 HTML 小工具
+│   ├── resistor_calculator.html   # 电阻逆推/降本
+│   └── k_ratio_calculator.html    # K 比例取值（原始版本）
+├── docs/                  # 设计说明书/测试报告/刻意设计清单/K需求
+│   └── specs/             #   V2.3 权威需求规格说明书 + Agent 任务指令
+├── tests/                 # 单元测试 + 跨端对拍脚本
+└── _archive/              # 归档区（过时代码/散落工具/大体积产物，零删除可恢复）
+    ├── scattered_20261119/        #   2026-11-19 归档的顶层散落文件
+    ├── apk_builds/                #   dcdc_designer_v1.1.0_release_20261119.apk
+    └── 元件库存优化_历史截图/       #   LRU 优选物料评分原型截图（仅历史证据）
+```
 
-采用多维度排序策略，优先级从高到低为：
+> 历次目录整理（零删除，全部可恢复）：
+> - **2026-11-19② 重命名消除误会**：`android/` → `flutter_app/`（它是跨平台主程序，
+>   叫 android 会误认为只有安卓版）；Python `desktop/` → `py_client/`（避免与 macOS
+>   桌面版混淆）；根目录需求文档归位 `docs/specs/`；`元件库存优化/` 截图归档。
+> - **2026-11-19① 散落文件归档**：`Resistor_calculator3.html`、`KCostDownTool3.html`、
+>   `分压比例计算工具.html`、`FindRes-iOS3.py`、`算数出题工具2.html`、
+>   `DCDC2_Designer_calculator_V4_mobile.html`（旧版，无 4 处修复；权威网页版为 `web/index.html`）
+>   移入 `_archive/scattered_20261119/`。
 
-1. **电阻数量**：单颗电阻优先，简化电路设计
-2. **误差类型**：零误差 > 正误差 > 负误差
-3. **误差大小**：误差绝对值越小越好
-4. **电阻种类**：使用的电阻种类越少越好
-5. **常用程度**：常用电阻值（如10kΩ, 47kΩ, 100kΩ）优先级更高
+---
 
-## 快速开始
-## Quick Start
+## 三、算法基准（哪份代码是权威）
 
-### 环境要求
-### Environment Requirements
+| 端 | 权威文件 | 说明 |
+|---|---|---|
+| **算法真源** | `miniprogram/utils/calc.js` | 纯函数、无 DOM；含全部修复 |
+| Python | `core/dcdc_core.py` | 逐函数移植 calc.js |
+| Web | `web/index.html` | V4 65KB（2026-09-08），含 4 处修复 |
+| **Flutter（主程序）** | `flutter_app/lib/logic/dcdc_calc.dart` | 与小程序一致 |
 
-- Python 3.6+
+四端通过 `tests/compare.py` 自动对拍（22 项 0 差异）。**改算法必须四端同步并跑对拍。**
 
-### 运行方式
-### Running Method
+4 处已验证修复：①自定义 E6 由"替换"改"合并"；②组合循环 `r1>0&&r2>0`；③容差=0 严格；④自定义电阻仅收正数。
+
+---
+
+## 四、RB 取值范围（"结果少"问题的正解）
+
+原先所有端 RB 固定 5 值 `[4.7,10,22,47,100]`，导致很多可实现的方案被漏掉。
+DCDC 页提供三种 RB 模式：
+
+| 模式 | RB 来源 | 结果量 | 适用 |
+|---|---|---|---|
+| ① 常用8值 | 调谐波段滑块 8 档（Auto/4.7k~100k） | 中 | 快速指定手头阻值 |
+| ② 扩展E系列 | E6 全系列 4~100 | 中 | 要多些方案 |
+| ③ 库存库 | 真实库存电阻（见下） | 多 | **按实际物料找方案** |
+
+### 库存电阻库（`core/inventory.py`）
+- `R100W_plus`：100W 以上库存 42 个
+- `R50W_100W`：50~100W 库存 24 个
+- `R50W_plus`：合并去重
+- `R50W_E24_plus`：合并 E24 全序列（含 10/12/20/24/27/30/82/180）
+
+**用户验证方案（3.3V / 0.6VFB）——`python3 py_client/cli.py verify`：**
+```
+100‖82 /10 → 3.303V     27+27 /12 → 3.300V     180‖180 /20 → 3.300V
+27+82  /24 → 3.325V     22+100/27 → 3.311V     68+68  /30 → 3.320V
+```
+这 6 组只有"③ 库存库(R50W_E24_plus)"模式能全部命中——因为 R2 值 12/20/24/27/30 不在固定 5 值里。
+历史教训（2024）：**RB 不能筛出 10~100 之间所有连续值**，必须从离散库存/标准值取。
+
+---
+
+## 五、刻意设计（勿擅自修改）
+
+完整清单见 `docs/DESIGN_DECISIONS.md`。要点：
+- **颗数最少优先（最高优先级）**：一颗 RT + 一颗 RB = 用料最少、原理图/PCB 都不用改、BOM 管理最方便——即使多颗方案误差更小也排在后面。
+- **误差偏好**：完全准确 > 轻微过压 > 较高过压 > 欠压（欠压排最后）。
+  **物理根因**：输出电压经 PCB 走线会压降(IR drop)——需要 5V 时设计成 5.05V，
+  压降后到负载端恰好 5V；故正误差允许到 +容差（预留裕量），负误差仅允许 -1%。两者是同一物理事实的两面。
+  **视觉映射**：结果色阶 = 零误差翡翠绿 / 超压暖橙渐红 / 欠压冰霜冷蓝（`DcdcTheme.errorColor`）。
+- **E6 分压不含 1.5**（拆解含）——三端一致，非 bug。
+- **拆解按误差升序**，不套用主程序排序。
+- **并联强优先**：PCB 在 RT 上预留并联小电容位，换电容为电阻即可**不改板**实现并联（无伤优化）。
+- **K 工具多档位** `[k-0.01,k,k+0.01,k+0.02,k+0.03]`：给用户多个接近目标的档位，原样复刻。
+- 电阻上限 1000kΩ、并联比值上限 200、结果封顶 300——均为刻意设计。
+
+---
+
+## 六、测试
 
 ```bash
-python3 dcdc_resistor_calculator_v01.py
+cd flutter_app && flutter test                  # 26 项（交互巡检 + 全量点击 + 核心算法）
+python3 -m unittest discover -s tests           # 28 项 Python 单测（含 6 方案验收）
+python3 tests/export_py_results.py              # 导出 Python 结果
+node   tests/export_js_results.js               # 导出 JS 结果
+python3 tests/compare.py                        # 跨端逐条判定（14 DCDC + 8 拆解，全一致）
 ```
 
-运行后，程序会自动测试所有预设的Vout/VFB组合，并将结果输出到控制台和TXT文件中。
+黄金用例集见 `tests/golden_cases.json`；浮点判定容差 1e-4。
 
-After running, the program will automatically test all preset Vout/VFB combinations and output the results to the console and TXT files.
+---
 
-## 使用指南
-## Usage Guide
+## 七、维护约定
 
-### 核心函数
-### Core Functions
-
-#### 1. calculate_dcdc_resistors
-
-**功能**：计算DCDC电源的分压电阻组合
-**Function**：Calculate voltage divider resistor combinations for DCDC power supplies
-
-**参数**：
-**Parameters**：
-- `vout`：目标输出电压（V）
-- `vout`：Target output voltage (V)
-- `vfb`：反馈参考电压（V）
-- `vfb`：Feedback reference voltage (V)
-- `custom_e6`：自定义E6电阻列表（可选）
-- `custom_e6`：Custom E6 resistor list (optional)
-- `custom_rb`：自定义RB电阻列表（可选）
-- `custom_rb`：Custom RB resistor list (optional)
-
-**返回值**：
-**Return Value**：
-- 包含电阻组合信息的字典列表
-- List of dictionaries containing resistor combination information
-
-**示例**：
-**Example**：
-```python
-from dcdc_resistor_calculator_v01 import calculate_dcdc_resistors
-
-# 计算Vout=3.3V, VFB=0.8V的电阻组合
-# Calculate resistor combinations for Vout=3.3V, VFB=0.8V
-results = calculate_dcdc_resistors(vout=3.3, vfb=0.8)
-```
-
-#### 2. format_results
-
-**功能**：格式化输出计算结果
-**Function**：Format and output calculation results
-
-**参数**：
-**Parameters**：
-- `results`：计算结果列表
-- `results`：List of calculation results
-- `vout`：目标输出电压（V）
-- `vout`：Target output voltage (V)
-- `vfb`：反馈参考电压（V）
-- `vfb`：Feedback reference voltage (V)
-
-**示例**：
-**Example**：
-```python
-from dcdc_resistor_calculator_v01 import format_results
-
-# 格式化输出结果
-# Format output results
-format_results(results, vout=3.3, vfb=0.8)
-```
-
-#### 3. export_results_to_txt
-
-**功能**：导出计算结果到TXT文件
-**Function**：Export calculation results to TXT file
-
-**参数**：
-**Parameters**：
-- `results`：计算结果列表
-- `results`：List of calculation results
-- `vout`：目标输出电压（V）
-- `vout`：Target output voltage (V)
-- `vfb`：反馈参考电压（V）
-- `vfb`：Feedback reference voltage (V)
-
-**示例**：
-**Example**：
-```python
-from dcdc_resistor_calculator_v01 import export_results_to_txt
-
-# 导出结果到TXT文件
-# Export results to TXT file
-export_results_to_txt(results, vout=3.3, vfb=0.8)
-```
-
-## 技术实现
-## Technical Implementation
-
-### E6电阻系列生成
-### E6 Resistor Series Generation
-
-E6系列电阻值由基础值和倍率计算得到：
-
-E6 series resistor values are calculated from base values and multipliers:
-
-- **基础值**：[1.0, 2.2, 3.3, 4.7, 6.8]
-- **Base Values**：[1.0, 2.2, 3.3, 4.7, 6.8]
-- **倍率**：1, 10, 100, 1000
-- **Multipliers**：1, 10, 100, 1000
-- **生成范围**：1kΩ到1MΩ
-- **Generation Range**：1kΩ to 1MΩ
-
-### 电阻组合计算
-### Resistor Combination Calculation
-
-1. **单颗电阻**：直接使用E6系列电阻值
-2. **串联电阻**：R = R1 + R2
-3. **并联电阻**：R = (R1 × R2) / (R1 + R2)
-
-### 误差计算
-### Error Calculation
-
-- **实际输出电压**：Vout_actual = VFB × (1 + RT / RB)
-- **Actual Output Voltage**：Vout_actual = VFB × (1 + RT / RB)
-- **误差计算**：
-- **Error Calculation**：
-  - 误差(mV) = (Vout_actual - Vout_target) × 1000
-  - Error (mV) = (Vout_actual - Vout_target) × 1000
-  - 误差(%) = (Vout_actual - Vout_target) / Vout_target × 100
-  - Error (%) = (Vout_actual - Vout_target) / Vout_target × 100
-
-## 测试用例
-## Test Cases
-
-程序默认测试以下Vout/VFB组合：
-
-The program automatically tests the following Vout/VFB combinations:
-
-- **目标输出电压(Vout)**：5.0V, 3.3V, 1.8V, 1.2V, 1.0V, 0.9V
-- **Target output voltage (Vout)**：5.0V, 3.3V, 1.8V, 1.2V, 1.0V, 0.9V
-- **反馈参考电压(VFB)**：0.6V, 0.8V, 1.0V, 1.2V
-- **Feedback reference voltage (VFB)**：0.6V, 0.8V, 1.0V, 1.2V
-
-**总计**：24个测试用例
-**Total**：24 test cases
-
-## 常见问题
-## Frequently Asked Questions
-
-### 1. 为什么会出现浮点数精度问题？
-### 1. Why do floating-point precision issues occur?
-
-**原因**：Python中的浮点数计算存在精度限制，特别是在乘法和除法运算中
-**Reason**：Floating-point calculations in Python have precision limitations, especially in multiplication and division operations
-
-**解决方案**：程序已内置浮点数精度处理，对计算结果进行四舍五入，确保电阻值显示正确
-**Solution**：The program has built-in floating-point precision handling, rounding calculation results to ensure correct resistor value display
-
-### 2. 如何选择合适的电阻组合？
-### 2. How to choose the right resistor combination?
-
-**建议**：
-**Suggestions**：
-1. **优先选择单颗电阻**：简化电路设计，减少元件数量
-2. **其次选择串联组合**：通常比并联更稳定
-3. **最后选择并联组合**：适用于需要特定阻值的情况
-4. **考虑误差**：选择误差较小的组合
-5. **考虑常用值**：优先选择常用电阻值，如10kΩ、47kΩ、100kΩ
-
-### 3. 如何自定义电阻值？
-### 3. How to customize resistor values?
-
-**方法**：
-**Methods**：
-- 修改`E6_BASE`变量自定义基础E6值
-- 使用`custom_e6`参数传入自定义E6电阻列表
-- 使用`custom_rb`参数传入自定义RB电阻列表
-
-## 版本历史
-## Version History
-
-### V0.1
-- 初始版本
-- 支持电阻串联和并联组合
-- 实现基本计算和排序功能
-- 支持TXT文件导出
-
-### V0.2
-- 添加单颗电阻支持，优先级最高
-- 修复浮点数精度问题
-- 优化输出格式
-- 支持中英文双语输出
-- 修复术语错误（"误差" → "精度"）
-
-### V0.2
-- Add single resistor support with highest priority
-- Fix floating-point precision issues
-- Optimize output format
-- Support Chinese and English bilingual output
+1. 改算法：先改 `miniprogram/utils/calc.js`（真源），同步 `core/dcdc_core.py`、`web/index.html`、`flutter_app/`，跑 `compare.py`。
+2. 改库存：编辑 `core/inventory.py`，同步四端，跑 `py_client/cli.py verify` 确保 6 方案命中。
+3. 大体积产物（apk/exe）放 `_archive/`，不进版本库。
+4. 对应中文思考见各 `docs/` 文档；本 README 与 `docs/DESIGN_DECISIONS.md` 同步维护。
+5. Flutter 构建只在 Mac 本地 SSD 执行；APK 构建需 `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`（`build_install.sh` 已内置）。

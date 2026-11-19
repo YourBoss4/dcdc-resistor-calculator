@@ -1,0 +1,42 @@
+<view class="rc-card" bindtap="onSelect">
+  <view class="rc-top">
+    <view class="rc-index">{{indexStr}}</view>
+    <view class="rc-vout">{{mainStr}}</view>
+    <view class="err {{item.errType}}">{{errStr}}</view>
+  </view>
+
+  <view class="rc-grid">
+    <!-- DCDC 模式: 显示 RT / RB / 误差% -->
+    <block wx:if="{{kind === 'dcdc'}}">
+      <view class="kv">
+        <text class="k">RT(kΩ)</text>
+        <text class="v">{{item.rtStr}}</text>
+      </view>
+      <view class="kv">
+        <text class="k">RB(kΩ)</text>
+        <text class="v">{{item.rbStr}}</text>
+      </view>
+      <view class="kv">
+        <text class="k">误差%</text>
+        <text class="v err {{item.errType}}">{{item.errPctStr}}</text>
+      </view>
+      <view class="rc-method">
+        <text class="rc-resistors">使用: {{item.resistorsStr}}</text>
+        <view class="method-badge {{item.methodClass}}">{{item.method}}</view>
+      </view>
+    </block>
+
+    <!-- 拆解模式: 显示使用电阻 + 组合方式 -->
+    <block wx:else>
+      <view class="kv" style="grid-column:1/-1;">
+        <text class="k">使用电阻</text>
+        <text class="v">{{item.resistorsStr}}</text>
+      </view>
+      <view class="rc-method">
+        <text class="rc-resistors">组合方式</text>
+        <view class="method-badge {{item.methodClass}}">{{item.method}}</view>
+      </view>
+    </block>
+  </view>
+
+</view>

@@ -1,0 +1,8 @@
+<view class="cd-wrap">
+  <canvas
+    type="2d"
+    id="circuitCanvas"
+    class="cd-canvas"
+    style="width: {{cw}}px; height: {{ch}}px;"
+  ></canvas>
+</view>

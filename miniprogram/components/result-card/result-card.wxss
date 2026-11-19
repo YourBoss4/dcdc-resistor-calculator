@@ -1,0 +1,122 @@
+/*
+ * 结果卡片 — 视觉规范严格沿用 V4 网页原版 (DCDC2_Designer_calculator_V4_mobile.html)
+ * 换算基准: 原版 px x 2 = rpx (375pt 设计稿)
+ *   · 字号 / 圆角 / 配色 / 边框 / 线条: 1:1 还原原版
+ *   · 内外边距: 取原版的 ~0.85 倍, 在保持视觉比例的前提下提高单屏信息密度
+ *   · 卡片内不插入任何图形, 仅保留文字与关键参数
+ */
+
+/* ===== 卡片容器 ===== */
+.rc-card {
+  border: 1rpx solid var(--border);
+  border-radius: 24rpx;        /* 原版 12px */
+  padding: 20rpx;              /* 原版 12px = 24rpx, 收紧至 20rpx */
+  margin-bottom: 16rpx;        /* 原版 10px = 20rpx, 收紧至 16rpx */
+  background: var(--kv-bg);    /* 原版 #fcfcfe */
+  transition: transform 0.15s ease;
+}
+.rc-card:active {
+  transform: scale(0.99);
+}
+
+/* ===== 顶部行: 序号 / 主值 / 误差 ===== */
+.rc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;        /* 原版 10px = 20rpx, 收紧至 16rpx */
+}
+.rc-index {
+  font-size: 24rpx;            /* 原版 12px */
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  width: 48rpx;                /* 原版 26px = 52rpx, 收紧至 48rpx */
+  height: 48rpx;
+  border-radius: 14rpx;        /* 原版 8px = 16rpx */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rc-vout {
+  font-size: 32rpx;            /* 原版 16px */
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* ===== 误差徽章 ===== */
+.err {
+  font-size: 24rpx;            /* 原版 12px */
+  font-weight: 700;
+  padding: 6rpx 16rpx;         /* 原版 3px 8px */
+  border-radius: 999px;
+}
+/* 浅色沿用原版实色: #e7f7ec / #fdeaef */
+.err.pos  { color: var(--ok);  background: #e7f7ec; }
+.err.neg  { color: var(--bad); background: #fdeaef; }
+.err.zero { color: var(--accent); background: var(--accent-soft); }
+/* 深色模式改用半透明, 避免实色过亮 */
+@media (prefers-color-scheme: dark) {
+  .err.pos  { background: rgba(34, 197, 94, 0.18); }
+  .err.neg  { background: rgba(244, 63, 94, 0.18); }
+}
+
+/* ===== 三栏参数网格 ===== */
+.rc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14rpx;                  /* 原版 8px = 16rpx, 收紧至 14rpx */
+}
+
+.kv {
+  background: var(--card);     /* 原版 #fff */
+  border: 1rpx solid var(--border);
+  border-radius: 18rpx;        /* 原版 9px */
+  padding: 12rpx 14rpx;        /* 原版 7px 8px = 14rpx 16rpx, 略收紧 */
+  text-align: center;
+}
+.kv .k {
+  display: block;
+  font-size: 20rpx;            /* 原版 10px */
+  color: var(--muted);
+  margin-bottom: 4rpx;         /* 原版 2px */
+}
+/* 原版为 <b> 标签, 字重 700 */
+.kv .v {
+  font-size: 26rpx;            /* 原版 13px */
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* ===== 底部行: 使用电阻 + 组合方式 ===== */
+.rc-method {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4rpx;            /* 原版 2px */
+}
+.rc-resistors {
+  font-size: 24rpx;            /* 原版内联 style 12px */
+  color: var(--sub-text);      /* 原版 #5a5f70 */
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+}
+.method-badge {
+  display: inline-block;
+  padding: 6rpx 20rpx;         /* 原版 4px 12px = 8rpx 24rpx, 收紧至 6rpx 20rpx */
+  border-radius: 999px;
+  font-size: 24rpx;            /* 原版 12px */
+  font-weight: 600;
+}
+/* 浅色沿用原版实色 */
+.method-single   { background: #e7f7ec; color: #15803d; }
+.method-series   { background: #fff7e0; color: #a16207; }
+.method-parallel { background: #e0f2fe; color: #0369a1; }
+@media (prefers-color-scheme: dark) {
+  .method-single   { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+  .method-series   { background: rgba(217, 119, 6, 0.20); color: #fbbf24; }
+  .method-parallel { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+}
+
+/* 注: 原网页结果卡片无操作按钮, 故不设 .rc-actions。
+   卡片根节点 bindtap 保留为「点击切换顶部电路图」的隐式交互。 */

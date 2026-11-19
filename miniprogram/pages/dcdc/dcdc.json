@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "nav-bar": "/components/nav-bar/nav-bar",
+    "result-card": "/components/result-card/result-card",
+    "circuit-diagram": "/components/circuit-diagram/circuit-diagram"
+  },
+  "enablePullDownRefresh": false
+}

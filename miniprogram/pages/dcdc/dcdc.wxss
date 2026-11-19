@@ -1,0 +1,76 @@
+/* DCDC 分压计算页样式 */
+.loadmore {
+  text-align: center;
+  padding: 24rpx;
+  font-size: 34rpx;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ===== 电路示意图卡片 (Canvas 2D 绘制) ===== */
+.diagram-card {
+  padding: 28rpx 24rpx 22rpx;
+}
+.diagram-tip {
+  text-align: center;
+  font-size: 30rpx;
+  color: var(--muted);
+  margin-top: 14rpx;
+  line-height: 1.6;
+}
+.diagram-tip.accent {
+  color: var(--accent);
+  font-weight: 600;
+  margin-top: 6rpx;
+}
+
+/* ===== 首屏 Hero ===== */
+.hero {
+  padding: 4rpx 4rpx 26rpx;
+}
+.hero-top {
+  padding-top: 0;
+  margin-top: -2rpx;
+}
+.hero-title {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.28;
+  margin-bottom: 6rpx;
+}
+.hero-sub {
+  font-size: 32rpx;
+  color: var(--sub-text);
+  line-height: 1.48;
+}
+.hero-end {
+  margin-top: 20rpx;
+  padding: 20rpx 8rpx 6rpx;
+  border-top: 1rpx solid var(--border);
+  text-align: center;
+}
+.hero-sub-end {
+  display: inline-block;
+  max-width: 78%;
+  text-align: center;
+  line-height: 1.45;
+}
+.hero-sub-end {
+  display: inline-block;
+  max-width: 78%;
+  text-align: center;
+}
+
+/* 末尾 Hero: 上分隔线 + 居中 */
+.hero-end {
+  margin-top: 36rpx;
+  padding: 28rpx 8rpx 8rpx;
+  border-top: 1rpx solid var(--border);
+  text-align: center;
+}
+.hero-sub-end {
+  display: inline-block;
+  max-width: 84%;
+  text-align: center;
+}

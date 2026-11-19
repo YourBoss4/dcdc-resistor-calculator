@@ -1,0 +1,166 @@
+<nav-bar title="DCDC分压计算" />
+<view class="page">
+  <!-- 首屏 Hero (顶部) -->
+  <view class="hero hero-top">
+    <view class="hero-title">不将就的阻值，不将就的设计</view>
+    <view class="hero-sub">用常用阻值实现目标电压，精度够用、交付更好。</view>
+  </view>
+
+  <!-- 电路示意图 (置顶) -->
+  <view class="card diagram-card">
+    <view class="card-title">电路示意图</view>
+    <circuit-diagram
+      vout="{{diagramVout}}"
+      vfb="{{diagramVfb}}"
+      rt="{{diagramRt}}"
+      rb="{{diagramRb}}"
+      method="{{diagramMethod}}"
+      resistors="{{diagramResistors}}"
+    />
+  </view>
+
+  <!-- 计算参数 -->
+  <view class="card">
+    <view class="card-title">计算参数设置</view>
+
+    <view class="info-box">
+      <view class="info-title">计算公式</view>
+      <view class="formula">Vout = (1 + RT/RB) × VFB</view>
+      <view class="info-desc">RT 为上偏置电阻，RB 为下偏置电阻，VFB 为芯片反馈参考电压</view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">输出电压 Vout (V)</text>
+      <input
+        class="field-input"
+        type="digit"
+        value="{{vout}}"
+        bindinput="onInputVout"
+        placeholder="如: 3.3, 5.0, 1.2"
+        placeholder-style="color:#9aa0b0"
+      />
+      <view class="chips">
+        <view class="chip {{voutPreset === '1.2' ? 'active' : ''}}" data-val="1.2" bindtap="pickVout">1.2V</view>
+        <view class="chip {{voutPreset === '1.8' ? 'active' : ''}}" data-val="1.8" bindtap="pickVout">1.8V</view>
+        <view class="chip {{voutPreset === '3.3' ? 'active' : ''}}" data-val="3.3" bindtap="pickVout">3.3V</view>
+        <view class="chip {{voutPreset === '5.0' ? 'active' : ''}}" data-val="5.0" bindtap="pickVout">5.0V</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">反馈电压 VFB (V)</text>
+      <input
+        class="field-input"
+        type="digit"
+        value="{{vfb}}"
+        bindinput="onInputVfb"
+        placeholder="如: 0.6, 0.8, 1.0"
+        placeholder-style="color:#9aa0b0"
+      />
+      <view class="chips">
+        <view class="chip {{vfbPreset === '0.6' ? 'active' : ''}}" data-val="0.6" bindtap="pickVfb">0.6V</view>
+        <view class="chip {{vfbPreset === '0.8' ? 'active' : ''}}" data-val="0.8" bindtap="pickVfb">0.8V</view>
+        <view class="chip {{vfbPreset === '1.0' ? 'active' : ''}}" data-val="1.0" bindtap="pickVfb">1.0V</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">误差范围 (%)</text>
+      <input
+        class="field-input"
+        type="digit"
+        value="{{tolerance}}"
+        bindinput="onInputTolerance"
+        placeholder="默认3%"
+        placeholder-style="color:#9aa0b0"
+      />
+      <view class="chips">
+        <view class="chip {{tolerancePreset === '1' ? 'active' : ''}}" data-val="1" bindtap="pickTolerance">1%</view>
+        <view class="chip {{tolerancePreset === '3' ? 'active' : ''}}" data-val="3" bindtap="pickTolerance">3%</view>
+        <view class="chip {{tolerancePreset === '5' ? 'active' : ''}}" data-val="5" bindtap="pickTolerance">5%</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">自定义电阻 (可选, 逗号分隔)</text>
+      <input
+        class="field-input"
+        type="text"
+        value="{{customE6}}"
+        bindinput="onInputCustom"
+        placeholder="如: 10, 47, 100"
+        placeholder-style="color:#9aa0b0"
+      />
+    </view>
+  </view>
+
+  <!-- 电阻系列选择 (沿用原网页) -->
+  <view class="card">
+    <view class="card-title">电阻系列选择</view>
+    <view class="check-list">
+      <label class="check-item {{dcdcSeriesE6 ? 'checked' : ''}}" bindtap="toggleDcdcSeries" data-key="e6">
+        <view class="check-box"></view>
+        <text>E6系列 (基础)</text>
+      </label>
+    </view>
+    <view class="hint">注：DCDC计算模式仅使用通用电阻，降低成本</view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="btn-row">
+    <button class="btn btn-primary" bindtap="onCalculate">开始计算</button>
+    <button class="btn btn-ghost" bindtap="onClear">清空</button>
+  </view>
+
+  <!-- 结果区 -->
+  <view class="results" wx:if="{{hasResults}}">
+    <view class="results-head">
+      <text class="results-title">计算结果</text>
+      <text class="results-count">{{totalCount}} 组结果</text>
+    </view>
+
+    <view wx:if="{{truncated}}" class="truncate-tip">
+      已显示前 {{allResults.length}} 组，共 {{totalCount}} 组符合条件；可缩小误差范围或关闭部分系列查看全部
+    </view>
+
+    <view wx:if="{{allResults.length === 0}}" class="empty">
+      <view class="empty-icon">🔍</view>
+      <view>未找到符合要求的结果</view>
+      <view class="hint">请尝试放宽误差范围或检查输入参数</view>
+    </view>
+
+    <block wx:else>
+      <result-card
+        wx:for="{{shownResults}}"
+        wx:key="uid"
+        item="{{item}}"
+        index="{{index + 1}}"
+        kind="dcdc"
+        bind:copy="onCopyOne"
+        bind:share="onShareOne"
+        bind:select="onSelectOne"
+      />
+
+      <view wx:if="{{hasMore}}" class="loadmore" bindtap="onLoadMore">
+        <text>展开更多 ({{shownResults.length}}/{{allResults.length}})</text>
+      </view>
+
+      <button
+        class="btn btn-primary"
+        style="margin-top:28rpx; height:92rpx; font-size:28rpx;"
+        bindtap="onCopyAll"
+      >导出结果到 TXT</button>
+    </block>
+  </view>
+
+  <!-- 首屏 Hero (末尾) -->
+  <view class="hero hero-end">
+    <view class="hero-title">让天下没有难搞的电源设计</view>
+    <view class="hero-sub hero-sub-end">采购省心，备料从容。</view>
+  </view>
+</view>
+
+<!-- Toast -->
+<view class="toast-mask" wx:if="{{toastText}}">
+  <view class="toast-box">{{toastText}}</view>
+</view>

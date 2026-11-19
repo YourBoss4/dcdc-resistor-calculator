@@ -1,0 +1,326 @@
+/*
+ * 全局样式
+ * - 使用 CSS 变量统一令牌
+ * - 通过 @media (prefers-color-scheme: dark) 适配深色模式
+ * - 尺寸以 rpx 为主, 部分保留 px 用于阴影等装饰
+ */
+page {
+  --accent: #6366f1;
+  --accent-2: #8b5cf6;
+  --accent-soft: #eef0ff;
+  --bg: #f3f4f8;
+  --card: #ffffff;
+  --text: #1c1f2b;
+  --muted: #8b90a0;
+  --border: #edeef3;
+  --ok: #16a34a;
+  --bad: #e11d48;
+  --formula-bg: #f6f7fb;
+  --sub-text: #4a4f60;
+  --kbd-bg: #fafbfc;
+  --kbd-focus-bg: #ffffff;
+  --kv-bg: #fcfcfe;
+  --shadow: 0 6rpx 24rpx rgba(31, 35, 64, 0.08);
+  --shadow-sm: 0 2rpx 10rpx rgba(31, 35, 64, 0.06);
+
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 38rpx;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  page {
+    --accent: #818cf8;
+    --accent-2: #a78bfa;
+    --accent-soft: #262a40;
+    --bg: #0f1117;
+    --card: #1c1f2b;
+    --text: #e6e8f0;
+    --muted: #7a8095;
+    --border: #2a2e3f;
+    --ok: #22c55e;
+    --bad: #f43f5e;
+    --formula-bg: #181b26;
+    --sub-text: #aab0c0;
+    --kbd-bg: #181b26;
+    --kbd-focus-bg: #232636;
+    --kv-bg: #181b26;
+    --shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.4);
+    --shadow-sm: 0 2rpx 10rpx rgba(0, 0, 0, 0.3);
+  }
+}
+
+view, text, input, button, scroll-view {
+  box-sizing: border-box;
+}
+
+button {
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  border: none;
+  font-size: inherit;
+  color: inherit;
+  line-height: normal;
+}
+button::after { border: none; }
+
+/* ===== 通用卡片 ===== */
+.card {
+  background: var(--card);
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 24rpx;
+}
+
+.card-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 24rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.card-title::before {
+  content: '';
+  width: 8rpx;
+  height: 28rpx;
+  border-radius: 4rpx;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  display: block;
+}
+
+/* ===== 信息框 / 公式 ===== */
+.info-box {
+  background: var(--accent-soft);
+  border-left: 6rpx solid var(--accent);
+  padding: 18rpx 20rpx;
+  border-radius: 0 16rpx 16rpx 0;
+  margin-bottom: 24rpx;
+}
+/* 标题/说明: 兼容标签选择器(h4/p)与类选择器(.info-title/.info-desc)两种写法 */
+.info-box h4,
+.info-title {
+  color: var(--accent);
+  font-size: 34rpx;
+  font-weight: 700;
+  margin-bottom: 10rpx;
+}
+.info-box p,
+.info-desc {
+  color: var(--sub-text);
+  font-size: 32rpx;
+  line-height: 1.65;
+}
+.formula {
+  background: var(--formula-bg);
+  border: 1rpx solid var(--border);
+  padding: 18rpx;
+  border-radius: 16rpx;
+  text-align: center;
+  margin: 18rpx 0;
+  font-size: 38rpx;
+  color: var(--text);
+  font-weight: 700;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/* ===== 表单 ===== */
+.field { margin-bottom: 24rpx; }
+.field:last-child { margin-bottom: 0; }
+.field-label {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--sub-text);
+  margin-bottom: 12rpx;
+}
+.field-input {
+  width: 100%;
+  height: 88rpx;
+  padding: 0 24rpx;
+  border: 2rpx solid var(--border);
+  border-radius: 16rpx;
+  font-size: 40rpx;
+  background: var(--kbd-bg);
+  color: var(--text);
+}
+.field-input:focus {
+  border-color: var(--accent);
+  background: var(--kbd-focus-bg);
+}
+
+/* chip 行 */
+.chips {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 12rpx;
+  flex-wrap: wrap;
+}
+.chip {
+  flex: 1;
+  min-width: 110rpx;
+  padding: 16rpx 0;
+  border: 1rpx solid var(--border);
+  background: var(--kbd-bg);
+  border-radius: 999px;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--sub-text);
+  text-align: center;
+  transition: all 0.15s ease;
+}
+.chip.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+/* 复选列表 */
+.check-list { display: flex; flex-direction: column; gap: 18rpx; }
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  font-size: 38rpx;
+  color: var(--text);
+}
+.check-box {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 10rpx;
+  border: 3rpx solid var(--border);
+  background: var(--kbd-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.check-item.checked .check-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.check-item.checked .check-box::after {
+  content: '';
+  width: 14rpx;
+  height: 8rpx;
+  border-left: 4rpx solid #fff;
+  border-bottom: 4rpx solid #fff;
+  transform: rotate(-45deg) translate(2rpx, -2rpx);
+}
+
+.hint {
+  margin-top: 18rpx;
+  font-size: 30rpx;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* QUIRK-G 截断提示: 解超 RESULT_MAX 时告知真实符合数 (呼应 info-box 视觉) */
+.truncate-tip {
+  margin-top: 16rpx;
+  padding: 14rpx 18rpx;
+  background: var(--accent-soft);
+  border-left: 6rpx solid var(--accent);
+  border-radius: 0 12rpx 12rpx 0;
+  font-size: 30rpx;
+  color: var(--sub-text);
+  line-height: 1.55;
+}
+
+/* ===== 按钮 ===== */
+.btn-row {
+  display: flex;
+  gap: 18rpx;
+  margin-top: 8rpx;
+  margin-bottom: 24rpx;
+}
+.btn {
+  flex: 1;
+  height: 92rpx;
+  border-radius: 18rpx;
+  font-size: 40rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  box-shadow: 0 12rpx 28rpx rgba(99, 102, 241, 0.30);
+}
+.btn-ghost {
+  background: var(--card);
+  color: var(--sub-text);
+  border: 1rpx solid var(--border);
+  flex: 0 0 32%;
+}
+
+/* ===== 结果区容器 (视觉沿用 V4 网页原版) ===== */
+.results {
+  background: var(--card);
+  border-radius: 36rpx;        /* 原版 18px */
+  padding: 28rpx;              /* 原版 16px = 32rpx, 收紧至 28rpx 提高密度 */
+  box-shadow: var(--shadow-sm);
+}
+.results-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;        /* 原版 14px = 28rpx, 略收紧 */
+}
+.results-title {
+  font-size: 40rpx;            /* 原版 15px */
+  font-weight: 700;
+}
+.results-count {
+  background: var(--accent);
+  color: #fff;
+  padding: 8rpx 24rpx;         /* 原版 4px 12px */
+  border-radius: 999px;
+  font-size: 32rpx;            /* 原版 12px */
+  font-weight: 600;
+}
+
+.empty {
+  text-align: center;
+  padding: 60rpx 20rpx;
+  color: var(--muted);
+}
+.empty-icon { font-size: 74rpx; margin-bottom: 14rpx; }
+
+/* 结果卡片样式 (.rc-card / .kv / .err / .method-badge 等) 统一由
+   components/result-card/result-card.wxss 定义, 此处不再重复声明,
+   避免 apply-shared 模式下的样式覆盖冲突 */
+
+/* ===== 通用间距 ===== */
+.page {
+  padding: 24rpx 24rpx calc(100rpx + env(safe-area-inset-bottom));
+}
+.section-gap { height: 16rpx; }
+
+/* ===== Toast ===== */
+.toast-mask {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 9999;
+}
+.toast-box {
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  padding: 18rpx 28rpx;
+  border-radius: 12rpx;
+  font-size: 34rpx;
+  max-width: 80%;
+}
