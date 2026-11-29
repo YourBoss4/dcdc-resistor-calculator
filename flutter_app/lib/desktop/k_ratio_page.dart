@@ -841,6 +841,17 @@ class _KRatioPageState extends State<KRatioPage> {
                                     }(),
                                 ],
                                 errorColumn: 4,
+                                sortKeys: [
+                                  for (final x in _advancedResults)
+                                    [
+                                      null,                       // #
+                                      null,                       // R1 组合（字符串）
+                                      null,                       // R2 组合（字符串）
+                                      x.kActual,                  // 实际 k
+                                      ((x.kActual - targetK) / targetK) * 100, // 误差
+                                      x.priority[0].toDouble(),    // 颗数
+                                    ],
+                                ],
                                 rowErrorKinds: [
                                   for (final x in _advancedResults)
                                     ((x.kActual - targetK).abs() / targetK < 1e-4)
@@ -874,6 +885,17 @@ class _KRatioPageState extends State<KRatioPage> {
                                     }(),
                                 ],
                                 errorColumn: 5,
+                                sortKeys: [
+                                  for (final r in _basicResults)
+                                    [
+                                      null,                       // #
+                                      r.r1,                       // R1
+                                      r.r2,                       // R2
+                                      r.kActual,                  // 实际 k
+                                      r.kTarget,                  // 目标档位
+                                      ((r.kActual - r.kTarget) / r.kTarget) * 100, // 误差
+                                    ],
+                                ],
                                 rowErrorKinds: [
                                   for (final r in _basicResults)
                                     ((r.kActual - r.kTarget).abs() / r.kTarget < 1e-4)

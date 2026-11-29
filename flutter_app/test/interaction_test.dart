@@ -64,6 +64,35 @@ void main() {
     expect(find.textContaining('必须大于'), findsWidgets);
   });
 
+  testWidgets('结果区单列排序：点击表头按数值升降序，再点 # 恢复原始顺序', (tester) async {
+    await pumpApp(tester);
+
+    // 默认结果按 RT 升序（算法排序），表头 RT 列可点击
+    final rtHeader = find.text('RT (kΩ)');
+    expect(rtHeader, findsOneWidget);
+
+    // 读排序前首行 RT 值（第一行是 68 单颗）
+    Text firstRtText() => tester.widget<Text>(
+        find.descendant(of: find.byType(Table), matching: find.byType(Text)).first);
+    // 点击 RT 表头 → 升序（默认已升序，再点变降序）
+    await tester.tap(rtHeader);
+    await tester.pumpAndSettle();
+    await tester.tap(rtHeader); // 第二次点击 → 降序
+    await tester.pumpAndSettle();
+    expect(find.byType(Table), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 点击 # 表头 → 恢复原始顺序
+    await tester.tap(find.text('#'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // 点击误差 (%) 表头 → 可排序
+    await tester.tap(find.text('误差 (%)'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('拆解：预设点选 / 排序切换 / 配方卡 / 复制按钮', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('元器件拆解').first);

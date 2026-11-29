@@ -321,19 +321,22 @@ class ResultCard extends StatelessWidget {
   }
 }
 
-/// 结果表格：深色仪器风，一行一个结果。
+/// 结果表格：复古收音机仪器风，一行一个结果，支持点击表头单列排序。
 ///
-/// - 表头：琥珀色小字 + 底部分隔线（DcdcTheme.border）
-/// - 行：冷白等宽数值，行分隔线 DcdcTheme.border，斑马纹极淡
+/// - 表头：琥珀色小字 + 底部分隔线（DcdcTheme.border），可点击排序（再次点击反序）
+/// - 行：暖白等宽数值，行分隔线 DcdcTheme.border，斑马纹极淡
 /// - [errorColumn]：误差列索引；配套的 [rowErrorKinds] 用 'zero'/'pos'/'neg'
-///   给该列着色（信号绿 / 琥珀 / 红），其余列保持冷白。
+///   给该列着色（信号绿 / 琥珀 / 红），其余列保持暖白。
+/// - [sortKeys]：每行每列的数值排序键（与 headers 对齐），null/NaN 表示该列不可排序。
+///   排序是稳定的（List.sort 在 Dart 为插入排序，天然稳定），# 列点击恢复原始顺序。
 /// 外层横向 SingleChildScrollView，宽表格可完整滚动，不截断。
-class ResultTable extends StatelessWidget {
+class ResultTable extends StatefulWidget {
   final List<String> headers;
   final List<List<String>> rows;
   final int? errorColumn;
   final List<String>? rowErrorKinds;
   final List<double>? rowErrorPercents;
+  final List<List<double?>>? sortKeys;
   final int? selectedIndex;
   final ValueChanged<int>? onRowSelected;
   const ResultTable({
@@ -343,9 +346,71 @@ class ResultTable extends StatelessWidget {
     this.errorColumn,
     this.rowErrorKinds,
     this.rowErrorPercents,
+    this.sortKeys,
     this.selectedIndex,
     this.onRowSelected,
   });
+
+  @override
+  State<ResultTable> createState() => _ResultTableState();
+}
+
+class _ResultTableState extends State<ResultTable> {
+  int? _sortCol;   // 当前排序列，null = 原始顺序
+  bool _asc = true;
+
+  /// 当前显示顺序：每个元素是原始行索引
+  late List<int> _order;
+
+  @override
+  void initState() {
+    super.initState();
+    _order = List.generate(widget.rows.length, (i) => i);
+  }
+
+  @override
+  void didUpdateWidget(covariant ResultTable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 结果集变化（如切换 RB 档位）时，重置为原始顺序，避免 _order 越界
+    if (widget.rows.length != oldWidget.rows.length ||
+        widget.rows != oldWidget.rows) {
+      _sortCol = null;
+      _asc = true;
+      _order = List.generate(widget.rows.length, (i) => i);
+    }
+  }
+
+  void _sortBy(int col) {
+    setState(() {
+      // # 列点击始终恢复原始顺序
+      if (col == 0) {
+        _sortCol = null;
+        _asc = true;
+        _order = List.generate(widget.rows.length, (i) => i);
+        return;
+      }
+      if (_sortCol == col) {
+        _asc = !_asc;
+      } else {
+        _sortCol = col;
+        _asc = true;
+      }
+      final keys = widget.sortKeys;
+      if (keys == null || col >= keys[0].length) return;
+      // 稳定排序：按该列数值，null/NaN 排到最后
+      _order.sort((a, b) {
+        final va = keys[a][col];
+        final vb = keys[b][col];
+        final na = va == null || va.isNaN;
+        final nb = vb == null || vb.isNaN;
+        if (na && nb) return 0;
+        if (na) return 1;
+        if (nb) return -1;
+        final cmp = va.compareTo(vb);
+        return _asc ? cmp : -cmp;
+      });
+    });
+  }
 
   static const _cellPadding =
       EdgeInsets.symmetric(horizontal: 12, vertical: 10);
@@ -366,44 +431,63 @@ class ResultTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rows = widget.rows;
     if (rows.isEmpty) {
       return const Center(
         child: Text('暂无结果', style: TextStyle(color: DcdcTheme.muted)),
       );
     }
+    // 排序指示箭头
+    Widget sortMark(int col) {
+      if (_sortCol != col) return const SizedBox.shrink();
+      return Text(_asc ? ' ▲' : ' ▼',
+          style: const TextStyle(fontSize: 10, color: DcdcTheme.accent));
+    }
+
     final heading = Row(
       children: [
-        for (final h in headers)
-          Container(
-            padding: _cellPadding,
-            child: Text(
-              h,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: DcdcTheme.accent,
-                letterSpacing: 0.4,
-                fontFamily: 'SF Mono',
+        for (int c = 0; c < widget.headers.length; c++)
+          GestureDetector(
+            onTap: () => _sortBy(c),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              padding: _cellPadding,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.headers[c],
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: _sortCol == c ? FontWeight.w800 : FontWeight.w700,
+                      color: DcdcTheme.accent,
+                      letterSpacing: 0.4,
+                      fontFamily: 'SF Mono',
+                    ),
+                  ),
+                  sortMark(c),
+                ],
               ),
             ),
           ),
       ],
     );
     final dataRows = <TableRow>[];
-    for (int i = 0; i < rows.length; i++) {
+    for (int di = 0; di < _order.length; di++) {
+      final i = _order[di]; // 原始行索引
       final row = rows[i];
-      final isSelected = selectedIndex == i;
-      final kind = rowErrorKinds != null && i < rowErrorKinds!.length
-          ? rowErrorKinds![i]
+      final isSelected = widget.selectedIndex == i;
+      final kind = widget.rowErrorKinds != null && i < widget.rowErrorKinds!.length
+          ? widget.rowErrorKinds![i]
           : null;
-      final errPercent = rowErrorPercents != null && i < rowErrorPercents!.length
-          ? rowErrorPercents![i]
+      final errPercent = widget.rowErrorPercents != null && i < widget.rowErrorPercents!.length
+          ? widget.rowErrorPercents![i]
           : null;
-      
+
       // 选中行使用暖琥珀高亮底色，普通行交替深灰/石墨底
       final bgColor = isSelected
           ? const Color(0xFF4A3A18)
-          : (i.isEven ? DcdcTheme.surface : DcdcTheme.panel);
+          : (di.isEven ? DcdcTheme.surface : DcdcTheme.panel);
       final borderColor = isSelected ? DcdcTheme.accent : DcdcTheme.border;
 
       dataRows.add(TableRow(
@@ -419,16 +503,17 @@ class ResultTable extends StatelessWidget {
         children: [
           for (int c = 0; c < row.length; c++)
             InkWell(
-              onTap: onRowSelected == null ? null : () => onRowSelected!(i),
+              onTap: widget.onRowSelected == null ? null : () => widget.onRowSelected!(i),
               hoverColor: DcdcTheme.accent.withValues(alpha: 0.08),
               child: Container(
                 padding: _cellPadding,
                 child: Text(
-                  row[c],
+                  // 首列（#）排序后显示当前显示序号，其余列保持原值
+                  c == 0 ? '${di + 1}' : row[c],
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-                    color: (errorColumn != null && c == errorColumn)
+                    color: (widget.errorColumn != null && c == widget.errorColumn)
                         ? _errorColor(kind, errPercent)
                         : (isSelected ? DcdcTheme.accent : DcdcTheme.text),
                     fontFamily: 'SF Mono',

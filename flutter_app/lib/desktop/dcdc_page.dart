@@ -79,6 +79,12 @@ class _DcdcPageState extends State<DcdcPage> {
     return '${uA.toStringAsFixed(1)} μA';
   }
 
+  /// 回路电流数值（μA），用于结果表排序
+  static double _currentUa(double vout, double rt, double rb) {
+    final rTotalK = rt + rb;
+    return rTotalK <= 0 ? double.nan : (vout / rTotalK) * 1000;
+  }
+
   void _snack(String msg, {bool isSuccess = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -691,6 +697,20 @@ class _DcdcPageState extends State<DcdcPage> {
                                 }(),
                             ],
                             errorColumn: 5,
+                            sortKeys: [
+                              for (final r in _results)
+                                [
+                                  null, // # 列点击恢复原始顺序
+                                  r.rt,
+                                  r.rb,
+                                  r.actualVout,
+                                  r.errorMv,
+                                  r.errorPercent,
+                                  _currentUa(r.actualVout, r.rt, r.rb),
+                                  null, // 方式（字符串列不排）
+                                  null, // 用料（字符串列不排）
+                                ],
+                            ],
                             rowErrorKinds: [
                               for (final r in _results)
                                 r.errorMv.abs() < 1e-3

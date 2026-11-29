@@ -375,6 +375,16 @@ class _DisassemblePageState extends State<DisassemblePage> {
                                 }(),
                             ],
                             errorColumn: 4,
+                            sortKeys: [
+                              for (final r in _results)
+                                [
+                                  null,                 // #
+                                  null,                 // 推荐用料（字符串）
+                                  r.total,              // 等效总阻值
+                                  null,                 // 连接方式（字符串）
+                                  r.error * 100,        // 误差
+                                ],
+                            ],
                             rowErrorKinds: [
                               for (final r in _results)
                                 r.error < 1e-6 ? 'zero' : 'pos',

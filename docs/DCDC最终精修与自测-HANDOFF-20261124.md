@@ -159,3 +159,37 @@ bash tests/gate_log.sh         # 门禁落盘执行体（手动，不配 cron）
 **新增 `test/mobile_interaction_test.dart`（5 项）**：补齐移动端「点预设 → 自动计算 → 结果与 Python 真源一致」的测试缺口（原有 `full_click_walkthrough_test` 只覆盖桌面端）。覆盖竖屏三页交互、空输入防呆、横屏三页滚动后结果可见。期望值口径：Flutter 端固定 `preferParallel=true`（并联优先），必须用 `calculate_dcdc_resistors(..., prefer_parallel=True)` 生成，用默认参数会得到串联首选导致断言失败。
 
 **最终门禁**：`bash tests/gate.sh --flutter` 四级全绿，Flutter 36 项全通过。`dart analyze` 0 error / 0 warning（`test/dcdc_core_test.dart:42` 的 `ways` 未用变量已改为真正断言两个精确解分别是串联与并联）。
+
+---
+
+## 七、2026-11-29 收尾：仓库收口 + 全局复古收音机重构
+
+### 仓库卫生与工程收口（已完成）
+
+- 新增根目录 `.gitignore`（`.DS_Store`、`__pycache__`、`build/`、Android 签名、`_archive/`、`.zcode/`），`git rm --cached` 取消跟踪 61 个垃圾/归档文件，仓库跟踪 251 → 190。
+- 分 3 个 commit：① 仓库卫生 ② 死代码删除 + release 固定签名 ③ 移动端界面 + 竖向电阻符号 + 四级门禁。
+- release keystore `flutter_app/android/app/dcdc-release.jks` 已备份到 NAS `Backups/HW_clac_签名备份/`（含恢复 README）。
+- `gate_cron.sh` 改名 `gate_log.sh`（手动执行体，不配 cron）。
+- 移动端补齐「复制当前/全部」按钮、K 比例页 `take(40)` 改封顶 300 + 提示、`shared_preferences` 输入持久化（修首次启动默认值被 `false` 覆盖的 bug）。
+- `pubspec` 升版 `1.2.0+3`，发布说明补 4.3 节。
+- 桌面分压页示意图 `AspectRatio` 拉伸导致结果表被挤，改 400×250 等比 + 配方卡并排，结果表从 3 行恢复 14 行。
+
+### 复古收音机全局视觉（已完成，commit d00cd5d）
+
+- 视觉语言从「深灰示波器仪器风」改为「1960s 台式收音机」：胡桃木机壳 + 金属面板 + 奶黄透光刻度窗 + 实体旋钮 + 琴键按钮 + 指示灯。
+- 新增 `flutter_app/lib/widgets/radio_panel.dart`：`RadioPanel`（木壳包金属面板）、`DialWindow`（奶黄读数窗）、`PilotLamp`（指示灯）、`PianoKeyButton`（琴键按钮）。
+- 四模块色系：DCDC 分压=琥珀金、元器件拆解=墨绿、K 比例=棕褐、使用说明=奶白。桌面侧栏 + 移动端底部导航每项带指示灯，选中亮对应色。
+- 调谐器重做：奶黄刻度盘（黑刻度 + 印标签）+ 红针 + 实体旋钮（齿纹 + 指示线 + 档位点），标签用短码 `Auto/4.7k/…` 防重叠。
+- 桌面分压页配方卡：VOUT/RT/RB 三个奶黄读数窗 + 误差条 + 琴键复制按钮。
+
+### K 比例页定位修正（已完成）
+
+- K 比例页定位为**纯 K 值计算器**（给定 k=R1/R2 反推标准电阻对），典型应用 ADC 采集分压、芯片 EN/UVLO 门限。
+- 移除 DCDC 反馈场景（DCDC 分压归「DCDC 分压」页），默认场景 ADC 采集。
+- 示意图只标 R1/R2/抽头/GND，电阻改竖向长方形与分压/拆解页统一，桌面/移动端公式同步 `V采样 = Vin × 1/(1+k)`。
+
+### 验收状态
+
+- `flutter test` 39 项全绿；`dart analyze` 0 error 0 warning。
+- macOS 桌面端窗口验收：复古布局落地，无 RenderFlex 溢出。
+- 真机（小米 13）四页截图待解锁后补验。
