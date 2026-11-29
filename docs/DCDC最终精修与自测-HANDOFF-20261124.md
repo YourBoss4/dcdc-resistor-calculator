@@ -193,3 +193,10 @@ bash tests/gate_log.sh         # 门禁落盘执行体（手动，不配 cron）
 - `flutter test` 39 项全绿；`dart analyze` 0 error 0 warning。
 - macOS 桌面端窗口验收：复古布局落地，无 RenderFlex 溢出。
 - 真机（小米 13）四页截图待解锁后补验。
+
+### 结果区单列排序（2026-11-29，commit 99207fe）
+
+- 桌面端三页（分压/拆解/K比例）结果表支持**点击表头单列排序**：数值列升降序切换，`#` 列点击恢复原始顺序。
+- 实现：`ResultTable` 改 StatefulWidget，新增 `sortKeys`（每行每列数值键），排序稳定，null/NaN 排最后；结果集变化时 `didUpdateWidget` 重置排序。
+- 坑：结果集变化（如切 RB 档）时 `_order` 未重建导致 `RangeError`，已修；`#` 列首次实现只在「连续点两次」时恢复，改成「点 # 总是恢复」。
+- 测试：40 项全绿（新增排序专项：RT 降序 → 首行 320，# 恢复 → 首行 68，误差升序 → 首行 -0.826%）。
