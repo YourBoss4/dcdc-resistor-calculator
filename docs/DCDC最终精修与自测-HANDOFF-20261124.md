@@ -209,3 +209,20 @@ bash tests/gate_log.sh         # 门禁落盘执行体（手动，不配 cron）
   3. 分压页左面板 360→340、K 比例页 350→340，右侧结果区更宽。
 - 效果：结果表从 8 行恢复到约 12 行可见。
 - 坑：macOS `screencapture` 会抓到前台抢占的其他窗口（如 ZCode 聊天窗），需先 `osascript activate` 目标 app 再截图；widget test 渲染整页在无中文字体环境文字成方块、且拆解页 263 条结果渲染极慢，不适合做视觉验收，宜用真机/真实桌面端截图。
+
+### 发版备份（2026-11-29）
+
+- 备份目录：NAS `Backups/HW_clac_DCDC_1.2.0_20261129/`
+  - `DCDC_Designer_v1.2.0_release_20261129.apk`（52 MB，签名 `bfcb0d86…`）
+  - `HW_clac_source_v1.2.0_20261129.tar.gz`（git archive HEAD，1.4 MB，对应提交 `b767d96`）
+  - 两份 `.sha256` 已验证 OK；`最近提交记录.txt`；`备份恢复说明.md`
+- 源码包不含签名密钥、`_archive/`、构建产物（`.gitignore` 覆盖）；签名密钥单独在 `Backups/HW_clac_签名备份/`。
+- 文档同步：README 快速开始与维护约定、发布说明 4.3 节（新增排序/复古 UI/布局重排/横屏优化/备份）。
+
+---
+
+## 备份踩坑
+
+1. **Windows/中文 NAS 路径**：备份目录名带版本号+日期，避免覆盖旧备份；文件名用 ASCII 前缀保证跨平台可识别。
+2. **`git archive` 不含签名与归档**：这正是想要的（密钥不进版本库），但恢复源码后重建 APK 必须先把 NAS `HW_clac_签名备份/` 的两个文件放回 `flutter_app/android/`。
+3. **apksigner 验证需 JAVA_HOME**：`export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home` 后 `apksigner verify --print-certs` 才有输出。

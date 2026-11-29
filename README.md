@@ -9,13 +9,21 @@
 ## 一、快速开始
 
 ### ★ 主程序：Flutter 跨平台应用（`flutter_app/`）
-一套代码产出 **macOS 桌面版 + 安卓 APK**，功能最全（复古调谐波段滑块 / 三场景 K 比例 / 全量点击已测试）：
+一套代码产出 **macOS 桌面版 + 安卓 APK**，功能最全（复古收音机 UI / 立体琴键 / 结果表单列排序 / 移动端输入持久化 / 40 项自动化测试）：
 ```bash
 cd flutter_app
 flutter run -d macos            # macOS 桌面版
 ./build_install.sh release      # 构建并安装安卓 APK
-flutter test                    # 26 项自动化测试（含全量点击巡检）
+flutter test                    # 40 项自动化测试（含全量点击巡检）
 ```
+当前版本 `1.2.0+3`。**签名密钥**（`android/app/dcdc-release.jks` + `android/key.properties`）不进版本库，备份在 NAS `Backups/HW_clac_签名备份/`。
+
+### 安装包与源码备份（2026-11-29）
+NAS `Backups/HW_clac_DCDC_1.2.0_20261129/`：
+- `DCDC_Designer_v1.2.0_release_20261129.apk`（已签名，可直接装机）
+- `HW_clac_source_v1.2.0_20261129.tar.gz`（git archive 完整源码）
+- `备份恢复说明.md`（校验与恢复步骤）
+- 两者均附 `.sha256` 校验和
 
 ### Python 轻量客户端（备用）
 需要带 tkinter 的 Python（本机 `/opt/homebrew/bin/python3.12` 可用；默认 `python3` 3.15 缺 tkinter）：
@@ -141,11 +149,9 @@ DCDC 页提供三种 RB 模式：
 ## 六、测试
 
 ```bash
-cd flutter_app && flutter test                  # 26 项（交互巡检 + 全量点击 + 核心算法）
-python3 -m unittest discover -s tests           # 28 项 Python 单测（含 6 方案验收）
-python3 tests/export_py_results.py              # 导出 Python 结果
-node   tests/export_js_results.js               # 导出 JS 结果
-python3 tests/compare.py                        # 跨端逐条判定（14 DCDC + 8 拆解，全一致）
+bash tests/gate.sh                 # 四级门禁一键：Python 31 单测 → 跨端对拍 → 四级对拍
+bash tests/gate.sh --flutter       # 追加 Flutter 40 项（交互巡检 + 全量点击 + 核心算法）
+bash tests/gate_log.sh             # 手动落盘执行体（不配 cron）
 ```
 
 黄金用例集见 `tests/golden_cases.json`；浮点判定容差 1e-4。
@@ -158,8 +164,9 @@ python3 tests/compare.py                        # 跨端逐条判定（14 DCDC +
 
 ## 七、维护约定
 
-1. 改算法：先改 `miniprogram/utils/calc.js`（真源），同步 `core/dcdc_core.py`、`web/index.html`、`flutter_app/`，跑 `compare.py`。
+1. 改算法：先改 `miniprogram/utils/calc.js`（真源），同步 `core/dcdc_core.py`、`web/index.html`、`flutter_app/`，跑 `tests/gate.sh`。
 2. 改库存：编辑 `core/inventory.py`，同步四端，跑 `py_client/cli.py verify` 确保 6 方案命中。
-3. 大体积产物（apk/exe）放 `_archive/`，不进版本库。
+3. `_archive/` 本地保留、不进版本库（`.gitignore` 已覆盖）；大体积 APK 备份到 NAS `Backups/HW_clac_DCDC_*`。
 4. 对应中文思考见各 `docs/` 文档；本 README 与 `docs/DESIGN_DECISIONS.md` 同步维护。
 5. Flutter 构建只在 Mac 本地 SSD 执行；APK 构建需 `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`（`build_install.sh` 已内置）。
+6. **发版备份**：构建 release APK 后，拷到 NAS `Backups/HW_clac_DCDC_<版本>_<日期>/`，附 `.sha256`，并用 `git archive` 备份源码；签名密钥在 `Backups/HW_clac_签名备份/`。
