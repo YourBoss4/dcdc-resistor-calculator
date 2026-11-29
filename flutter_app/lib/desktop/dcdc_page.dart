@@ -180,7 +180,7 @@ class _DcdcPageState extends State<DcdcPage> {
   /// 配方卡：奶黄读数窗（VOUT / RT / RB）+ 误差条 + RT 构成 + 复制按钮。
   /// 收音机面板式展示当前选中方案的关键读数。
   Widget _buildRecipeCard(DcdcResult sel) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: DcdcTheme.panel,
           borderRadius: BorderRadius.circular(DcdcTheme.radius),
@@ -205,7 +205,7 @@ class _DcdcPageState extends State<DcdcPage> {
                 ),
                 const SizedBox(width: 10),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: sel.method == '单颗' ? DcdcTheme.signalBg : DcdcTheme.warnBg,
                     borderRadius: BorderRadius.circular(4),
@@ -221,76 +221,69 @@ class _DcdcPageState extends State<DcdcPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            // 奶黄读数窗：纵向排列（VOUT / RT / RB），配方卡收窄，右侧留给结果表
-            DialWindow(
-              label: 'VOUT',
-              value: sel.actualVout.toStringAsFixed(4),
-              unit: 'V',
-              fontSize: 22,
-            ),
-            const SizedBox(height: 6),
-            DialWindow(
-              label: 'RT',
-              value: _fmt(sel.rt),
-              unit: 'kΩ',
-              fontSize: 22,
-            ),
-            const SizedBox(height: 6),
-            DialWindow(
-              label: 'RB',
-              value: _fmt(sel.rb),
-              unit: 'kΩ',
-              fontSize: 22,
-            ),
-            const SizedBox(height: 10),
-            // 误差 + 构成 + K 一行合并
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: DcdcTheme.errorBg(sel.errorPercent),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                    color: DcdcTheme.errorColor(sel.errorPercent).withValues(alpha: 0.5)),
-              ),
-              child: Row(children: [
-                Text(
+            const SizedBox(height: 8),
+            // 紧凑 KV 读数行：与示意图同高对齐，节省纵向空间
+            _kv('VOUT', '${sel.actualVout.toStringAsFixed(4)} V', DcdcTheme.text),
+            _kv('RT', '${_fmt(sel.rt)} kΩ', DcdcTheme.accent),
+            _kv('RB', '${_fmt(sel.rb)} kΩ', DcdcTheme.accent),
+            _kv('用料', sel.resistors.map(_fmt).join(sel.method == '并联' ? ' ‖ ' : ' + '), DcdcTheme.text),
+            const SizedBox(height: 8),
+            // 误差 + K + 复制按钮 一行
+            Row(children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: DcdcTheme.errorBg(sel.errorPercent),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(
+                      color: DcdcTheme.errorColor(sel.errorPercent).withValues(alpha: 0.5)),
+                ),
+                child: Text(
                   '误差 ${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(2)}%',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: DcdcTheme.errorColor(sel.errorPercent),
                     fontFamily: 'SF Mono',
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    sel.resistors.map(_fmt).join(sel.method == '并联' ? '‖' : '+'),
-                    style: const TextStyle(fontSize: 12, color: DcdcTheme.text),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Text('K=${(sel.rt / sel.rb).toStringAsFixed(3)}',
+                  style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
+              const Spacer(),
+              ElevatedButton.icon(
+                onPressed: _copyCurrentRecipe,
+                icon: const Icon(Icons.copy_rounded, size: 14),
+                label: const Text('复制方案配方', style: TextStyle(fontSize: 12)),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: const Size(0, 0),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  'K=${(sel.rt / sel.rb).toStringAsFixed(3)}',
-                  style: const TextStyle(fontSize: 12, color: DcdcTheme.muted),
-                ),
-              ]),
+              ),
+            ]),
+          ],
+        ),
+      );
+
+  /// 紧凑 KV 读数行（label 左、value 右，等宽数值）
+  Widget _kv(String label, String value, Color valueColor) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 44,
+              child: Text(label,
+                  style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                ElevatedButton.icon(
-                  onPressed: _copyCurrentRecipe,
-                  icon: const Icon(Icons.copy_rounded, size: 15),
-                  label: const Text('复制方案配方'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    textStyle: const TextStyle(fontSize: 13),
-                  ),
-                ),
-              ],
+            Expanded(
+              child: Text(value,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: valueColor,
+                      fontFamily: 'SF Mono',
+                      letterSpacing: 0.3)),
             ),
           ],
         ),
