@@ -87,6 +87,7 @@ class _MobileShellState extends State<MobileShell> {
 
   @override
   Widget build(BuildContext context) {
+    final landscape = MediaQuery.of(context).size.width > MediaQuery.of(context).size.height;
     return Scaffold(
       backgroundColor: DcdcTheme.canvas,
       body: SafeArea(
@@ -115,9 +116,10 @@ class _MobileShellState extends State<MobileShell> {
           onDestinationSelected: (i) => setState(() => _index = i),
           backgroundColor: Colors.transparent,
           indicatorColor: _nav[_index].$3.withValues(alpha: 0.18),
-          height: 68,
+          // 横屏矮屏压缩导航高度，给内容让出空间
+          height: landscape ? 48 : 68,
           labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-              fontSize: 12,
+              fontSize: landscape ? 10 : 12,
               fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
               color: s.contains(WidgetState.selected) ? _nav[_index].$3 : DcdcTheme.muted)),
           destinations: [
@@ -125,11 +127,11 @@ class _MobileShellState extends State<MobileShell> {
               NavigationDestination(
                 icon: IconTheme(
                   data: IconThemeData(
-                      size: 24, color: i == _index ? _nav[i].$3 : DcdcTheme.muted),
+                      size: landscape ? 20 : 24, color: i == _index ? _nav[i].$3 : DcdcTheme.muted),
                   child: Icon(_nav[i].$1),
                 ),
                 selectedIcon: IconTheme(
-                  data: IconThemeData(size: 24, color: _nav[i].$3),
+                  data: IconThemeData(size: landscape ? 20 : 24, color: _nav[i].$3),
                   child: Icon(_nav[i].$1),
                 ),
                 label: _nav[i].$2,
@@ -149,31 +151,54 @@ class _MHeader extends StatelessWidget {
   const _MHeader(this.title, this.subtitle, {this.color = DcdcTheme.accent});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+  Widget build(BuildContext context) {
+    final landscape = MediaQuery.of(context).size.width > MediaQuery.of(context).size.height;
+    return Padding(
+        padding: EdgeInsets.fromLTRB(16, landscape ? 6 : 14, 16, landscape ? 4 : 10),
         child: Row(
           children: [
-            PilotLamp(color: color, size: 10),
-            const SizedBox(width: 10),
+            PilotLamp(color: color, size: landscape ? 7 : 10),
+            const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('DCDC DESIGNER',
-                      style: TextStyle(fontSize: 11,
-                          fontWeight: FontWeight.w800, color: color,
-                          letterSpacing: 0.6)),
-                  Text(title,
-                      style: const TextStyle(fontSize: 20,
-                          fontWeight: FontWeight.w800, color: DcdcTheme.text)),
-                  Text(subtitle,
-                      style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
-                ],
-              ),
+              child: landscape
+                  // 横屏矮屏：品牌+标题+副标题压成一行，节省纵向空间
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text('DCDC DESIGNER',
+                            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800,
+                                color: color, letterSpacing: 0.4)),
+                        const SizedBox(width: 10),
+                        Text(title,
+                            style: const TextStyle(fontSize: 15,
+                                fontWeight: FontWeight.w800, color: DcdcTheme.text)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(subtitle,
+                              style: const TextStyle(fontSize: 10, color: DcdcTheme.muted),
+                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('DCDC DESIGNER',
+                            style: TextStyle(fontSize: 11,
+                                fontWeight: FontWeight.w800, color: color,
+                                letterSpacing: 0.6)),
+                        Text(title,
+                            style: const TextStyle(fontSize: 20,
+                                fontWeight: FontWeight.w800, color: DcdcTheme.text)),
+                        Text(subtitle,
+                            style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
+                      ],
+                    ),
             ),
           ],
         ),
       );
+  }
 }
 
 /// 手机端通用：分区卡片（木壳包金属面板 + 金属铭牌标题）
@@ -185,8 +210,10 @@ class _MCard extends StatelessWidget {
       this.accentColor = DcdcTheme.accent});
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+  Widget build(BuildContext context) {
+    final landscape = MediaQuery.of(context).size.width > MediaQuery.of(context).size.height;
+    return Container(
+        margin: EdgeInsets.fromLTRB(12, 0, 12, landscape ? 8 : 12),
         padding: const EdgeInsets.all(2.5), // 木壳厚度
         decoration: BoxDecoration(
           gradient: const LinearGradient(
@@ -200,7 +227,7 @@ class _MCard extends StatelessWidget {
           ],
         ),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(landscape ? 9 : 14),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
@@ -215,7 +242,7 @@ class _MCard extends StatelessWidget {
             children: [
               // 金属铭牌标题
               Container(
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                padding: EdgeInsets.fromLTRB(10, landscape ? 4 : 6, 10, landscape ? 4 : 6),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     begin: Alignment.topCenter,
@@ -236,12 +263,13 @@ class _MCard extends StatelessWidget {
                           letterSpacing: 0.4))),
                 ]),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: landscape ? 8 : 12),
               ...children,
             ],
           ),
         ),
       );
+  }
 }
 
 class _MChip extends StatelessWidget {
