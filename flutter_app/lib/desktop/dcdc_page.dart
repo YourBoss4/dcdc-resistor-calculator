@@ -375,7 +375,7 @@ class _DcdcPageState extends State<DcdcPage> {
           children: [
             // ───── 左侧：参数面板（极简新手引导） ─────
             SizedBox(
-              width: 360,
+              width: 340,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Column(

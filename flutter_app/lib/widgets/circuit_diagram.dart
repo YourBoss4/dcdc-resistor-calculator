@@ -40,11 +40,13 @@ class CircuitDiagram extends StatelessWidget {
     // 原 AspectRatio 在宽屏下会把电路图拉成 1100×690，非等比缩放导致电阻变形、
     // 且挤占下方结果表空间；改用 Align + ConstrainedBox 限制实际绘制区域。
     return LayoutBuilder(builder: (context, c) {
+      // 设计稿 400×250 等比；实际显示缩小到 320×200，减少画布两侧网格留白，
+      // 让示意图在右侧面板里更紧凑（分压链内容本身只占中间约 220 宽）。
       const designW = 400.0, designH = 250.0;
-      // 允许高度在 200~260 之间，宽度不够时按比例缩小
-      var h = designH;
-      var w = designW;
-      if (c.maxWidth < designW) {
+      const scale = 0.8;
+      var w = designW * scale;
+      var h = designH * scale;
+      if (c.maxWidth < w) {
         w = c.maxWidth;
         h = w * designH / designW;
       }

@@ -143,7 +143,7 @@ class DialWindow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
       decoration: BoxDecoration(
         // 奶黄透光底 + 上亮下暗模拟背光
         gradient: const LinearGradient(
@@ -165,13 +165,13 @@ class DialWindow extends StatelessWidget {
             Text(
               label!,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF4A3E28),
-                letterSpacing: 1.0,
+                letterSpacing: 0.6,
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 8),
           ],
           Expanded(
             child: FittedBox(

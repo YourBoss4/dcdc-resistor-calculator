@@ -425,7 +425,7 @@ class _KRatioPageState extends State<KRatioPage> {
           children: [
             // ───── 左侧：参数面板 ─────
             SizedBox(
-              width: 350,
+              width: 340,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Column(
