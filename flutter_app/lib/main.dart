@@ -76,7 +76,7 @@ class _DesktopShellState extends State<DesktopShell> {
       body: Row(children: [
         // 侧边导航栏：胡桃木机壳 + 金属铭牌 + 指示灯导航
         Container(
-          width: 230,
+          width: 180,
           decoration: const BoxDecoration(
               // 竖向木纹
               gradient: LinearGradient(
@@ -88,7 +88,7 @@ class _DesktopShellState extends State<DesktopShell> {
           child: Column(children: [
             // 顶部：品牌金属铭牌
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 22, 16, 18),
+              padding: const EdgeInsets.fromLTRB(12, 20, 12, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // 铭牌
                 Container(
@@ -115,12 +115,15 @@ class _DesktopShellState extends State<DesktopShell> {
                             letterSpacing: 1.0))),
                   ]),
                 ),
-                const SizedBox(height: 14),
-                const Text('让天下没有难做的设计', style: TextStyle(fontSize: 16,
+                const SizedBox(height: 12),
+                // 窄侧栏下标题换行，避免溢出
+                const Text('让天下没有\n难做的设计',
+                    softWrap: true,
+                    style: TextStyle(fontSize: 14,
                     fontWeight: FontWeight.w700, color: DcdcTheme.text,
-                    letterSpacing: 0.3)),
+                    letterSpacing: 0.2, height: 1.3)),
                 const SizedBox(height: 4),
-                const Text('工程师随身工具 · 桌面版', style: TextStyle(fontSize: 12,
+                const Text('工程师随身工具 · 桌面版', style: TextStyle(fontSize: 11,
                     color: DcdcTheme.muted)),
               ]),
             ),
@@ -133,14 +136,14 @@ class _DesktopShellState extends State<DesktopShell> {
             // 导航项：琴键式，选中亮指示灯
             for (int i = 0; i < _nav.length; i++)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: _NavItem(icon: _nav[i].$1, label: _nav[i].$2,
                     color: _nav[i].$3,
                     selected: i == _index, onTap: () => setState(() => _index = i)),
               ),
             const Spacer(),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               child: Row(children: [
                 const PilotLamp(color: DcdcTheme.signal, size: 6),
                 const SizedBox(width: 8),

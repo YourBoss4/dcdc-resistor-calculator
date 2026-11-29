@@ -180,7 +180,7 @@ class _DcdcPageState extends State<DcdcPage> {
   /// 配方卡：奶黄读数窗（VOUT / RT / RB）+ 误差条 + RT 构成 + 复制按钮。
   /// 收音机面板式展示当前选中方案的关键读数。
   Widget _buildRecipeCard(DcdcResult sel) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: DcdcTheme.panel,
           borderRadius: BorderRadius.circular(DcdcTheme.radius),
@@ -221,42 +221,32 @@ class _DcdcPageState extends State<DcdcPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            // 奶黄读数窗：三个关键读数像收音机频率窗
-            Row(
-              children: [
-                Expanded(
-                  child: DialWindow(
-                    label: 'VOUT',
-                    value: sel.actualVout.toStringAsFixed(4),
-                    unit: 'V',
-                    fontSize: 22,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: DialWindow(
-                    label: 'RT',
-                    value: _fmt(sel.rt),
-                    unit: 'kΩ',
-                    fontSize: 22,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: DialWindow(
-                    label: 'RB',
-                    value: _fmt(sel.rb),
-                    unit: 'kΩ',
-                    fontSize: 22,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 10),
+            // 奶黄读数窗：纵向排列（VOUT / RT / RB），配方卡收窄，右侧留给结果表
+            DialWindow(
+              label: 'VOUT',
+              value: sel.actualVout.toStringAsFixed(4),
+              unit: 'V',
+              fontSize: 22,
             ),
-            const SizedBox(height: 12),
-            // 误差读数：按冷暖语义着色
+            const SizedBox(height: 6),
+            DialWindow(
+              label: 'RT',
+              value: _fmt(sel.rt),
+              unit: 'kΩ',
+              fontSize: 22,
+            ),
+            const SizedBox(height: 6),
+            DialWindow(
+              label: 'RB',
+              value: _fmt(sel.rb),
+              unit: 'kΩ',
+              fontSize: 22,
+            ),
+            const SizedBox(height: 10),
+            // 误差 + 构成 + K 一行合并
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: DcdcTheme.errorBg(sel.errorPercent),
                 borderRadius: BorderRadius.circular(4),
@@ -265,35 +255,38 @@ class _DcdcPageState extends State<DcdcPage> {
               ),
               child: Row(children: [
                 Text(
-                  '误差 ${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(3)}%',
+                  '误差 ${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(2)}%',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: DcdcTheme.errorColor(sel.errorPercent),
                     fontFamily: 'SF Mono',
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    sel.resistors.map(_fmt).join(sel.method == '并联' ? '‖' : '+'),
+                    style: const TextStyle(fontSize: 12, color: DcdcTheme.text),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 10),
                 Text(
-                  'K = ${(sel.rt / sel.rb).toStringAsFixed(4)}   ·   ${_calcCurrent(sel.actualVout, sel.rt, sel.rb)}',
+                  'K=${(sel.rt / sel.rb).toStringAsFixed(3)}',
                   style: const TextStyle(fontSize: 12, color: DcdcTheme.muted),
                 ),
               ]),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'RT 构成：${sel.resistors.map(_fmt).join(sel.method == '并联' ? ' ‖ ' : ' + ')} ${sel.method}',
-              style: const TextStyle(fontSize: 13, color: DcdcTheme.text),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Row(
               children: [
                 ElevatedButton.icon(
                   onPressed: _copyCurrentRecipe,
-                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  icon: const Icon(Icons.copy_rounded, size: 15),
                   label: const Text('复制方案配方'),
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     textStyle: const TextStyle(fontSize: 13),
                   ),
                 ),
@@ -375,7 +368,7 @@ class _DcdcPageState extends State<DcdcPage> {
           children: [
             // ───── 左侧：参数面板（极简新手引导） ─────
             SizedBox(
-              width: 340,
+              width: 380,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Column(

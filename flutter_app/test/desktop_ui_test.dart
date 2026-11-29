@@ -15,7 +15,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // slogan 与 4 个导航项（逆推已合并进拆解页的成本优先视角）
-    expect(find.text('让天下没有难做的设计'), findsOneWidget);
+    expect(find.textContaining('让天下没有'), findsOneWidget);
     for (final label in ['DCDC 分压', '元器件拆解', 'K 比例设计', '使用说明']) {
       expect(find.text(label), findsWidgets);
     }
@@ -57,7 +57,7 @@ void main() {
     // 切到"使用说明"页，slogan 在页内也出现（帮助页 Header）
     await tester.tap(find.text('使用说明').first);
     await tester.pumpAndSettle();
-    expect(find.text('让天下没有难做的设计'), findsWidgets);
+    expect(find.textContaining('让天下没有'), findsWidgets);
   });
 
   testWidgets('ResultCard 误差配色契约（零/正/负）', (tester) async {

@@ -22,7 +22,7 @@ void main() {
 
     // 默认自动出结果
     expect(find.textContaining('计算结果'), findsOneWidget);
-    expect(find.textContaining('RT 构成'), findsWidgets);
+    expect(find.textContaining('VOUT'), findsWidgets);
     expect(find.textContaining('当前选中方案'), findsOneWidget);
 
     // 点击 5.0V USB 预设，Vout 输入框应更新且仍出结果

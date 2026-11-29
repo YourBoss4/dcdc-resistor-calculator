@@ -17,7 +17,7 @@ void main() {
 
     // appBar/title、侧边导航与 slogan 均渲染
     expect(find.text('DCDC DESIGNER'), findsOneWidget);
-    expect(find.text('让天下没有难做的设计'), findsWidgets);
+    expect(find.textContaining('让天下没有'), findsWidgets);
     expect(find.text('DCDC 分压'), findsOneWidget);
     expect(find.text('使用说明'), findsOneWidget);
   });

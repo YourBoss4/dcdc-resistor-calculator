@@ -86,7 +86,7 @@ void main() {
       // 切到经典的 10k 档位验证配方卡
       await tester.tap(find.descendant(of: find.byType(VintageRadioTuner), matching: find.text('10k')).first);
       await tester.pumpAndSettle();
-      expect(find.textContaining('RT 构成'), findsOneWidget);
+      expect(find.textContaining('VOUT'), findsOneWidget);
 
       // ── 4. 小 Vout 场景测试 (0.9V @ 0.6V, K < 1) ──
       await tester.tap(find.text('0.9V'));
@@ -320,7 +320,7 @@ void main() {
       await tester.tap(find.text('使用说明').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('让天下没有难做的设计'), findsWidgets);
+      expect(find.textContaining('让天下没有'), findsWidgets);
       expect(find.textContaining('DCDC 分压计算'), findsWidgets);
       expect(find.textContaining('元器件拆解'), findsWidgets);
       expect(find.textContaining('K 比例'), findsWidgets);
