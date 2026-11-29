@@ -71,9 +71,6 @@ void main() {
     final rtHeader = find.text('RT (kΩ)');
     expect(rtHeader, findsOneWidget);
 
-    // 读排序前首行 RT 值（第一行是 68 单颗）
-    Text firstRtText() => tester.widget<Text>(
-        find.descendant(of: find.byType(Table), matching: find.byType(Text)).first);
     // 点击 RT 表头 → 升序（默认已升序，再点变降序）
     await tester.tap(rtHeader);
     await tester.pumpAndSettle();

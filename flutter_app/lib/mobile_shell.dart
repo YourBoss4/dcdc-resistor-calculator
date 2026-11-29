@@ -248,25 +248,16 @@ class _MChip extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  const _MChip({required this.label, required this.selected, required this.onTap});
+  final Color accentColor;
+  const _MChip({required this.label, required this.selected, required this.onTap,
+      this.accentColor = DcdcTheme.accent});
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => VintageKey(
+        label: label,
+        selected: selected,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? DcdcTheme.accentDim : DcdcTheme.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-                color: selected ? DcdcTheme.accent : DcdcTheme.border),
-          ),
-          child: Text(label,
-              style: TextStyle(fontSize: 12,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? DcdcTheme.accent : DcdcTheme.text)),
-        ),
+        accentColor: accentColor,
       );
 }
 
@@ -699,7 +690,7 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               for (final v in [12.5, 31.25, 68.75, 146.875, 312.5])
-                _MChip(label: '${_fmt(v)}k',
+                _MChip(accentColor: DcdcTheme.green, label: '${_fmt(v)}k',
                     selected: double.tryParse(_target.text.trim()) == v,
                     onTap: () { _target.text = '$v'; _calc(); }),
             ]),
@@ -711,9 +702,9 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
                 onSubmitted: (_) => _calc()),
             const SizedBox(height: 10),
             Wrap(spacing: 8, children: [
-              _MChip(label: 'E6 大宗料', selected: _e6,
+              _MChip(accentColor: DcdcTheme.green, label: 'E6 大宗料', selected: _e6,
                   onTap: () { setState(() => _e6 = !_e6); _calc(); }),
-              _MChip(label: 'E24 精密料', selected: _e24,
+              _MChip(accentColor: DcdcTheme.green, label: 'E24 精密料', selected: _e24,
                   onTap: () { setState(() => _e24 = !_e24); _calc(); }),
             ]),
           ]),
@@ -869,7 +860,7 @@ class _MobileKPageState extends State<_MobileKPage> {
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               for (final v in [0.25, 0.5, 1.0, 2.0, 3.0, 4.5, 8.0])
-                _MChip(label: '$v',
+                _MChip(accentColor: DcdcTheme.brown, label: '$v',
                     selected: double.tryParse(_k.text.trim()) == v,
                     onTap: () { _k.text = '$v'; _calc(); }),
             ]),

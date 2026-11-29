@@ -746,27 +746,10 @@ class _DcdcPageState extends State<DcdcPage> {
       runSpacing: 6,
       children: presets.map((p) {
         final isSelected = double.tryParse(_voutCtrl.text.trim()) == p.$1;
-        return InkWell(
+        return VintageKey(
+          label: p.$2,
+          selected: isSelected,
           onTap: () => _selectPresetVout(p.$1),
-          borderRadius: BorderRadius.circular(6),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: isSelected ? DcdcTheme.accentDim : DcdcTheme.panel,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: isSelected ? DcdcTheme.accent : DcdcTheme.border,
-              ),
-            ),
-            child: Text(
-              p.$2,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-                color: isSelected ? DcdcTheme.accent : DcdcTheme.text,
-              ),
-            ),
-          ),
         );
       }).toList(),
     );
@@ -785,27 +768,10 @@ class _DcdcPageState extends State<DcdcPage> {
       runSpacing: 6,
       children: presets.map((p) {
         final isSelected = double.tryParse(_vfbCtrl.text.trim()) == p.$1;
-        return InkWell(
+        return VintageKey(
+          label: p.$2,
+          selected: isSelected,
           onTap: () => _selectPresetVfb(p.$1),
-          borderRadius: BorderRadius.circular(6),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: isSelected ? DcdcTheme.accentDim : DcdcTheme.panel,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: isSelected ? DcdcTheme.accent : DcdcTheme.border,
-              ),
-            ),
-            child: Text(
-              p.$2,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-                color: isSelected ? DcdcTheme.accent : DcdcTheme.text,
-              ),
-            ),
-          ),
         );
       }).toList(),
     );

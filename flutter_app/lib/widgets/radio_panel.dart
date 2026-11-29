@@ -327,3 +327,95 @@ class _PianoKeyStateState extends State<_PianoKeyState> {
     );
   }
 }
+
+/// 复古录音机按键（选项 chip）：立体琴键质感。
+/// 顶部高光、底部暗影、按下下沉；选中时下陷 + 顶部指示灯条发光。
+/// 全局统一替代散落的平铺 chip。
+class VintageKey extends StatefulWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color accentColor;
+  const VintageKey({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.accentColor = DcdcTheme.accent,
+  });
+
+  @override
+  State<VintageKey> createState() => _VintageKeyState();
+}
+
+class _VintageKeyState extends State<VintageKey> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ac = widget.accentColor;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      onTap: widget.onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0, _down || widget.selected ? 1.5 : 0, 0),
+        padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+        decoration: BoxDecoration(
+          // 琴键立体渐变：未选中凸起（上亮下暗），选中下陷（上暗下亮反转）
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: widget.selected
+                ? const [Color(0xFF241E16), Color(0xFF3A3020)]
+                : const [Color(0xFF3A3228), Color(0xFF241E16)],
+          ),
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(
+            color: widget.selected ? ac : const Color(0xFF2E2519),
+            width: widget.selected ? 1.5 : 1.0,
+          ),
+          boxShadow: widget.selected
+              ? [
+                  BoxShadow(color: ac.withValues(alpha: 0.35), blurRadius: 6, spreadRadius: 0.5),
+                  const BoxShadow(color: Color(0x66000000), offset: Offset(0, 1), blurRadius: 2),
+                ]
+              : const [
+                  BoxShadow(color: Color(0x66000000), offset: Offset(0, 2), blurRadius: 3),
+                  BoxShadow(color: Color(0x22FFFFFF), offset: Offset(0, -1), blurRadius: 0),
+                ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 顶部指示灯：选中时点亮，像录音机按键上的小灯
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: widget.selected ? ac : const Color(0xFF1A1510),
+                boxShadow: widget.selected
+                    ? [BoxShadow(color: ac.withValues(alpha: 0.8), blurRadius: 4)]
+                    : null,
+              ),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              widget.label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w500,
+                color: widget.selected ? ac : DcdcTheme.text,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
