@@ -1,0 +1,33 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# Flutter / Dart
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/*.iml
+.flutter-plugins-id
+
+# Android 签名（本机私有，备份到 NAS）
+flutter_app/android/key.properties
+flutter_app/android/app/*.jks
+flutter_app/android/app/*.keystore
+flutter_app/android/local.properties
+
+# 归档区：本地保留，不进仓库（历史已在 docs/*-HANDOFF-*.md 记录）
+_archive/
+
+# IDE
+.idea/
+*.swp
+*~
