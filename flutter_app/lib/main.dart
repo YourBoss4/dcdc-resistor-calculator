@@ -3,6 +3,7 @@
 /// slogan：让天下没有难做的设计
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'mobile_shell.dart';
 import 'desktop/dcdc_page.dart';
 import 'desktop/disassemble_page.dart';
 import 'desktop/k_ratio_page.dart';
@@ -31,7 +32,13 @@ class DcdcApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'DCDC 电阻设计器',
       theme: DcdcTheme.theme,
-      home: const DesktopShell(),
+      // 屏宽/高自适应：手机（窄 <600dp）或矮屏（高 <600dp，横屏手机 800×360dp）
+      // 一律走单列移动界面；桌面/macOS（1440×900/1080）保持原双栏布局。
+      // 关键：横屏手机宽度 800dp 会误入桌面分支，必须用高度兜底，否则右侧面板溢出。
+      home: LayoutBuilder(builder: (context, constraints) {
+        final isPhoneLike = constraints.maxWidth < 600 || constraints.maxHeight < 600;
+        return isPhoneLike ? const MobileShell() : const DesktopShell();
+      }),
     );
   }
 }

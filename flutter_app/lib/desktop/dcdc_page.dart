@@ -123,7 +123,7 @@ class _DcdcPageState extends State<DcdcPage> {
         _rbMode == rbModeInventory ? INVENTORIES[_inventoryName] : null;
 
     try {
-      final results = calculateDcdcResistors(
+      var results = calculateDcdcResistors(
         vout: vout,
         vfb: vfb,
         tolerance: tol,
@@ -133,11 +133,18 @@ class _DcdcPageState extends State<DcdcPage> {
         inventory: inventory,
         preferParallel: true, // 刻意设计：并联强优先（免改 PCB）
       );
+      // 历史需求：结果 >300 条时封顶，避免全量渲染卡顿（小程序/Python GUI 同口径）
+      const maxResults = 300;
+      final truncated = results.length > maxResults;
+      if (truncated) results = results.sublist(0, maxResults);
+
       setState(() {
         _results = results;
-        _selectedIndex = 0; // 默认选中首选方案
+        _selectedIndex = 0; // 默认选中首选
         if (results.isEmpty) {
           _validationWarning = '当前容差(±$tol%)下未搜寻到合适组合，可尝试放宽容差或取消指定RB';
+        } else if (truncated) {
+          _validationWarning = '匹配方案超过 $maxResults 组，仅展示排序最前的 $maxResults 组（收紧容差可减少结果）';
         }
       });
     } catch (e) {

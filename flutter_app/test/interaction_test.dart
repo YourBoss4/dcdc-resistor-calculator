@@ -72,8 +72,9 @@ void main() {
     expect(find.textContaining('拆解结果'), findsOneWidget);
     expect(find.textContaining('等效连接'), findsOneWidget);
 
-    // 点击 37.4k 预设（默认 E6@1% 下有解）
-    await tester.tap(find.text('37.4k'));
+    // 点击 68.75k 预设（DCDC 衍生 RT 测试序列明星值：3.3V@0.8V·RB=22k，
+    // 默认 E6+E24@1% 下 100‖220 精确还原）
+    await tester.tap(find.text('68.75k'));
     await tester.pumpAndSettle();
     expect(find.textContaining('拆解结果'), findsOneWidget);
 
@@ -101,6 +102,7 @@ void main() {
     await tester.tap(find.text('ADC 采样'));
     await tester.pumpAndSettle();
     expect(find.textContaining('12V 采入 3.3V'), findsOneWidget);
+    expect(find.textContaining('100V 采入 3.3V'), findsOneWidget);
     expect(find.textContaining('V_ADC'), findsWidgets);
 
     // 场景切换到 芯片 EN / UVLO

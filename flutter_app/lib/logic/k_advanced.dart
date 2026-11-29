@@ -16,6 +16,8 @@ import 'dcdc_core.dart'
         E6_BASE_FULL,
         E12_BASE,
         E24_BASE,
+        e6Base,
+        generateResArray,
         parallelResistance,
         rbExtendedMin,
         rbExtendedMax,
@@ -68,6 +70,8 @@ List<KRatioResult> findKRatioResistors(
   double r1Max = 1500.0,
   bool multiOffset = true,
   bool strictK = false,
+  List<double>? r2Grid,
+  List<double>? r1Grid,
 }) {
   if (k <= 0 || !k.isFinite) {
     throw ArgumentError.value(k, 'k', '必须为正有限数');
@@ -75,7 +79,13 @@ List<KRatioResult> findKRatioResistors(
   // 严格对齐用户原始"分压比例计算工具.html"的 find_k_resistors：
   // R2 从原始 ARRAY24 展开表取值（不是 E24_BASE 自行展开，避免多出 11/13/16 等值）
   final fullE24 = List<double>.from(ARRAY24);
-  final r2Candidates = ARRAY24.where((r) => r >= r2Min && r <= r2Max).toList();
+  // 系列收紧（2026-11-20）：r2Grid 给定时替换 R2 候选网格（如 E6 大宗料展开）；
+  // r1Grid 给定时 R1 必须命中网格（实现"R1/R2 都只能用大宗料"）。
+  final r2Source = (r2Grid != null && r2Grid.isNotEmpty) ? r2Grid : ARRAY24;
+  final r2Candidates = r2Source.where((r) => r >= r2Min && r <= r2Max).toList();
+  final r1GridSet = (r1Grid != null && r1Grid.isNotEmpty) ? r1Grid.toSet() : null;
+  bool hitR1Grid(double v) => r1GridSet == null ||
+      r1GridSet.any((g) => (v - g).abs() <= 1e-9 * (1.0 + g.abs()));
   final kTargets = multiOffset
       ? [
           _round6(k - 0.01),
@@ -93,6 +103,7 @@ List<KRatioResult> findKRatioResistors(
     for (final r2 in r2Candidates) {
       final r1 = (r2 * targetK * 1000).round() / 1000;
       if (r1 < r1Min || r1 > r1Max) continue;
+      if (!hitR1Grid(r1)) continue;
       final actualK = r1 / r2;
       final denominator = strictK ? k : targetK;
       final error = (actualK - denominator).abs() / denominator;
@@ -125,6 +136,8 @@ List<KRatioResult> find_k_ratio_resistors(
   double r1Max = 1500.0,
   bool multiOffset = true,
   bool strictK = false,
+  List<double>? r2Grid,
+  List<double>? r1Grid,
 }) =>
     findKRatioResistors(k,
         precision: precision,
@@ -133,7 +146,9 @@ List<KRatioResult> find_k_ratio_resistors(
         r1Min: r1Min,
         r1Max: r1Max,
         multiOffset: multiOffset,
-        strictK: strictK);
+        strictK: strictK,
+        r2Grid: r2Grid,
+        r1Grid: r1Grid);
 
 // ---- 2. 电阻逆推降本（手动勾选系列，QUIRK-015） ----
 
@@ -355,24 +370,12 @@ class ResistorWay {
       };
 }
 
-/// Python round(x, 3)（银行家舍入 / half-even，基于 double 的精确十进制表示）。
-/// 必须与 Python `round(resistance_kohm, 3)` 完全一致：例如 33‖47=19.3875 在
-/// Python 中舍入为 19.387（精确二进制值略低于中点），简单 value*1000 会误判为 19.388。
+/// 四舍五入到 3 位小数，与 JS `Math.round(x*1000)/1000` 及 Python `_round3`
+/// （`round(x + 1e-12, 3)`）对齐。bug#7（2026-11-24）：此前用银行家舍入
+/// （half-even），对 33‖47=19.3875 得 19.387，与 JS 的 19.388 分歧，导致
+/// K 高级求解跨端结果集合不同。统一改为四舍五入。
 double _round3HalfEven(double value) {
-  final s = value.toStringAsFixed(17);
-  final parts = s.split('.');
-  final neg = parts[0].startsWith('-');
-  final ip = neg ? parts[0].substring(1) : parts[0];
-  final frac = parts.length > 1 ? parts[1] : '';
-  final digits = (ip + frac).padRight(24, '0');
-  final keepDigits = digits.substring(0, ip.length + 3);
-  final rest = digits.substring(ip.length + 3);
-  int n = int.parse(keepDigits);
-  // 其余数字与 '5000...' 比较：> 半 进位；= 半时仅奇数进位（ties-to-even）
-  final cmp = rest.compareTo('5000');
-  if (cmp > 0 || (cmp == 0 && n.isOdd)) n += 1;
-  final result = n / 1000.0;
-  return neg ? -result : result;
+  return (value * 1000).round() / 1000.0;
 }
 
 /// 由元件库生成阻值组合表：阻值 → [(实现方式, 用料列表, 颗数), ...]。
@@ -561,6 +564,7 @@ List<KAdvancedResult> solveKRatioAdvanced(
   List<double>? forbidden,
   bool useE24 = true,
   bool useE96 = false,
+  bool useE6 = false,
   List<double>? r1Bounds,
   List<double>? r2Bounds,
   int maxParts = 2,
@@ -600,6 +604,7 @@ List<KAdvancedResult> solveKRatioAdvanced(
   addPool(users);
   if (useE24) addPool(ARRAY24);
   if (useE96) addPool(ARRAY96);
+  if (useE6) addPool(generateResArray(e6Base, maxK: 1000));
   // pool 去重后已按优先级排列，但 priority() 仍按 Python 口径基于 ARRAY24/ARRAY96 的
   // 首次出现位置计算，与 pool 顺序无关。
 
@@ -696,6 +701,7 @@ List<KAdvancedResult> solve_k_ratio_advanced(
   List<double>? forbidden,
   bool useE24 = true,
   bool useE96 = false,
+  bool useE6 = false,
   List<double>? r1Bounds,
   List<double>? r2Bounds,
   int maxParts = 2,
@@ -712,6 +718,7 @@ List<KAdvancedResult> solve_k_ratio_advanced(
       forbidden: forbidden,
       useE24: useE24,
       useE96: useE96,
+      useE6: useE6,
       r1Bounds: r1Bounds,
       r2Bounds: r2Bounds,
       maxParts: maxParts,

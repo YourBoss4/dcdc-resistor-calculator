@@ -19,14 +19,16 @@ class DisassemblePage extends StatefulWidget {
 
 class _DisassemblePageState extends State<DisassemblePage> {
   // ── 参数输入 ──
-  final _targetCtrl = TextEditingController(text: '33');
+  // 默认 68.75kΩ = 3.3V@0.8V(K=3.125)·RB=22k 的 DCDC 目标 RT，
+  // 是黄金解速查表的明星非标值（100‖220 精确还原），开场即演示真实工作流。
+  final _targetCtrl = TextEditingController(text: '68.75');
   final _precisionCtrl = TextEditingController(text: '1');
   final _customCtrl = TextEditingController();
 
-  // ── 启用系列 ──
+  // ── 启用系列（E6 大宗料 + E24 1% 精密料为贴片时代事实标准，默认全开） ──
   bool _e6 = true;
   bool _e12 = false;
-  bool _e24 = false;
+  bool _e24 = true;
   bool _e96 = false;
 
   // ── 排序视角：误差优先 / 成本优先 ──
@@ -35,6 +37,7 @@ class _DisassemblePageState extends State<DisassemblePage> {
   // ── 结果与选中项 ──
   List<DisassembleResult> _results = [];
   int _selectedIndex = 0;
+  String? _truncatedWarn;
 
   static const _e6BaseFull = [1.0, 1.5, 2.2, 3.3, 4.7, 6.8];
   static const _e12Base = [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
@@ -128,21 +131,27 @@ class _DisassemblePageState extends State<DisassemblePage> {
         e96: _e96,
         custom: custom.isEmpty ? null : custom,
       );
+      if (_costFirst) {
+        final topo = {'单个电阻': 0, '并联': 1, '串联': 2};
+        results.sort((a, b) {
+          final c = _costRank(a).compareTo(_costRank(b));
+          if (c != 0) return c;
+          final n = a.resistors.length.compareTo(b.resistors.length);
+          if (n != 0) return n;
+          final e = a.error.compareTo(b.error);
+          if (e != 0) return e;
+          return topo[a.method]!.compareTo(topo[b.method]!);
+        });
+      }
+      // 与小程序/Python GUI 同口径：结果 >300 条时封顶，避免全量渲染卡顿
+      const maxResults = 300;
+      final truncated = results.length > maxResults;
       setState(() {
-        if (_costFirst) {
-          final topo = {'单个电阻': 0, '并联': 1, '串联': 2};
-          results.sort((a, b) {
-            final c = _costRank(a).compareTo(_costRank(b));
-            if (c != 0) return c;
-            final n = a.resistors.length.compareTo(b.resistors.length);
-            if (n != 0) return n;
-            final e = a.error.compareTo(b.error);
-            if (e != 0) return e;
-            return topo[a.method]!.compareTo(topo[b.method]!);
-          });
-        }
-        _results = results;
+        _results = truncated ? results.sublist(0, maxResults) : results;
         _selectedIndex = 0;
+        _truncatedWarn = truncated
+            ? '匹配配方超过 $maxResults 组，仅展示排序最前的 $maxResults 组（收紧精度可减少结果）'
+            : null;
       });
     } catch (e) {
       _snack('拆解失败：$e');
@@ -330,6 +339,12 @@ class _DisassemblePageState extends State<DisassemblePage> {
                       ],
                     ),
                   ),
+                  if (_truncatedWarn != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Text(_truncatedWarn!,
+                          style: const TextStyle(fontSize: 11, color: DcdcTheme.warn)),
+                    ),
 
                   // 结果表格
                   Expanded(
@@ -395,7 +410,7 @@ class _DisassemblePageState extends State<DisassemblePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('目标目标阻值', style: DcdcTheme.labelStyle),
+                Text('目标阻值', style: DcdcTheme.labelStyle),
                 const SizedBox(height: 4),
                 Text(
                   target == null ? '--' : '${_fmt(target)} kΩ',
@@ -527,38 +542,96 @@ class _DisassemblePageState extends State<DisassemblePage> {
     );
   }
 
-  /// 目标阻值常用胶囊（均为默认 E6@1% 下有解的阻值，避免新手点了空白）
+  /// 目标阻值预设胶囊：DCDC 衍生 RT 测试序列 v2（分层精选）。
+  ///
+  /// 全量序列 = DCDC 计算环节中 RB 仅使用 {10k, 22k, 47k, 100k} 时，
+  /// 22 个 Vout × 17 个真实芯片 VFB 场景的目标 RT = K × RB
+  /// → 971 个唯一值（详见 docs/DCDC衍生RT测试序列.md 与 tests/dcdc_derived_rt.json）。
+  /// 可拆解域内（RT≤1000kΩ）在 E6+E24@1% 下 100% 有解；
+  /// 此处按 K 四段精选 14 个（含主流场景与挑战值），覆盖小 K 到大 K 全区间。
+  static const List<({double val, String scene})> _rtTestSequence = [
+    // 小 K (<1)：低压内核 / Vout 接近 VFB
+    (val: 2.2, scene: '1.1@1.0·22k'),
+    (val: 5.0, scene: '0.9@0.6·10k'),
+    (val: 11.0, scene: '0.9@0.6·22k'),
+    // 中低 K (1~3)
+    (val: 12.5, scene: '1.8@0.8·10k'),
+    (val: 22.0, scene: '1.0@0.5·22k'),
+    (val: 31.25, scene: '3.3@0.8·10k'),
+    // 中高 K (3~8)
+    (val: 44.0, scene: '1.8@0.6·22k'),
+    (val: 56.0, scene: '3.3@0.5·10k'),
+    (val: 68.75, scene: '3.3@0.8·22k'),
+    (val: 99.0, scene: '3.3@0.6·22k'),
+    // 大 K (≥8)：高压差 / 工业母线
+    (val: 146.875, scene: '3.3@0.8·47k'),
+    (val: 240.0, scene: '15@0.6·10k'),
+    (val: 312.5, scene: '3.3@0.8·100k'),
+    (val: 733.333, scene: '5.0@0.6·100k'),
+  ];
+
   Widget _targetPresets() {
-    final values = [33.0, 37.4, 45.3, 71.5, 88.7];
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: values.map((v) {
-        final isSelected = double.tryParse(_targetCtrl.text.trim()) == v;
-        return InkWell(
-          onTap: () {
-            _targetCtrl.text = _fmt(v);
-            _disassemble();
-          },
-          borderRadius: BorderRadius.circular(6),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: isSelected ? DcdcTheme.accentDim : DcdcTheme.panel,
+    // 预设胶囊需要全精度（如 146.875k 不能被 _fmt 的紧凑规则截成 146.9k），
+    // 否则点击后写入的目标值会偏离真实 DCDC 衍生 RT。
+    String prec(double v) {
+      var s = v.toStringAsFixed(6);
+      s = s.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
+      return s;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: _rtTestSequence.map((item) {
+            final isSelected = double.tryParse(_targetCtrl.text.trim()) == item.val;
+            return InkWell(
+              onTap: () {
+                _targetCtrl.text = prec(item.val);
+                _disassemble();
+              },
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: isSelected ? DcdcTheme.accent : DcdcTheme.border),
-            ),
-            child: Text(
-              '${_fmt(v)}k',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-                color: isSelected ? DcdcTheme.accent : DcdcTheme.text,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isSelected ? DcdcTheme.accentDim : DcdcTheme.panel,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: isSelected ? DcdcTheme.accent : DcdcTheme.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${prec(item.val)}k',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                        color: isSelected ? DcdcTheme.accent : DcdcTheme.text,
+                      ),
+                    ),
+                    Text(
+                      item.scene,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontFamily: 'SF Mono',
+                        color: isSelected ? DcdcTheme.accent.withValues(alpha: 0.8) : DcdcTheme.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-        );
-      }).toList(),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '测试序列 v2：全量 971 值见 docs/DCDC衍生RT测试序列.md（可拆域内 E6+E24@1% 覆盖率 100%）',
+          style: DcdcTheme.labelStyle,
+        ),
+      ],
     );
   }
 

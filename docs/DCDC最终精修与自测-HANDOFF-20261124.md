@@ -1,0 +1,161 @@
+# DCDC 最终精修与自测 — HANDOFF
+
+> 主战场：`~/Documents/03-硬件与雷达/设计工具/HW_clac`
+> 日期：2026-11-24
+> 主题：ZCode 覆盖「任务驱动多 Agent 分工 + 确定性测试门禁 + 定时自动化」能力，完成 DCDC2 计算工具最终精修与自测
+
+---
+
+## 一、本轮做了什么
+
+### 1. 多 Agent 分工审查（任务驱动）
+- **ui-verifier**（界面排版与视觉验收）：审读全部 Flutter 界面文件，返回 3 个 P1 + 7 个 P2 问题，已修复其中 6 处。
+- **code-reviewer**（算法核心审查）：审查 `core/dcdc_core.py` + 3 个 Dart 逻辑文件，结论见本文件第三节（运行中，待补）。
+
+### 2. 确定性测试门禁（新建）
+| 脚本 | 作用 |
+|---|---|
+| `tests/gate.sh` | 一键门禁：Python 31 单测 → 跨端对拍 22 项；`--flutter` 参数追加 Flutter 测试 |
+| `tests/gate_cron.sh` | 定时门禁执行体：跑 gate.sh，结果落盘 `_archive/gate_logs/`，保留最近 30 份 |
+
+首跑结果：Python 31 OK（1 skip 为 GUI 测试）+ 跨端对拍 DCDC 14 通过/0 差异、拆解 8 通过/0 差异，**全部一致**。
+
+### 3. UI 精修（按 ui-verifier 审查结果）
+| 编号 | 问题 | 修复 | 文件 |
+|---|---|---|---|
+| P1-1 | 移动端结果卡首行 `Text` 未 Flexible，长阻值溢出 | 改 `Expanded` + `ellipsis` | `mobile_shell.dart:363` |
+| P1-2 | 拆解页看板「目标目标阻值」重复字 | 改「目标阻值」 | `disassemble_page.dart:400` |
+| P1-3 | 帮助页仍写「电阻逆推」已合并进拆解页 | 移除误导性章节，注明成本优先视角 | `help_page.dart:88` |
+| P2-2 | 示意图卡片内左右留白不对称 | 移除 `margin.horizontal:12` | `mobile_diagram.dart:43` |
+| P2-3 | 帮助页 emoji 与仪器风不协调 | 移除 🥇🧪🖨️ | `help_page.dart` |
+| P2-6 | 拆解预设胶囊副标字号 9px 过小 | 提至 10px | `disassemble_page.dart:605` |
+
+全部改动经 `dart analyze lib` 确认 0 error 0 warning（52 个 info 均为既有 `withOpacity` 弃用提示，与本次无关）。
+
+---
+
+## 二、环境阻塞（如实记录）
+
+**Flutter 测试无法完成**：`flutter test --no-pub` 与 `flutter precache` 均卡在向 `storage.googleapis.com` 下载 `sky_engine.zip` 时 `HandshakeException: Connection terminated during handshake`。
+
+- 根因：Flutter SDK 缓存不完整（之前 pkill 中断了首次 SDK 构建），需要重新下载 SDK 组件，但到 Google 存储的网络握手不稳定。
+- 影响：本轮 **Flutter 测试门禁未跑通**；Python 侧门禁（31 单测 + 跨端对拍）已全绿。
+- 性质：**环境/网络问题，非代码问题**。UI 修复仅涉及 Dart 布局，已由 `dart analyze` 确认静态干净。
+- 恢复方法：网络恢复后运行 `flutter precache` 修复 SDK 缓存，再跑 `bash tests/gate.sh --flutter`。
+
+---
+
+## 三、code-reviewer 算法审查结论（已完成）
+
+code-reviewer 以 Python 为真源，构造 175 组 DCDC + 80 组拆解 + 7 组 K 基础 + 216 组 K 高级 + 96 组逆推场景，在 py/node/dart 三端实跑 diff。结论：
+
+### 已修复的真实问题（bug#7）
+
+**P1-1 K 高级求解跨端排序不一致**：`core/dcdc_core.py:788` 用 `r2_table.items()`（dict 插入序，整数/非整数键分段），JS `k_ratio.js:256` 用 `Object.keys().map(Number)`（整数键强制数值升序）。并列项遍历序不同，`max_results=200` 截断后 py/js 结果集合不同。**修复**：Python 端改 `sorted(r2_table.keys())` 显式数值升序，两端对齐。
+
+**P1-2 三位小数舍入语义三端不一致**：Python `_round3`（`+1e-12` 偏置，四舍五入）、Python `build_resistor_combinations` 内裸 `round(x,3)`（银行家舍入）、Dart `_round3HalfEven`（十进制展开模拟 half-even）三种规则并存。对 33‖47=19.3875，一处得 19.388 一处得 19.387。**修复**：统一为四舍五入——Python 663 行裸 `round` 改 `_round3`，Dart `_round3HalfEven` 改 `(x*1000).round()/1000`，与 JS `Math.round` 对齐。
+
+**P2 Dart 别名丢参**：`find_k_ratio_resistors`/`solve_k_ratio_advanced` 声明了 `r2Grid`/`r1Grid`/`useE6` 但未转发，系列收紧/E6 能力经 snake_case 别名静默失效。**修复**：补全转发参数。
+
+### 需人工确认、本轮未动 → 已于 2026-11-28 拍板并落地
+
+**A. Flutter 端「结果封顶 300 + 截断提示」已落地**：桌面分压页、移动分压页、桌面拆解页、移动拆解页四处统一在计算后截断至前 300 条并显示提示文案（小程序/Python GUI 同口径）。移动拆解页新增 `_disWarn` 状态字段承载截断提示。
+
+**B. JS/Web `prefer_parallel` 已补齐**：`miniprogram/utils/calc.js` 与 `web/index.html` 的 `calculateDCDCResistors` 均新增末位参数 `preferParallel`（JS 默认 `false` 与 Python 对拍口径一致；Web 端调用点显式传 `true`，与 Flutter/Python GUI 同口径），排序链在颗数比较之后、误差类型比较之前插入 `method_rank`（并联/三并=0，其余=1），与 Python `_dcdc_sort_key` 完全对齐。Web 帮助页「结果排序规则」已加入并联优先说明。
+
+**C. `dcdc_calc.dart` 死代码已处置**：旧实现全文归档至 `_archive/flutter_legacy_20261128/dcdc_calc.dart`；原 `lib/logic/dcdc_calc.dart` 改为纯 `export ... show` 转发 shim（指向 `dcdc_core.dart`），既消除旧算法逻辑又防未排查引用编译失败。引用排查结论：主链与 test 均无引用，`series.dart` 是其唯一互引孤儿。待 shell 恢复后 `grep -rn "dcdc_calc\|series.dart" lib test` 终审确认，再永久删除 shim 与 `series.dart`。
+**→ 2026-11-28 已执行**：终审发现 `_legacy_ui/` 仍 import 两个 shim（原 grep 只扫 `lib test` 故漏掉），用户拍板连 `_legacy_ui/` 一起删。`git rm -f` 删除 `lib/logic/dcdc_calc.dart`、`lib/logic/series.dart`、整个 `_legacy_ui/`；同步修正 `README.md:90` 与 `core/dcdc_core.py` 文件头两处过期路径为 `dcdc_core.dart`。`dart analyze lib` 0 error 0 warning，release APK 构建成功。
+
+### 确认无误的部分（重要）
+
+- **bug#6 epsilon 四端全部落地**（浮点边界修复）
+- **DCDC 主路径 175 组四端 0 差异**（含 prefer_parallel 路径 py vs dart 0 差异）
+- **拆解路径 80 组 0 差异**、**K 基础 7 组 0 差异**、**逆推 96 组 0 差异**
+- **Dart List.sort 非稳定性已用插入序 tie-break 正确处理**
+- 边界/除零/NaN 防护四端一致，未发现 NaN/Inf 泄漏
+
+---
+
+## 四、复验命令
+
+```bash
+cd ~/Documents/03-硬件与雷达/设计工具/HW_clac
+bash tests/gate.sh              # 全部门禁（Python 单测 + 主路径对拍 + 四级对拍）
+bash tests/gate.sh --flutter    # 追加 Flutter 测试（需 SDK 缓存完整）
+bash tests/gate_cron.sh         # 定时门禁执行体（落盘日志）
+```
+
+### 四级门禁（2026-11-24 升级）
+
+| 级 | 内容 | 覆盖 |
+|---|---|---|
+| 1 | Python 31 单测 | 黄金例 + bug#6 + 库存 + 拆解 + K 高级参数 |
+| 2 | compare.py | DCDC 14 + 拆解 8（主路径） |
+| 3 | compare_v2.py | 47 用例四级对拍（L1 规模/L2 组合顺序/L3 数值/L4 展示），**含 K 高级求解** |
+| 4 | flutter test（可选） | 31 项 Flutter（含移动端横竖屏） |
+
+> 注：旧 compare.py 只覆盖 DCDC 与拆解主路径，K 高级的排序/舍入分歧因此长期潜伏。四级门禁新增的 compare_v2 补齐了这一盲区。
+
+---
+
+## 五、踩坑复用
+
+1. **Flutter 测试 stdout 用管道 `| tail` 会缓冲**：`flutter test ... | tail -4` 在进程结束前不输出任何内容，日志文件恒为空，无法观察进度。改用 `flutter test > file.log 2>&1` 直接落盘。
+2. **pkill 中断 Flutter 首次 SDK 构建会留下损坏缓存**：`flutter test` 首次跑会重建 `sky_engine`/`flutter_patched_sdk`（每个 100s+），中途 kill 会导致 `engine.stamp` 不完整，下次需重新联网下载。冷启动构建时不要打断。
+3. **cron 是系统级持久化改动，未确认不写入**：本轮门禁脚本与执行体已就绪，但 crontab 配置需用户明确选择后写入。**2026-11-28 用户决定：不配置 cron**。`gate_cron.sh` 保留为手动执行体，随时可 `bash tests/gate_cron.sh` 落盘日志。
+4. **会话工作目录被移走会导致整个 shell 瘫痪**：ZCode 会话若绑定在 `/Volumes/home/...`（NAS 卷）且卷被卸载或目录被迁走，所有 Bash 调用返回 `spawn /bin/zsh ENOENT`，子 Agent 同样无法启动 shell。此时 Read/Edit/Write 工具仍可用，可继续做不依赖 shell 的工作；需执行命令时必须新开会话并选择本机目录。
+5. **真机 Flutter 界面拿 tap 坐标的正确方法**：`uiautomator dump` 对 Flutter 视图拿不到节点，靠截图描述估坐标误差超 ±200px，`sips --cropOffset` 语义不稳定。可行做法：`adb exec-out screencap -p` 存图 → `magick` 裁一行像素 `txt:-` 导出 → awk 按颜色阈值找橙色（选中态边框 `r>150, 80<g<180, b<90`）或非背景像素（`r>45`）的连续段，每段中心即 chip 中心。小米 13 竖屏 1080×2400 下 Vout 预设行 y=640，五个 chip 中心 x=141/298/455/609/767。
+6. **Flutter 端 DCDC 计算 preferParallel=true，Python 默认 false**：写跨端核对测试时必须用 `calculate_dcdc_resistors(..., prefer_parallel=True)` 生成期望值。例如 1.0V/0.8V 默认参数首选 `RT 5.5k（2.2+3.3 串联）`，并联优先首选 `RT 5.638k（6.8‖33）`，两者都是正确结果，口径不同。
+7. **横屏 360dp 高首屏放不下结果卡**：widget test 断言结果文本前必须先 `drag` 滚动，否则 `find.text` 找不到。真机同理，首屏只见输入区属正常。
+8. **debug.keystore 被重新生成会导致真机覆盖安装失败**：`INSTALL_FAILED_UPDATE_INCOMPATIBLE`。已改用固定 release keystore（见「真机验收 → 安装」），不再复现。
+9. **真机验收期间屏幕会超时息屏进入安全锁屏**：小米 13 默认 `screen_off_timeout=120000`，息屏后 `deviceLocked=1`，ADB 无法解锁也不应绕过。验收前先 `settings put system screen_off_timeout 600000`，结束后恢复原值 `120000`。中途息屏了只能请用户解锁。
+10. **`.kts` 里 `java.util.Properties` 会被 Kotlin DSL 的 `java` 扩展遮蔽**：报 `Unresolved reference 'util'`。必须顶部 `import java.util.Properties` 再用 `Properties()`。
+
+---
+
+## 六、2026-11-28 收尾：移动端 UI 修复 + 三项拍板落地
+
+### 移动端「界面还是有错乱」根因与修复
+
+用户反馈移动端界面仍有错乱。排查 `flutter_app/lib/widgets/mobile_diagram.dart` 与 `mobile_shell.dart`：
+
+- **根因**：`MobileDividerDiagram` 与 `MobileCombineDiagram` 各自带 `Container` + `surface` 底色 + 边框，被嵌入同为深色卡片的 `_MCard` 内，形成「卡片套卡片」的嵌套视觉错乱；另有多处缩进错位与示意图后缺少分隔。
+- **修复**：
+  - `MobileDividerDiagram` 去掉自身容器，改为纯 `Column`（与桌面端 `CircuitDiagram` 透明画布对齐）。
+  - `MobileCombineDiagram` 去掉自身容器，改为 `Padding + FittedBox`；拆解页结果项外层新增带边框 `Container` 提供分隔。
+  - DCDC 贴装指导卡与 K 比例结果卡内，示意图与文字间加 `Divider`。
+  - 修正示意图调用处缩进。
+- **验证**：`dart analyze lib/mobile_shell.dart lib/widgets/mobile_diagram.dart` → No issues found。真机验收待 ADB 恢复。
+
+### 三项拍板落地情况
+
+| 项 | 用户决定 | 落地状态 |
+|---|---|---|
+| 定时门禁 cron | 不要 | 已记录，`gate_cron.sh` 保留手动 |
+| code-reviewer 三项建议 | 按建议落地 | A 封顶 300 ✅ 四处落地；B JS ✅ / Web 待补；C 死代码删除待引用排查 |
+| 永久删除归档产物 | 同意删除 | 待 shell 恢复执行（NAS `_trash_20261124/` 旧 exe、rar；`_archive/` 中 APK、tar.gz） |
+
+### 待办（环境恢复后）
+
+1. ✅ **已关闭（2026-11-28）**：终审 grep 发现 `_legacy_ui/` 仍 import 两个 shim（原 grep 只扫 `lib test` 故漏掉），用户拍板连 `_legacy_ui/` 一起删。已 `git rm -f` 删除 `lib/logic/dcdc_calc.dart`、`lib/logic/series.dart`、整个 `_legacy_ui/`，并修正 README 与 `core/dcdc_core.py` 文件头的过期路径。
+2. ✅ **已关闭（2026-11-28）**：`_archive/apk_builds/dcdc_designer_v1.1.0_release_20261119.apk` 已删，空目录一并移除。NAS `_trash_20261124/` 在挂载卷上已不存在，用户确认视为已清理，关闭该项。
+3. ✅ **已关闭（2026-11-28）**：`dart analyze lib` 0 error 0 warning（50 info 为既有弃用提示）；`bash tests/gate.sh` 全绿（Python 31 OK 1 skip + DCDC 14/0 + 拆解 8/0 + 四级对拍 0 FAIL）。
+4. ✅ **已关闭（2026-11-28）**：网络已恢复，`flutter test` 36 项全通过，无需 `flutter precache`。
+5. ✅ **已关闭（2026-11-28）**：release APK 构建成功，真机（小米 13 / LineageOS fuxi）竖屏横屏四页验收通过，详见下文「真机验收」。
+
+### 真机验收（2026-11-28，小米 13 / LineageOS fuxi / 1080×2400）
+
+**安装**：首次 `adb install -r` 被拒 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`。根因：`~/.android/debug.keystore` 在本次构建时被重新生成（mtime 21:57），与 11-20 装的旧包签名不一致。**已修复**：生成固定 release keystore `flutter_app/android/app/dcdc-release.jks`（alias `dcdc`，SHA-256 `bfcb0d86…`），`android/key.properties` 引用，`android/app/build.gradle.kts` 读配置；两者均在 `android/.gitignore` 覆盖范围内，不进仓库。`key.properties` 缺失时回退 debug 签名，新 clone 机器仍可构建。**keystore 文件与密码需自行备份，丢失后再次覆盖安装失败。**
+
+**视觉验收**：竖屏四页（分压/拆解/K比例/说明）首屏渲染正常；横屏（`settings put system user_rotation 1`）四页首屏正常，360dp 高放不下的内容可正常滚动到底，logcat 无 RenderFlex 溢出异常。
+
+**功能验收**：真机默认状态显示值与 Python 真源一致（DCDC 3.3/0.8 → RT 68k/RB 22k/3.2727V；K 4.5 → R1 19.31/R2 4.3；拆解 68.75 → 100∥220）。真机 tap 已用像素扫描法实际走通分压页 5.0V 预设（选中态切换、VOUT 5.023V、RT 24.81k，与 Python `prefer_parallel=True` 一致），拆解/K 比例/说明页 tab 切换正常。竖屏四页 + 横屏四页逐页滚动截图，无溢出无遮挡。
+
+**电阻示意图改为竖向长方形（2026-11-29）**：用户反馈原示意图「不是扁扁的」，后明确要**竖向长方形**（高 > 宽的竖放长条）。原画法是接近正方形的方块（桌面单颗 46×48、并联 34×30；移动端 120~240 宽的圆角卡片）。改法：
+- 移动端 `mobile_diagram.dart`：`_resistor` 用 `LayoutBuilder` 算左占位让 22×48 矩形严格居中、对齐上下引线，名称与阻值标在矩形右侧；`MobileCombineDiagram` 每颗电阻改为 18×32 竖矩形 + 上下引线，阻值标在下方。
+- 桌面端 `circuit_diagram.dart`：单颗 `boxW` 46→24，名称/阻值标在矩形右侧；并联 `34×30`→`20×34`，阻值标在支路下方；串联 `boxW` 40→24，阻值标在矩形右侧。
+- 真机像素实测：竖屏下电阻矩形 54×120px（≈ 1:2.2），确认竖向长方形。
+
+**新增 `test/mobile_interaction_test.dart`（5 项）**：补齐移动端「点预设 → 自动计算 → 结果与 Python 真源一致」的测试缺口（原有 `full_click_walkthrough_test` 只覆盖桌面端）。覆盖竖屏三页交互、空输入防呆、横屏三页滚动后结果可见。期望值口径：Flutter 端固定 `preferParallel=true`（并联优先），必须用 `calculate_dcdc_resistors(..., prefer_parallel=True)` 生成，用默认参数会得到串联首选导致断言失败。
+
+**最终门禁**：`bash tests/gate.sh --flutter` 四级全绿，Flutter 36 项全通过。`dart analyze` 0 error / 0 warning（`test/dcdc_core_test.dart:42` 的 `ways` 未用变量已改为真正断言两个精确解分别是串联与并联）。

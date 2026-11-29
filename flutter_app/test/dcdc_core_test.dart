@@ -28,6 +28,33 @@ void main() {
       }
     });
 
+    test('bug#6 回归：容差边界浮点噪声不吞精确解', () {
+      // K=0.5（0.9V@0.6V）指定 RB=20：10k 单颗精确命中，tolerance=0 必须返回 1 行
+      final r1 = calculateDcdcResistors(
+          vout: 0.9, vfb: 0.6, tolerance: 0, customRb: [20]);
+      expect(r1.length, 1, reason: 'K=0.5/RB=20 教科书解被浮点边界吞掉');
+      expect(r1.first.rt, closeTo(10, 1e-9));
+      expect(r1.first.method, '单颗');
+
+      // K=2（1.8V@0.6V）指定 RB=10：10+10 串联 / 22||220 并联 精确命中
+      final r2 = calculateDcdcResistors(
+          vout: 1.8, vfb: 0.6, tolerance: 0, customRb: [10]);
+      final ways = r2.map((x) => (x.method, x.resistors.toSet())).toSet();
+      expect(r2.length, 2, reason: 'K=2/RB=10 精确解丢失: $r2');
+      expect(ways.length, 2, reason: '两个精确解应分别是串联与并联: $ways');
+
+      // ep 恰好 = tolerance 边界（1.2V@0.808V RB=4.7 → 4.7||4.7 = +1.0%）
+      final r3 = calculateDcdcResistors(
+          vout: 1.2, vfb: 0.808, tolerance: 1, customRb: [4.7]);
+      expect(
+        r3.any((x) => x.method == '并联' &&
+            x.resistors.length == 2 &&
+            x.resistors.first == 4.7 && x.resistors.last == 4.7),
+        true,
+        reason: '容差边界解 4.7||4.7 丢失',
+      );
+    });
+
     test('颗数第一 + 过压优于欠压的排序', () {
       final r = calculateDcdcResistors(vout: 3.3, vfb: 0.8);
       final counts = r.map((x) => x.resistorCount).toList();

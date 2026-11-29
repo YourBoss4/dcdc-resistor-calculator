@@ -33,6 +33,16 @@
 | bug#3 | 容差写死 → `lowerBound = tol===0 ? 0 : -1` | tol=0 严格相等；tol>0 允许 -1% 欠压 |
 | bug#4 | 拆解 custom `!isNaN` → `>0 && isFinite` | 负数/0/NaN 被过滤 |
 | bug#5 | Flutter `disassemble_calc.dart` E6 无条件加入 | 应 `if (e6)` 才加入（待在 flutter_app/ 修复） |
+| bug#6 | 容差边界浮点噪声吞精确解 → 边界加 `±1e-9` epsilon（2026-11-20 四端同步修复：py/js/web/dart） | 精确解 ep 可能是 -1.2e-14（如 0.6×(1+10/20)=0.8999…）或 ep=1.0000000000000195 恰越界；epsilon 只吸收浮点噪声（比网格相邻解间隔小 8 个数量级），不引入伪解。回归用例：K=0.5/RB=20 → 10k 单颗；K=2/RB=10 → 10+10 与 22‖220；1.2V@0.808V/RB=4.7 → 4.7‖4.7 边界解 |
+| bug#7 | K 高级求解三端排序/舍入不一致（2026-11-24 修复） | ① Python `r2_table.items()` 插入序 vs JS `Object.keys().map(Number)` 整数键强制升序 → 并列项截断偏移；修复：Python 改 `sorted(r2_table.keys())`。② 三端并存三种舍入规则（Python `_round3` 四舍五入、Python `build_resistor_combinations` 裸 `round` 银行家舍入、Dart `_round3HalfEven` 十进制展开 half-even）；修复：统一为四舍五入 `Math.round` 等价。③ Dart snake_case 别名丢 `r2Grid`/`r1Grid`/`useE6` 参数；修复：补全转发。 |
+| 并联优先四端对齐 | JS/Web 排序链缺 `method_rank`（2026-11-28 补齐） | Python/Dart 有 `prefer_parallel`，JS/Web 无，导致同一输入四端排序不同。修复：`calc.js` 与 `web/index.html` 的 `calculateDCDCResistors` 新增末位参数 `preferParallel`（默认 `false` 保持对拍口径），排序链在颗数比较后插入 `method_rank`（并联/三并=0，其余=1）；Web 端调用点显式传 `true` 与 Flutter/Python GUI 同口径。 |
+
+### bug#6 遍历审计证据（2026-11-20）
+
+- 审计脚本：`tests/audit_traversal.py`（A~E 五维暴力遍历：1325 次 DCDC 调用 / 45 万行结果、228 次拆解 / 1.2 万行、K 比例 75 组）、`tests/audit_fixed_rb_completeness.py`（F 专项：指定 RB 轮流遍历 × 独立重建 247 个 RT 网格候选双向对照，858 次调用）。
+- 修复前 F 专项发现 **75 条漏解**（全部为 tol=0 精确解或 ep≈tolerance 边界解被浮点噪声拒收），修复后 **0 问题**。
+- 拆解端因 `_round3` 归一后比较天然免疫；K 比例端因先 round 到千分位再除免疫——均无需修改。
+- **已知局限（非 bug）**：E6 网格稀疏 + RT≤1000kΩ 上限下，common 模式 K∈{5.8~17.8} 部分组合 ±1% 确实无解（如 V15.0/F0.8）；inventory / extended 模式有解。UI 已提示"放宽容差或取消指定RB"。
 
 ## 四、测试与判定约定
 

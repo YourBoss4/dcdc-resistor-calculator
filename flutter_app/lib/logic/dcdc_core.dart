@@ -400,7 +400,12 @@ List<DcdcResult> calculateDcdcResistors({
 
   final rtCandidates = getRtCandidates(customE6: customE6, inventory: inventory);
   final rbValues = getRbValues(mode: rbMode, customRb: customRb, inventory: inventory);
-  final lowerBound = tolerance == 0 ? 0.0 : -1.0;
+  // bug#6（2026-11-20 四端同步修复）：容差边界浮点噪声会把精确解拒之门外。
+  // 例：0.6*(1+10/20)=0.8999999999999999 → ep=-1.2e-14 < 0，K=0.5 教科书解在
+  // tolerance=0 时静默消失。EPS=1e-9 个百分点只吸收浮点噪声，不引入伪解。
+  const epEps = 1e-9;
+  final lowerBound = (tolerance == 0 ? 0.0 : -1.0) - epEps;
+  final upperBound = tolerance + epEps;
   final results = <DcdcResult>[];
 
   for (final rb in rbValues) {
@@ -409,7 +414,7 @@ List<DcdcResult> calculateDcdcResistors({
       final actualVout = vfb * (1.0 + rt / rb);
       final errorMv = (actualVout - vout) * 1000;
       final errorPercent = ((actualVout - vout) / vout) * 100;
-      if (errorPercent < lowerBound || errorPercent > tolerance) continue;
+      if (errorPercent < lowerBound || errorPercent > upperBound) continue;
 
       final resistors = candidate.resistors;
       final types = resistors.toSet().length;

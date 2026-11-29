@@ -321,7 +321,8 @@ class App(tk.Tk):
         box = ttk.LabelFrame(left, text="拆解参数")
         box.pack(fill="x", pady=4)
         ttk.Label(box, text="目标阻值 (kΩ)").grid(row=0, column=0, sticky="w", padx=6, pady=4)
-        self.entry_dis_target = ttk.Entry(box, width=18); self.entry_dis_target.insert(0, "33")
+        # 默认 68.75kΩ = 3.3V@0.8V·RB=22k 的 DCDC 目标 RT（100‖220 精确还原）
+        self.entry_dis_target = ttk.Entry(box, width=18); self.entry_dis_target.insert(0, "68.75")
         self.entry_dis_target.grid(row=0, column=1, padx=6, pady=4)
         ttk.Label(box, text="精度 (%)").grid(row=1, column=0, sticky="w", padx=6, pady=4)
         self.entry_dis_precision = ttk.Entry(box, width=18); self.entry_dis_precision.insert(0, "1")
@@ -332,8 +333,9 @@ class App(tk.Tk):
         sf = ttk.LabelFrame(left, text="启用系列")
         sf.pack(fill="x", pady=4)
         self.series_checks = {}
+        # E6 大宗料 + E24 1% 精密料为贴片时代事实标准，默认全开
         for i, s in enumerate(["E6", "E12", "E24", "E96"]):
-            v = tk.BooleanVar(value=(s == "E6"))
+            v = tk.BooleanVar(value=(s in ("E6", "E24")))
             self.series_checks[s] = v
             ttk.Checkbutton(sf, text=s, variable=v).pack(anchor="w")
         ttk.Button(left, text="开始拆解", command=self.calculate_disassemble).pack(fill="x", pady=6)

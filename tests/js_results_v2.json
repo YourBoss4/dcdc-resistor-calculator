@@ -297,7 +297,7 @@
           "display_text": "RT:3.3+68/串联 RB:22 (3.392727V, 2.809917%)"
         }
       ],
-      "execution_ms": 2
+      "execution_ms": 1
     },
     {
       "case_id": "GOLD-DC-02",
@@ -451,7 +451,7 @@
           "display_text": "RT:22||470/并联 RB:4.7 (3.282927V, -0.517369%)"
         }
       ],
-      "execution_ms": 0
+      "execution_ms": 1
     },
     {
       "case_id": "GOLD-DC-03",
@@ -606,7 +606,7 @@
           "display_text": "RT:68||220/并联 RB:10 (4.955556V, -0.888889%)"
         }
       ],
-      "execution_ms": 1
+      "execution_ms": 0
     },
     {
       "case_id": "GOLD-DC-04",
@@ -6962,7 +6962,7 @@
           "display_text": "RT:43||910/并联 RB:9.1 (3.30724V, 0.219403%)"
         }
       ],
-      "execution_ms": 20
+      "execution_ms": 22
     },
     {
       "case_id": "GOLD-DC-06",
@@ -8537,7 +8537,7 @@
           "display_text": "3.3+6.8 串联 = 10.1kΩ (1%)"
         }
       ],
-      "execution_ms": 0
+      "execution_ms": 1
     },
     {
       "case_id": "FLT-01",
@@ -8593,8 +8593,8 @@
       "case_id": "FLT-02",
       "module": "MOD-001",
       "status": "OK",
-      "total_count": 4,
-      "displayed_count": 4,
+      "total_count": 5,
+      "displayed_count": 5,
       "truncated": false,
       "items": [
         {
@@ -8641,6 +8641,26 @@
           "topology_signature": "RT:串联|RB:single",
           "rt_topo": "串联",
           "rt_parts": [
+            2.2,
+            44.45
+          ],
+          "rb_topo": "single",
+          "rb_parts": [
+            10
+          ],
+          "actual_value": 3.3990000000000005,
+          "error_pct": 3.0000000000000195,
+          "error_unit": "percentage_point",
+          "series_tags": [
+            "Inventory"
+          ],
+          "display_text": "RT:2.2+44.45/串联 RB:10 (3.399V, 3%)"
+        },
+        {
+          "rank": 4,
+          "topology_signature": "RT:串联|RB:single",
+          "rt_topo": "串联",
+          "rt_parts": [
             100,
             100
           ],
@@ -8657,7 +8677,7 @@
           "display_text": "RT:100+100/串联 RB:44.45 (3.299663V, -0.010226%)"
         },
         {
-          "rank": 4,
+          "rank": 5,
           "topology_signature": "RT:并联|RB:single",
           "rt_topo": "并联",
           "rt_parts": [
@@ -8677,7 +8697,7 @@
           "display_text": "RT:47||1000/并联 RB:10 (3.29341V, -0.199705%)"
         }
       ],
-      "execution_ms": 1
+      "execution_ms": 0
     },
     {
       "case_id": "FLT-03",
@@ -8948,7 +8968,7 @@
           "display_text": "RT:4.7+10/串联 RB:4.7 (3.302128V, 0.064475%)"
         }
       ],
-      "execution_ms": 0
+      "execution_ms": 1
     },
     {
       "case_id": "DC-03",
@@ -15048,7 +15068,7 @@
           "display_text": "RT:43||910/并联 RB:9.1 (3.30724V, 0.219403%)"
         }
       ],
-      "execution_ms": 16
+      "execution_ms": 17
     },
     {
       "case_id": "DC-06",
@@ -18844,7 +18864,7 @@
           "display_text": "1.62||2.55 并联 = 0.991kΩ (0.9%)"
         }
       ],
-      "execution_ms": 4
+      "execution_ms": 8
     },
     {
       "case_id": "DS-02",
@@ -21652,7 +21672,7 @@
           "display_text": "0.2[E24]||0.2[E24] 并联 = 0.1kΩ"
         }
       ],
-      "execution_ms": 1
+      "execution_ms": 2
     },
     {
       "case_id": "UI-01",
@@ -21662,7 +21682,7 @@
       "displayed_count": 0,
       "truncated": false,
       "items": [],
-      "execution_ms": 1
+      "execution_ms": 0
     },
     {
       "case_id": "GOLD-DC-07",
@@ -22807,10 +22827,29 @@
       "case_id": "GOLD-DC-11",
       "module": "MOD-001",
       "status": "OK",
-      "total_count": 0,
-      "displayed_count": 0,
+      "total_count": 1,
+      "displayed_count": 1,
       "truncated": false,
-      "items": [],
+      "items": [
+        {
+          "rank": 1,
+          "topology_signature": "RT:并联|RB:single",
+          "rt_topo": "并联",
+          "rt_parts": [
+            100,
+            220
+          ],
+          "rb_topo": "single",
+          "rb_parts": [
+            22
+          ],
+          "actual_value": 3.3000000000000003,
+          "error_pct": 1.3457248783335231e-14,
+          "error_unit": "percentage_point",
+          "series_tags": [],
+          "display_text": "RT:100||220/并联 RB:22 (3.3V, 0%)"
+        }
+      ],
       "execution_ms": 0
     },
     {
@@ -22893,7 +22932,7 @@
           "display_text": "RT:4.7+10/串联 RB:4.7 (3.302128V, 0.064475%)"
         }
       ],
-      "execution_ms": 0
+      "execution_ms": 1
     },
     {
       "case_id": "GOLD-DC-13",
@@ -25017,7 +25056,7 @@
           "display_text": "1||1 并联 = 0.5kΩ (0%)"
         }
       ],
-      "execution_ms": 1
+      "execution_ms": 0
     },
     {
       "case_id": "GOLD-DS-06",

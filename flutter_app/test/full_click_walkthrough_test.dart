@@ -175,9 +175,14 @@ void main() {
         '24V 采入 3.3V',
         '5V 采入 3.3V',
         '48V 采入 3.3V',
+        '100V 采入 3.3V',
+        '12V 采入 2.5V',
+        '12V 采入 2.048V',
         '4.2V锂电采入1.8V',
+        '3.7V单锂 采 1.8V',
         '12V 采入 1.8V',
         '36V 采入 3.3V',
+        '15V 采入 3.0V',
       ];
       for (final p in adcPresets) {
         final chip = find.text(p);
@@ -210,6 +215,28 @@ void main() {
         expect(find.textContaining('K 结果'), findsOneWidget);
         expect(find.textContaining('贴装指导'), findsOneWidget);
       }
+
+      // ── 通用比值胶囊遍历（分数/整数/2的幂，Key 精准定位防短文本撞车） ──
+      for (final ratio in ['1/8', '1/3', '1/4', '1/2', '2', '3', '4', '5', '8', '16']) {
+        final chip = find.byKey(ValueKey('k-ratio-$ratio'));
+        expect(chip, findsOneWidget, reason: '通用比值胶囊 $ratio 缺失');
+        await tester.ensureVisible(chip);
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('K 结果'), findsOneWidget);
+      }
+
+      // ── 系列收紧胶囊遍历（默认 → 全E24 → 全E12 → 仅E6大宗） ──
+      for (final mode in ['k-series-default', 'k-series-e24', 'k-series-e12', 'k-series-e6']) {
+        final chip = find.byKey(ValueKey(mode));
+        expect(chip, findsOneWidget, reason: '系列收紧胶囊 $mode 缺失');
+        await tester.ensureVisible(chip);
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('K 结果'), findsOneWidget);
+      }
+      await tester.tap(find.byKey(ValueKey('k-series-default')));
+      await tester.pumpAndSettle();
 
       // ── 容差快捷胶囊遍历 ──
       for (final tol in ['0.5%', '1%', '2%', '5%']) {
@@ -270,7 +297,9 @@ void main() {
       expect(find.textContaining('等效连接'), findsOneWidget);
 
       // ── 遍历点击拆解常用预设胶囊 ──
-      final disassemblePresets = ['33k', '37.4k', '45.3k', '71.5k', '88.7k'];
+      // DCDC 衍生 RT 测试序列 v2 分层精选（小K→大K 全区间）
+      final disassemblePresets = ['2.2k', '11k', '12.5k', '31.25k', '68.75k',
+                                  '146.875k', '312.5k', '733.333k'];
       for (final p in disassemblePresets) {
         final chip = find.text(p);
         expect(chip, findsOneWidget);

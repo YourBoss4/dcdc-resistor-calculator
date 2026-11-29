@@ -198,8 +198,8 @@ class _CircuitPainter extends CustomPainter {
     final hasMulti = list.length > 1;
 
     if (!hasMulti) {
-      // 单颗：居中一个大矩形，上下竖线连到端点
-      const boxW = 46.0;
+      // 单颗：居中一个竖向长方形（高 > 宽），上下竖线连到端点
+      const boxW = 24.0;
       final h = bottomY - topY;
       canvas.drawLine(Offset(cx, topY), Offset(cx, topY + 6), wire);
       final rect = RRect.fromRectAndRadius(
@@ -207,24 +207,26 @@ class _CircuitPainter extends CustomPainter {
           const Radius.circular(3));
       canvas.drawRRect(rect, resFill);
       canvas.drawRRect(rect, wire);
-      _text(canvas, label, Offset(cx, (topY + bottomY) / 2), DcdcTheme.text, 13,
-          center: true, bold: true);
+      // 窄矩形内放不下文字，名称标在矩形右侧偏上、阻值偏下
+      final midY = (topY + bottomY) / 2;
+      _text(canvas, label, Offset(cx + boxW / 2 + 10, midY - 9), DcdcTheme.text, 13,
+          bold: true);
       canvas.drawLine(Offset(cx, bottomY - 6), Offset(cx, bottomY), wire);
-      _drawValue(canvas, total, cx, (topY + bottomY) / 2, valueSide);
+      _drawValue(canvas, total, cx, midY, valueSide);
       return;
     }
 
     if (isParallel) {
-      // 并联：横向并排的支路，上下两条汇流条连接
+      // 并联：横向并排的支路，上下两条汇流条连接；每支路一个竖向长方形
       final n = list.length;
-      const boxW = 34.0;
-      const boxH = 30.0;
-      const gap = 46.0;
+      const boxW = 20.0;
+      const boxH = 34.0;
+      const gap = 42.0;
       final totalW = (n - 1) * gap + boxW;
       final left = cx - totalW / 2;
       final midY = (topY + bottomY) / 2;
-      final railTop = midY - 26;
-      final railBot = midY + 26;
+      final railTop = midY - 28;
+      final railBot = midY + 28;
       // 汇流条：从最左支路中心连到最右支路中心
       final firstCx = left + boxW / 2;
       final lastCx = left + (n - 1) * gap + boxW / 2;
@@ -245,7 +247,8 @@ class _CircuitPainter extends CustomPainter {
             const Radius.circular(3));
         canvas.drawRRect(rect, resFill);
         canvas.drawRRect(rect, wire);
-        _text(canvas, _fmt(list[i]), Offset(branchCx, midY),
+        // 20 宽矩形内放不下阻值，标在支路正下方汇流条之上
+        _text(canvas, _fmt(list[i]), Offset(branchCx, railBot + 10),
             DcdcTheme.text, 9, center: true);
       }
       // 标注放在电阻组正上方（横向居中），避免横向越界画布
@@ -253,13 +256,13 @@ class _CircuitPainter extends CustomPainter {
       _text(canvas, '$label ($method)', Offset(labelX, railTop - 12),
           DcdcTheme.accent, 10, center: true);
       if (total != null) {
-        _text(canvas, '= ${_fmt(total)} kΩ', Offset(labelX, railBot + 10),
+        _text(canvas, '= ${_fmt(total)} kΩ', Offset(labelX, railBot + 24),
             DcdcTheme.accent, 10, center: true);
       }
     } else {
-      // 串联：竖向堆叠，竖线相连
+      // 串联：竖向堆叠，竖线相连；每个竖向长方形
       final n = list.length;
-      const boxW = 40.0;
+      const boxW = 24.0;
       final avail = bottomY - topY;
       final boxH = (avail - 12 * (n - 1)) / n;
       canvas.drawLine(Offset(cx, topY), Offset(cx, topY + 4), wire);
@@ -274,8 +277,9 @@ class _CircuitPainter extends CustomPainter {
             const Radius.circular(3));
         canvas.drawRRect(rect, resFill);
         canvas.drawRRect(rect, wire);
-        _text(canvas, _fmt(list[i]), Offset(cx, by + boxH / 2), DcdcTheme.text,
-            9, center: true);
+        // 窄矩形内放不下，阻值标在矩形右侧
+        _text(canvas, _fmt(list[i]), Offset(cx + boxW / 2 + 8, by + boxH / 2),
+            DcdcTheme.text, 9);
         if (i == 0) {
           _text(canvas, '$label (串)', Offset(cx, topY - 4),
               DcdcTheme.accent, 10, center: true);
@@ -291,7 +295,8 @@ class _CircuitPainter extends CustomPainter {
 
   void _drawValue(Canvas canvas, double? total, double cx, double y, int side) {
     if (total == null) return;
-    _text(canvas, '${_fmt(total)} kΩ', Offset(cx + 40, y - 6), DcdcTheme.accent, 11);
+    // 紧跟名称下方，同一右侧列
+    _text(canvas, '${_fmt(total)} kΩ', Offset(cx + 22, y + 2), DcdcTheme.accent, 11);
   }
 
   static String _fmt(double v) {

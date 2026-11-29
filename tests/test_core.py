@@ -34,6 +34,28 @@ class TestDCDCCore(unittest.TestCase):
         r = core.calculate_dcdc_resistors(3.3, 0.8, tolerance=0)
         self.assertTrue(all(abs(x["error_mv"]) < 1e-6 for x in r))
 
+    def test_03b_bug6_fp_boundary_exact_hits(self):
+        """bug#6 回归：容差边界浮点噪声不得吞掉精确解（2026-11-20 四端同步修复）。
+
+        - K=0.5（0.9V@0.6V）指定 RB=20：10k 单颗精确命中，tolerance=0 必须返回 1 行
+        - K=2（1.8V@0.6V）指定 RB=10：10+10 串联与 22||220 并联精确命中，必须返回 2 行
+        - ep 恰好 = tolerance（1.2V@0.808V RB=4.7 → 4.7||4.7 = +1.0% 边界）tolerance=1 必须命中
+        """
+        r = core.calculate_dcdc_resistors(0.9, 0.6, 0, custom_rb=[20])
+        self.assertEqual(len(r), 1, f"K=0.5/RB=20 精确解丢失: {r}")
+        self.assertEqual((r[0]["rt"], r[0]["method"]), (10.0, "单颗"))
+
+        r = core.calculate_dcdc_resistors(1.8, 0.6, 0, custom_rb=[10])
+        self.assertEqual(len(r), 2, f"K=2/RB=10 精确解丢失: {r}")
+        methods = {(tuple(x["resistors"]), x["method"]) for x in r}
+        self.assertIn(((10.0, 10.0), "串联"), methods)
+        self.assertIn(((22.0, 220.0), "并联"), methods)
+
+        r = core.calculate_dcdc_resistors(1.2, 0.808, 1, custom_rb=[4.7])
+        self.assertTrue(any(
+            x["method"] == "并联" and tuple(x["resistors"]) == (4.7, 4.7)
+            for x in r), f"边界解 4.7||4.7 丢失: {r}")
+
     def test_04_negative_custom_filtered(self):
         """严格输入校验：0/负/非法全部丢弃"""
         self.assertEqual(core.parse_custom_resistors("10,-5,0,abc,4.7"), [10.0, 4.7])
@@ -52,6 +74,50 @@ class TestDCDCCore(unittest.TestCase):
         self.assertEqual(d[0]["resistors"], [33.0])
         self.assertEqual(d[0]["method"], "单个电阻")
         self.assertAlmostEqual(d[0]["error"], 0.0)
+
+    def test_06b_dcdc_derived_rt_sequence_all_solvable(self):
+        """拆解测试序列契约 v2（2026-11-20）：DCDC 环节 RB∈{10,22,47,100}k 下
+        22 Vout × 17 真实芯片 VFB 场景的目标 RT = K×RB，去重 971 值（见
+        tests/dcdc_derived_rt.json）。契约：
+        ① 全量 971 值拆解"可计算"（不抛异常，无解时正确返回空——无解值本身
+           也是有效测试输入，验证工具正确报告无解）；
+        ② 可拆解域内（RT ≤ 1000kΩ，即拆解网格物理上限）在 E6+E24@1% 口径下
+           必须 100% 有解。
+        Flutter 拆解页预设胶囊 = 该序列按 K 四段的分层精选。"""
+        seq_path = os.path.join(HERE, "dcdc_derived_rt.json")
+        with open(seq_path, encoding="utf-8") as f:
+            seq = json.load(f)
+        entries = seq["entries"]
+        self.assertEqual(seq["count"], 971, "全量序列应为 971 个唯一 RT 值")
+        self.assertEqual(len(entries), 971)
+        for e in entries:
+            rt = e["rt"]
+            d = core.disassemble_resistor(rt, 0.01, e6=True, e24=True)
+            if rt <= 1000.0:
+                self.assertTrue(d, f"RT={rt}k 在可拆解域内却无解（E6+E24@1%）")
+            if d:
+                # 构成重算自洽
+                if d[0]["method"] == "串联":
+                    total = sum(d[0]["resistors"])
+                elif d[0]["method"] == "并联":
+                    total = core.parallel_resistance(d[0]["resistors"][0],
+                                                     d[0]["resistors"][1])
+                else:
+                    total = d[0]["resistors"][0]
+                self.assertIsNotNone(total)
+                self.assertAlmostEqual(total, d[0]["total"], places=2)
+        stats = seq["stats"]
+        self.assertEqual(stats["e6e24_1pct_solvable"], 949,
+                         "可拆解域统计应与 JSON 生成时一致")
+
+    def test_06c_disassemble_page_default_68_75(self):
+        """拆解页默认值 68.75k（3.3V@0.8V·RB=22k 衍生）→ 100‖220 精确还原"""
+        d = core.disassemble_resistor(68.75, 0.01, e6=True, e24=True)
+        self.assertTrue(d)
+        self.assertEqual(d[0]["method"], "并联")
+        self.assertEqual(tuple(d[0]["resistors"]), (100.0, 220.0))
+        self.assertAlmostEqual(d[0]["total"], 68.75, places=3)
+        self.assertAlmostEqual(d[0]["error"], 0.0, places=9)
 
     def test_07_disassemble_sort_matches_js(self):
         """拆解排序必须与三端一致（纯误差升序）——刻意设计，勿改。

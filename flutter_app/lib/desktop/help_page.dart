@@ -86,13 +86,14 @@ class HelpPage extends StatelessWidget {
 
                   // ── 章节 3 ──
                   CardBox(
-                    title: '元器件拆解 / K 比例 / 电阻逆推',
+                    title: '元器件拆解 / K 比例',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _item(
                           '元器件拆解',
-                          '给定目标阻值，列出单颗 / 串联 / 并联的全部实现方案。',
+                          '给定目标阻值，列出单颗 / 串联 / 并联的全部实现方案。'
+                          '支持成本优先视角（优先 E6 大宗料，逆向降本已合并于此）。',
                         ),
                         _item(
                           'K 比例',
@@ -100,10 +101,6 @@ class HelpPage extends StatelessWidget {
                           '给定目标 k，反推满足该比例的电阻对。'
                           '基础模式会把 k 自动扩展为多档位、R2 取标准 E24 阻值；'
                           '需要自定义物料/约束时再开启高级模式。',
-                        ),
-                        _item(
-                          '电阻逆推',
-                          '按 E6 → E12 → E24 逐级回退，找出用料最少的组合。',
                         ),
                       ],
                     ),
@@ -119,6 +116,31 @@ class HelpPage extends StatelessWidget {
                         _item('算法真源', '小程序 calc.js。'),
                         _item('一致性', 'Web / 小程序 / Flutter / Python 四端对拍 0 差异。'),
                         _item('单位约定', '电阻统一使用 kΩ。'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ── 章节 5 ──
+                  CardBox(
+                    title: '速查手册与测试序列（网页表格与打印）',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _item(
+                          '黄金解速查表',
+                          '覆盖 17 芯片基准 × 17 输出电压（共 172 场景 344 组金银铜奖牌解），'
+                          '见 docs/黄金解速查表.html，支持多维筛选、查询与 A4 打印。',
+                        ),
+                        _item(
+                          '衍生 RT 测试序列',
+                          '覆盖 17 芯片基准 × 22 输出电压 × 4 档 RB（共 971 项唯一 RT），'
+                          '见 docs/DCDC衍生RT测试序列.html，可拆解域内覆盖率 100%。',
+                        ),
+                        _item(
+                          '打印友好设计',
+                          '自带 @media print 打印专属优化，自动隐藏操作控件，跨页自动重复表头，防单行断裂。',
+                        ),
                       ],
                     ),
                   ),

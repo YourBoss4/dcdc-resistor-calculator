@@ -137,7 +137,7 @@ function parseCustomResistors(text) {
 }
 
 /* ====== DCDC 分压计算主入口 ====== */
-function calculateDCDCResistors(vout, vfb, tolerance = 3, customE6 = null, rbMode = 'common', inventory = null) {
+function calculateDCDCResistors(vout, vfb, tolerance = 3, customE6 = null, rbMode = 'common', inventory = null, preferParallel = false) {
   // 规格 3.4 / DC-03: 物理不可达直接返回空结果, 严禁抛异常或生成负阻值/NaN
   if (vout <= 0 || vfb <= 0 || vfb >= vout) return [];
   const rtCandidates = generateRTCandidates(customE6, inventory);
@@ -151,8 +151,11 @@ function calculateDCDCResistors(vout, vfb, tolerance = 3, customE6 = null, rbMod
       const errorMV = error * 1000;
       const errorPercent = (error / vout) * 100;
       // 下界: 容差=0 时要求精确相等(下界0); 容差>0 时允许轻微欠压至 -1% (刻意设计: 欠压优于过压)
-      const lowerBound = (tolerance === 0) ? 0 : -1;
-      if (errorPercent >= lowerBound && errorPercent <= tolerance) {
+      // bug#6(2026-11-20 四端同步修复): 容差边界浮点噪声会把精确解拒之门外
+      // (如 0.6*(1+10/20)=0.8999...→ep=-1.2e-14 在 tolerance=0 时丢失教科书解)。
+      const EP_EPS = 1e-9;
+      const lowerBound = ((tolerance === 0) ? 0 : -1) - EP_EPS;
+      if (errorPercent >= lowerBound && errorPercent <= tolerance + EP_EPS) {
         const types = new Set(c.resistors).size;
         const commonScore = c.resistors.filter(r => COMMON_RESISTORS.includes(r)).length;
         results.push({
@@ -170,9 +173,15 @@ function calculateDCDCResistors(vout, vfb, tolerance = 3, customE6 = null, rbMod
       }
     });
   });
-  // 排序
+  // 排序（与 Python _dcdc_sort_key 对齐）
+  // preferParallel=true：并联组整体排在串联组之前（PCB 预留并联电容位，免改板，见 DESIGN_DECISIONS.md 第七节）
+  const methodRank = r => (preferParallel && (r.method === '并联' || r.method === '三并')) ? 0 : 1;
   results.sort((a, b) => {
     if (a.resistorCount !== b.resistorCount) return a.resistorCount - b.resistorCount;
+    if (preferParallel) {
+      const ma = methodRank(a), mb = methodRank(b);
+      if (ma !== mb) return ma - mb;
+    }
     const typeOf = e => Math.abs(e) < 0.001 ? 0 : (e > 0 ? 1 : 2);
     const ta = typeOf(a.errorMV), tb = typeOf(b.errorMV);
     if (ta !== tb) return ta - tb;

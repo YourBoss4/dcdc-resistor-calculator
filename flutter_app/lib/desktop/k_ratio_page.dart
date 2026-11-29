@@ -98,13 +98,27 @@ class _KRatioPageState extends State<KRatioPage> {
       circuitFormula: 'V_ADC = VIN × R2/(R1+R2)',
       deriveNote: (k) => '若待测高压 VIN=12V → 采集脚电压 V_ADC = ${(12.0 / (1 + k)).toStringAsFixed(3)}V (3.3V量程利用率 ${((12.0 / (1 + k)) / 3.3 * 100).clamp(0, 100).toStringAsFixed(1)}%)',
       presets: const [
+        // 3.3V 量程（STM32/EPS32/MCU 内置 ADC）
         _KScenarioPreset(k: 2.6364, label: '12V 采入 3.3V', detail: '车载/12V母线'),
         _KScenarioPreset(k: 6.2727, label: '24V 采入 3.3V', detail: '工控/PLC总线'),
         _KScenarioPreset(k: 0.5152, label: '5V 采入 3.3V', detail: 'USB 5V 测压'),
         _KScenarioPreset(k: 13.5455, label: '48V 采入 3.3V', detail: 'PoE/通信电源'),
+        _KScenarioPreset(k: 9.9091, label: '36V 采入 3.3V', detail: '电动两轮/光伏'),
+        _KScenarioPreset(k: 29.303, label: '100V 采入 3.3V', detail: '光伏逆变/电池组'),
+        _KScenarioPreset(k: 1.2424, label: '7.4V双锂 采 3.3V', detail: '无人机/航模'),
+        // 2.5V 基准（外部 VREF：REF5025 等）
+        _KScenarioPreset(k: 3.8, label: '12V 采入 2.5V', detail: '12bit VREF=2.5V'),
+        _KScenarioPreset(k: 8.6, label: '24V 采入 2.5V', detail: 'PLC 模拟前端'),
+        _KScenarioPreset(k: 1.0, label: '5V 采入 2.5V', detail: '半分压经典'),
+        // 2.048V 基准（MCP3221/ADS1115 常用）
+        _KScenarioPreset(k: 4.8594, label: '12V 采入 2.048V', detail: 'ADS1115 前端'),
+        _KScenarioPreset(k: 10.7188, label: '24V 采入 2.048V', detail: '仪表放大前级'),
+        // 1.8V 量程（低功耗 MCU）
         _KScenarioPreset(k: 1.3333, label: '4.2V锂电采入1.8V', detail: '可穿戴微功耗'),
         _KScenarioPreset(k: 5.6667, label: '12V 采入 1.8V', detail: '1.8V ADC 采 12V'),
-        _KScenarioPreset(k: 9.9091, label: '36V 采入 3.3V', detail: '电动两轮/光伏'),
+        _KScenarioPreset(k: 1.0556, label: '3.7V单锂 采 1.8V', detail: 'TWS 耳机电量计'),
+        // 3.0V 量程
+        _KScenarioPreset(k: 4.0, label: '15V 采入 3.0V', detail: '车载装饰灯条'),
       ],
     ),
     _ScenarioDef(
@@ -142,6 +156,38 @@ class _KRatioPageState extends State<KRatioPage> {
   bool _advanced = false;
   bool _useE24 = true;
   bool _useE96 = false;
+  bool _useE6 = false;
+
+  // ── 基础模式系列收紧（2026-11-20）：默认保持跨端口径 R2=E24；
+  //    收紧后 R1/R2 都必须命中所选系列网格（E24/E12/E6 大宗料）。 ──
+  static const List<({String label, String mode, String hint})> _seriesModes = [
+    (label: '默认 (R2=E24)', mode: 'default', hint: '跨端对拍口径，R1 为计算值'),
+    (label: '全 E24', mode: 'e24', hint: 'R1/R2 都用 1% 精密料'),
+    (label: '全 E12', mode: 'e12', hint: '常规料收紧'),
+    (label: '仅 E6 大宗', mode: 'e6', hint: '5% 大宗料·成本最低'),
+  ];
+  String _seriesMode = 'default';
+
+  static final Map<String, List<double>> _seriesGrids = {
+    'e24': _expandSeries(const [
+      1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0,
+      3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1,
+    ]),
+    'e12': _expandSeries(const [
+      1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2,
+    ]),
+    'e6': _expandSeries(const [1.0, 2.2, 3.3, 4.7, 6.8]),
+  };
+
+  static List<double> _expandSeries(List<double> base) {
+    final s = <double>{};
+    for (final b in base) {
+      for (final m in [1.0, 10.0, 100.0, 1000.0]) {
+        s.add((b * m * 1e6).round() / 1e6);
+      }
+    }
+    return s.toList()..sort();
+  }
   int _maxParts = 2;
   bool _r1Series = true;
   bool _r1Parallel = true;
@@ -236,8 +282,8 @@ class _KRatioPageState extends State<KRatioPage> {
           _snack('R1/R2 范围格式非法，应为「最小值,最大值」且均 > 0');
           return;
         }
-        if (!_useE24 && !_useE96) {
-          _snack('E24 / E96 至少勾选一项（或提供优先元件）');
+        if (!_useE24 && !_useE96 && !_useE6) {
+          _snack('E24 / E96 / E6 至少勾选一项（或提供优先元件）');
           return;
         }
         final userValues = parseCustomResistors(_userValuesCtrl.text);
@@ -253,6 +299,7 @@ class _KRatioPageState extends State<KRatioPage> {
           forbidden: forbidden.isEmpty ? null : forbidden,
           useE24: _useE24,
           useE96: _useE96,
+          useE6: _useE6,
           r1Bounds: bounds1,
           r2Bounds: bounds2,
           maxParts: _maxParts,
@@ -267,7 +314,13 @@ class _KRatioPageState extends State<KRatioPage> {
           _selectedIndex = 0;
         });
       } else {
-        final results = findKRatioResistors(k, precision: precision / 100);
+        final grid = _seriesMode == 'default' ? null : _seriesGrids[_seriesMode];
+        final results = findKRatioResistors(
+          k,
+          precision: precision / 100,
+          r2Grid: grid,
+          r1Grid: grid,
+        );
         setState(() {
           _basicResults = results;
           _advancedResults = const [];
@@ -454,6 +507,14 @@ class _KRatioPageState extends State<KRatioPage> {
 
                           // 对应场景的典型预设胶囊
                           _scenarioPresetsGrid(curScenario),
+                          const SizedBox(height: 10),
+
+                          // 通用比值胶囊行：整数 / 常用分数 / 2 的幂
+                          _commonRatioChips(),
+                          const SizedBox(height: 10),
+
+                          // 系列收紧胶囊行：大宗料成本收紧
+                          _seriesModeChips(),
                           const SizedBox(height: 14),
 
                           TextField(
@@ -560,6 +621,10 @@ class _KRatioPageState extends State<KRatioPage> {
                                 }),
                                 _check('E96 系列', _useE96, (v) {
                                   setState(() => _useE96 = v);
+                                  _calculate();
+                                }),
+                                _check('E6 大宗', _useE6, (v) {
+                                  setState(() => _useE6 = v);
                                   _calculate();
                                 }),
                               ],
@@ -956,6 +1021,113 @@ class _KRatioPageState extends State<KRatioPage> {
           ),
         );
       }).toList(),
+    );
+  }
+
+  /// 通用比值胶囊行：覆盖场景预设之外的常用整数比值、简单分数与 2 的幂。
+  /// 用户点名：1/3、1/4、1/8、2、3、4、5、8 等"未考虑的情形"。
+  static const List<({String label, double k})> _commonRatios = [
+    (label: '1/8', k: 0.125),
+    (label: '1/4', k: 0.25),
+    (label: '1/3', k: 0.3333333),
+    (label: '1/2', k: 0.5),
+    (label: '2/3', k: 0.6666667),
+    (label: '3/4', k: 0.75),
+    (label: '1', k: 1.0),
+    (label: '3/2', k: 1.5),
+    (label: '2', k: 2.0),
+    (label: '5/2', k: 2.5),
+    (label: '3', k: 3.0),
+    (label: '4', k: 4.0),
+    (label: '5', k: 5.0),
+    (label: '6', k: 6.0),
+    (label: '8', k: 8.0),
+    (label: '10', k: 10.0),
+    (label: '16', k: 16.0),
+    (label: '20', k: 20.0),
+  ];
+
+  Widget _commonRatioChips() {
+    return Wrap(
+      spacing: 5,
+      runSpacing: 5,
+      children: _commonRatios.map((item) {
+        final currentVal = double.tryParse(_kCtrl.text.trim());
+        final isSelected = currentVal != null && (currentVal - item.k).abs() < 5e-6;
+        return InkWell(
+          // Key 供自动化测试精准定位（短文本如 "2"/"8" 易与结果表格撞车）
+          key: ValueKey('k-ratio-${item.label}'),
+          onTap: () {
+            _kCtrl.text = item.k == item.k.roundToDouble()
+                ? item.k.toInt().toString()
+                : item.k.toString();
+            _calculate();
+          },
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: isSelected ? DcdcTheme.accentDim : DcdcTheme.panel,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: isSelected ? DcdcTheme.accent : DcdcTheme.border),
+            ),
+            child: Text(
+              item.label,
+              style: TextStyle(
+                fontSize: 11,
+                fontFamily: 'SF Mono',
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? DcdcTheme.accent : DcdcTheme.text,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  /// 系列收紧胶囊行：默认口径 → E24 → E12 → E6 大宗料
+  Widget _seriesModeChips() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 5,
+          runSpacing: 5,
+          children: _seriesModes.map((m) {
+            final isSelected = _seriesMode == m.mode;
+            return InkWell(
+              key: ValueKey('k-series-${m.mode}'),
+              onTap: () {
+                setState(() => _seriesMode = m.mode);
+                _calculate();
+              },
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isSelected ? DcdcTheme.accentDim : DcdcTheme.panel,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: isSelected ? DcdcTheme.accent : DcdcTheme.border),
+                ),
+                child: Text(
+                  m.label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? DcdcTheme.accent : DcdcTheme.text,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _seriesModes.firstWhere((m) => m.mode == _seriesMode).hint,
+          style: DcdcTheme.labelStyle,
+        ),
+      ],
     );
   }
 

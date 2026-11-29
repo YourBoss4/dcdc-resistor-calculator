@@ -241,8 +241,14 @@
       ]
     },
     {
-      "count": 0,
-      "top": []
+      "count": 1,
+      "top": [
+        {
+          "rt": 68.75,
+          "rb": 22,
+          "err": 0
+        }
+      ]
     },
     {
       "count": 4,
@@ -444,6 +450,14 @@
       "top": [
         {
           "total": 12.5,
+          "method": "并联",
+          "resistors": [
+            15,
+            75
+          ]
+        },
+        {
+          "total": 12.5,
           "method": "串联",
           "resistors": [
             1.5,
@@ -456,14 +470,6 @@
           "resistors": [
             4.3,
             8.2
-          ]
-        },
-        {
-          "total": 12.5,
-          "method": "并联",
-          "resistors": [
-            15,
-            75
           ]
         },
         {

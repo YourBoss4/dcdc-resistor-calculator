@@ -745,10 +745,11 @@
                     <div class="card-title" data-page-node-id="aKnhuy41AEzjtVgATANedQ">结果排序规则</div>
                     <ul class="bullet-list" data-page-node-id="sUsT3Rozsks4mYzCpsDefH">
                         <li data-page-node-id="EHAyfo7ug3MSm8XImyCaJf"><b data-page-node-id="5bbRJKDi8J9bIV8kHpDpK3">RT使用电阻数量少</b>：单颗电阻优先于两颗组合</li>
-                        <li data-page-node-id="3xeBSr3mH76rNsVlc8VAqq"><b data-page-node-id="TTm0yD18QakH32VU8jrYnb">Vout误差类型</b>：零误差 &gt; 正误差 &gt; 负误差</li>
-                        <li data-page-node-id="BrksvcIvClSk3NS1ay6BjC"><b data-page-node-id="WiSjC3bkv8j0gLraQvgtv4">Vout误差绝对值</b>：越小越好</li>
-                        <li data-page-node-id="yva0RUm3vg92UovglLZH9x"><b data-page-node-id="IWUFksM0z001m5PI568MAK">RT使用电阻种类少</b>：种类越少越好</li>
-                        <li data-page-node-id="AkQ5QyF8ry3rgNzqMKR8Lj"><b data-page-node-id="E5S0UGV35HyQuG34yWfHvx">常用电阻值</b>：10kΩ、47kΩ、100kΩ优先</li>
+                        <li data-page-node-id="3xeBSr3mH76rNsVlc8VAqq"><b data-page-node-id="TTm0yD18QakH32VU8jrYnb">并联优先于串联</b>：RT 位置预留了并联电容位，换成第二颗电阻即可，无需改 PCB</li>
+                        <li data-page-node-id="BrksvcIvClSk3NS1ay6BjC"><b data-page-node-id="WiSjC3bkv8j0gLraQvgtv4">Vout误差类型</b>：零误差 &gt; 正误差 &gt; 负误差</li>
+                        <li data-page-node-id="yva0RUm3vg92UovglLZH9x"><b data-page-node-id="IWUFksM0z001m5PI568MAK">Vout误差绝对值</b>：越小越好</li>
+                        <li data-page-node-id="AkQ5QyF8ry3rgNzqMKR8Lj"><b data-page-node-id="E5S0UGV35HyQuG34yWfHvx">RT使用电阻种类少</b>：种类越少越好</li>
+                        <li><b>常用电阻值</b>：10kΩ、47kΩ、100kΩ优先</li>
                     </ul>
                 </div>
 
@@ -966,7 +967,7 @@
             return RB_VALUES;
         }
 
-        function calculateDCDCResistors(vout, vfb, tolerance = 3, customE6 = null, rbMode = 'common', inventory = null) {
+        function calculateDCDCResistors(vout, vfb, tolerance = 3, customE6 = null, rbMode = 'common', inventory = null, preferParallel = false) {
             const rtCandidates = getRtCandidates(customE6, inventory);
             const rbValues = getRbValues(rbMode, inventory);
             const idealK = (vout / vfb) - 1;
@@ -980,8 +981,11 @@
                     const errorPercent = (error / vout) * 100;
                     // 修复 (与小程序对齐): 容差=0 时要求精确相等 (下界 0);
                     // 容差>0 时允许轻微欠压至 -1% (刻意设计: 欠压优于过压)
-                    const lowerBound = (tolerance === 0) ? 0 : -1;
-                    if (errorPercent >= lowerBound && errorPercent <= tolerance) {
+                    // bug#6(2026-11-20 四端同步修复): 容差边界浮点噪声会把精确解拒之门外
+                    // (如 0.6*(1+10/20)=0.8999...→ep=-1.2e-14 在 tolerance=0 时丢失教科书解)。
+                    const EP_EPS = 1e-9;
+                    const lowerBound = ((tolerance === 0) ? 0 : -1) - EP_EPS;
+                    if (errorPercent >= lowerBound && errorPercent <= tolerance + EP_EPS) {
                         const resistorTypes = new Set(candidate.resistors).size;
                         const commonScore = candidate.resistors.filter(r => COMMON_RESISTORS.includes(r)).length;
                         results.push({
@@ -992,8 +996,15 @@
                     }
                 }
             }
+            // 排序（与 Python _dcdc_sort_key / calc.js 对齐）
+            // preferParallel=true：并联组整体排在串联组之前（PCB 预留并联电容位，免改板，见 DESIGN_DECISIONS.md 第七节）
+            const methodRank = (r) => (preferParallel && (r.method === '并联' || r.method === '三并')) ? 0 : 1;
             results.sort((a, b) => {
                 if (a.resistorCount !== b.resistorCount) return a.resistorCount - b.resistorCount;
+                if (preferParallel) {
+                    const ma = methodRank(a), mb = methodRank(b);
+                    if (ma !== mb) return ma - mb;
+                }
                 const getErrorType = (e) => Math.abs(e) < 0.001 ? 0 : (e > 0 ? 1 : 2);
                 const typeA = getErrorType(a.errorMV), typeB = getErrorType(b.errorMV);
                 if (typeA !== typeB) return typeA - typeB;
@@ -1100,7 +1111,8 @@
             const rbModeSelect = document.getElementById('rb-mode');
             const rbMode = rbModeSelect ? rbModeSelect.value : 'common';
             const inventory = (rbMode === 'inventory') ? window.R50W_E24_plus : null;
-            currentDCDCResults = calculateDCDCResistors(vout, vfb, tolerance, customE6, rbMode, inventory);
+            // 与 Flutter/Python GUI 同口径：并联强优先（免改 PCB 的无伤优化）
+            currentDCDCResults = calculateDCDCResistors(vout, vfb, tolerance, customE6, rbMode, inventory, true);
             displayDCDCResults();
         }
 
