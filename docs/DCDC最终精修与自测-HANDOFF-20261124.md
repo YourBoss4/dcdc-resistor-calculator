@@ -16,7 +16,7 @@
 | 脚本 | 作用 |
 |---|---|
 | `tests/gate.sh` | 一键门禁：Python 31 单测 → 跨端对拍 22 项；`--flutter` 参数追加 Flutter 测试 |
-| `tests/gate_cron.sh` | 定时门禁执行体：跑 gate.sh，结果落盘 `_archive/gate_logs/`，保留最近 30 份 |
+| `tests/gate_log.sh` | 定时门禁执行体：跑 gate.sh，结果落盘 `_archive/gate_logs/`，保留最近 30 份 |
 
 首跑结果：Python 31 OK（1 skip 为 GUI 测试）+ 跨端对拍 DCDC 14 通过/0 差异、拆解 8 通过/0 差异，**全部一致**。
 
@@ -82,7 +82,7 @@ code-reviewer 以 Python 为真源，构造 175 组 DCDC + 80 组拆解 + 7 组 
 cd ~/Documents/03-硬件与雷达/设计工具/HW_clac
 bash tests/gate.sh              # 全部门禁（Python 单测 + 主路径对拍 + 四级对拍）
 bash tests/gate.sh --flutter    # 追加 Flutter 测试（需 SDK 缓存完整）
-bash tests/gate_cron.sh         # 定时门禁执行体（落盘日志）
+bash tests/gate_log.sh         # 门禁落盘执行体（手动，不配 cron）
 ```
 
 ### 四级门禁（2026-11-24 升级）
@@ -102,7 +102,7 @@ bash tests/gate_cron.sh         # 定时门禁执行体（落盘日志）
 
 1. **Flutter 测试 stdout 用管道 `| tail` 会缓冲**：`flutter test ... | tail -4` 在进程结束前不输出任何内容，日志文件恒为空，无法观察进度。改用 `flutter test > file.log 2>&1` 直接落盘。
 2. **pkill 中断 Flutter 首次 SDK 构建会留下损坏缓存**：`flutter test` 首次跑会重建 `sky_engine`/`flutter_patched_sdk`（每个 100s+），中途 kill 会导致 `engine.stamp` 不完整，下次需重新联网下载。冷启动构建时不要打断。
-3. **cron 是系统级持久化改动，未确认不写入**：本轮门禁脚本与执行体已就绪，但 crontab 配置需用户明确选择后写入。**2026-11-28 用户决定：不配置 cron**。`gate_cron.sh` 保留为手动执行体，随时可 `bash tests/gate_cron.sh` 落盘日志。
+3. **cron 是系统级持久化改动，未确认不写入**：本轮门禁脚本与执行体已就绪，但 crontab 配置需用户明确选择后写入。**2026-11-28 用户决定：不配置 cron**。`gate_log.sh` 保留为手动执行体，随时可 `bash tests/gate_log.sh` 落盘日志。
 4. **会话工作目录被移走会导致整个 shell 瘫痪**：ZCode 会话若绑定在 `/Volumes/home/...`（NAS 卷）且卷被卸载或目录被迁走，所有 Bash 调用返回 `spawn /bin/zsh ENOENT`，子 Agent 同样无法启动 shell。此时 Read/Edit/Write 工具仍可用，可继续做不依赖 shell 的工作；需执行命令时必须新开会话并选择本机目录。
 5. **真机 Flutter 界面拿 tap 坐标的正确方法**：`uiautomator dump` 对 Flutter 视图拿不到节点，靠截图描述估坐标误差超 ±200px，`sips --cropOffset` 语义不稳定。可行做法：`adb exec-out screencap -p` 存图 → `magick` 裁一行像素 `txt:-` 导出 → awk 按颜色阈值找橙色（选中态边框 `r>150, 80<g<180, b<90`）或非背景像素（`r>45`）的连续段，每段中心即 chip 中心。小米 13 竖屏 1080×2400 下 Vout 预设行 y=640，五个 chip 中心 x=141/298/455/609/767。
 6. **Flutter 端 DCDC 计算 preferParallel=true，Python 默认 false**：写跨端核对测试时必须用 `calculate_dcdc_resistors(..., prefer_parallel=True)` 生成期望值。例如 1.0V/0.8V 默认参数首选 `RT 5.5k（2.2+3.3 串联）`，并联优先首选 `RT 5.638k（6.8‖33）`，两者都是正确结果，口径不同。
@@ -131,7 +131,7 @@ bash tests/gate_cron.sh         # 定时门禁执行体（落盘日志）
 
 | 项 | 用户决定 | 落地状态 |
 |---|---|---|
-| 定时门禁 cron | 不要 | 已记录，`gate_cron.sh` 保留手动 |
+| 定时门禁 cron | 不要 | 已记录，`gate_log.sh` 保留手动 |
 | code-reviewer 三项建议 | 按建议落地 | A 封顶 300 ✅ 四处落地；B JS ✅ / Web 待补；C 死代码删除待引用排查 |
 | 永久删除归档产物 | 同意删除 | 待 shell 恢复执行（NAS `_trash_20261124/` 旧 exe、rar；`_archive/` 中 APK、tar.gz） |
 

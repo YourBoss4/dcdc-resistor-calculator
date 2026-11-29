@@ -86,7 +86,7 @@ void main() {
       // 切到经典的 10k 档位验证配方卡
       await tester.tap(find.descendant(of: find.byType(VintageRadioTuner), matching: find.text('10k')).first);
       await tester.pumpAndSettle();
-      expect(find.textContaining('贴装指导'), findsOneWidget);
+      expect(find.textContaining('RT 构成'), findsOneWidget);
 
       // ── 4. 小 Vout 场景测试 (0.9V @ 0.6V, K < 1) ──
       await tester.tap(find.text('0.9V'));
@@ -135,39 +135,17 @@ void main() {
       expect(find.textContaining('必须大于'), findsWidgets);
     });
 
-    testWidgets('2. K 比例设计页面：三大场景Tab切换 / 全预设胶囊遍历 / 高级模式 / 复制', (tester) async {
+    testWidgets('2. K 比例设计页面：两大场景Tab切换 / 全预设胶囊遍历 / 高级模式 / 复制', (tester) async {
       await pumpApp(tester);
       await tester.tap(find.text('K 比例设计').first);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('K 结果'), findsOneWidget);
 
-      // ── 场景 1：DCDC 反馈分压 ──
-      await tester.tap(find.text('DCDC 反馈'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Vout = VFB × (1 + k)'), findsOneWidget);
+      // K 比例页已定位为纯 K 值计算器（ADC 采集 / EN 门限），不含 DCDC 反馈场景
+      expect(find.text('DCDC 反馈'), findsNothing);
 
-      final dcdcPresets = [
-        '3.3V@0.6V',
-        '3.3V@0.8V',
-        '5.0V@0.8V',
-        '1.8V@0.6V',
-        '1.2V@0.6V',
-        '0.9V@0.6V',
-        '5.0V@0.5V',
-      ];
-      for (final p in dcdcPresets) {
-        final chip = find.text(p);
-        expect(chip, findsOneWidget);
-        await tester.tap(chip);
-        await tester.pumpAndSettle();
-        expect(find.textContaining('K 结果'), findsOneWidget);
-        expect(find.textContaining('贴装指导'), findsOneWidget);
-      }
-
-      // ── 场景 2：ADC 采集分压 ──
-      await tester.tap(find.text('ADC 采样'));
-      await tester.pumpAndSettle();
+      // ── 场景 1（默认）：ADC 采集分压 ──
       expect(find.textContaining('V_ADC = VIN / (1 + k)'), findsOneWidget);
 
       final adcPresets = [
@@ -193,7 +171,7 @@ void main() {
         expect(find.textContaining('贴装指导'), findsOneWidget);
       }
 
-      // ── 场景 3：芯片 EN 启振 / UVLO ──
+      // ── 场景 2：芯片 EN 启振 / UVLO ──
       await tester.tap(find.text('芯片 EN / UVLO'));
       await tester.pumpAndSettle();
       expect(find.textContaining('VIN(start) = VEN(th) × (1 + k)'), findsOneWidget);

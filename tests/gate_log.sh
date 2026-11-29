@@ -1,5 +1,5 @@
 #!/bin/bash
-# DCDC 定时门禁执行体：跑 gate.sh（不含慢速 Flutter），结果落盘到 _archive/gate_logs/
+# DCDC 门禁落盘执行体（手动跑，不配 cron）：跑 gate.sh（不含慢速 Flutter），结果落盘 _archive/gate_logs/
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p _archive/gate_logs

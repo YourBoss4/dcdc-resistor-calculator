@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'mobile_shell.dart';
+import 'widgets/radio_panel.dart';
 import 'desktop/dcdc_page.dart';
 import 'desktop/disassemble_page.dart';
 import 'desktop/k_ratio_page.dart';
@@ -52,11 +53,12 @@ class DesktopShell extends StatefulWidget {
 class _DesktopShellState extends State<DesktopShell> {
   int _index = 0;
 
+  // 每个模块对应一套复古色：DCDC 琥珀 / 拆解 墨绿 / K 比例 棕褐 / 说明 奶白
   static const _nav = [
-    (Icons.tune_rounded, 'DCDC 分压'),
-    (Icons.call_split_rounded, '元器件拆解'),
-    (Icons.percent_rounded, 'K 比例设计'),
-    (Icons.help_outline_rounded, '使用说明'),
+    (Icons.tune_rounded, 'DCDC 分压', DcdcTheme.accent),
+    (Icons.call_split_rounded, '元器件拆解', DcdcTheme.green),
+    (Icons.percent_rounded, 'K 比例设计', DcdcTheme.brown),
+    (Icons.help_outline_rounded, '使用说明', DcdcTheme.chrome),
   ];
 
   static const _pages = [
@@ -72,59 +74,85 @@ class _DesktopShellState extends State<DesktopShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Row(children: [
-        // 侧边导航栏（仪器面板左侧条）
+        // 侧边导航栏：胡桃木机壳 + 金属铭牌 + 指示灯导航
         Container(
-          width: 210,
+          width: 230,
           decoration: const BoxDecoration(
-              color: DcdcTheme.surface,
-              border: Border(right: BorderSide(color: DcdcTheme.border))),
+              // 竖向木纹
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF2E2216), Color(0xFF1E160E), Color(0xFF120C06)],
+              ),
+              border: Border(right: BorderSide(color: Color(0xFF3A2E22)))),
           child: Column(children: [
-            // 顶部 Logo / slogan
+            // 顶部：品牌金属铭牌
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 18),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Container(width: 10, height: 10,
-                      decoration: BoxDecoration(color: DcdcTheme.signal,
-                          shape: BoxShape.circle,
-                          boxShadow: [BoxShadow(color: DcdcTheme.signal.withOpacity(0.5),
-                              blurRadius: 8)])),
-                  const SizedBox(width: 8),
-                  const Expanded(child: Text('DCDC DESIGNER',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11,
-                          fontWeight: FontWeight.w700, color: DcdcTheme.accent,
-                          letterSpacing: 0.5))),
-                ]),
-                const SizedBox(height: 12),
-                const Text('让天下没有难做的设计', style: TextStyle(fontSize: 15,
+                // 铭牌
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [DcdcTheme.dialBg, Color(0xFFD9C99A)],
+                    ),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: const Color(0xFF6B5A3A)),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x66000000), offset: Offset(0, 2), blurRadius: 3),
+                    ],
+                  ),
+                  child: Row(children: [
+                    const PilotLamp(color: DcdcTheme.signal, size: 9),
+                    const SizedBox(width: 10),
+                    const Expanded(child: Text('DCDC DESIGNER',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12,
+                            fontWeight: FontWeight.w900, color: DcdcTheme.dialInk,
+                            letterSpacing: 1.0))),
+                  ]),
+                ),
+                const SizedBox(height: 14),
+                const Text('让天下没有难做的设计', style: TextStyle(fontSize: 16,
                     fontWeight: FontWeight.w700, color: DcdcTheme.text,
                     letterSpacing: 0.3)),
                 const SizedBox(height: 4),
-                const Text('工程师随身工具 · 桌面版', style: TextStyle(fontSize: 11,
+                const Text('工程师随身工具 · 桌面版', style: TextStyle(fontSize: 12,
                     color: DcdcTheme.muted)),
               ]),
             ),
-            const Divider(color: DcdcTheme.border, height: 1),
-            const SizedBox(height: 12),
-            // 导航项
+            // 分隔：暗金属条
+            Container(height: 2, margin: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(colors: [Color(0xFF0A0806), Color(0xFF3A3024)]),
+                )),
+            const SizedBox(height: 16),
+            // 导航项：琴键式，选中亮指示灯
             for (int i = 0; i < _nav.length; i++)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: _NavItem(icon: _nav[i].$1, label: _nav[i].$2,
+                    color: _nav[i].$3,
                     selected: i == _index, onTap: () => setState(() => _index = i)),
               ),
             const Spacer(),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text('纯本地运行 · 不上传数据', style: TextStyle(fontSize: 10,
-                  color: DcdcTheme.muted.withOpacity(0.7))),
+              child: Row(children: [
+                const PilotLamp(color: DcdcTheme.signal, size: 6),
+                const SizedBox(width: 8),
+                Expanded(child: Text('纯本地运行 · 不上传数据',
+                    style: TextStyle(fontSize: 10, color: DcdcTheme.muted.withValues(alpha: 0.8)))),
+              ]),
             ),
           ]),
         ),
-        // 主内容区（浅灰画布 + 页面）
+        // 主内容区
         Expanded(
-          child: Container(color: DcdcTheme.bg, child: _page()),
+          child: Container(color: DcdcTheme.canvas, child: _page()),
         ),
       ]),
     );
@@ -134,41 +162,48 @@ class _DesktopShellState extends State<DesktopShell> {
 class _NavItem extends StatelessWidget {
   final IconData icon;
   final String label;
+  final Color color;
   final bool selected;
   final VoidCallback onTap;
-  const _NavItem({required this.icon, required this.label,
+  const _NavItem({required this.icon, required this.label, required this.color,
       required this.selected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    // 用 Material + InkWell 直接承载 decoration，避免 ListTile 的
-    // background/shape 与外层 DecoratedBox 冲突（Flutter 会报断言）。
+    // 琴键：选中时下沉 + 亮指示灯 + 模块色文字
     return Material(
       color: Colors.transparent,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 160),
         curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0, selected ? 1 : 0, 0),
         decoration: BoxDecoration(
-            color: selected ? DcdcTheme.accentDim : Colors.transparent,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: selected
+                  ? const [Color(0xFF2A241C), Color(0xFF1A1510)]
+                  : const [Color(0xFF1E1812), Color(0xFF16110C)],
+            ),
             borderRadius: BorderRadius.circular(DcdcTheme.radiusSm),
-            border: selected
-                ? Border.all(color: DcdcTheme.accent.withOpacity(0.5))
-                : null),
+            border: Border.all(
+                color: selected ? color.withValues(alpha: 0.7) : const Color(0xFF2E2519))),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(DcdcTheme.radiusSm),
           child: SizedBox(
-            height: 44,
+            height: 48,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [
-                Icon(icon, size: 20,
-                    color: selected ? DcdcTheme.accent : DcdcTheme.muted),
+                PilotLamp(color: color, size: 8, on: selected),
+                const SizedBox(width: 12),
+                Icon(icon, size: 20, color: selected ? color : DcdcTheme.muted),
                 const SizedBox(width: 12),
                 Expanded(child: Text(label, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13,
+                    style: TextStyle(fontSize: 14,
                         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? DcdcTheme.accent : DcdcTheme.text))),
+                        color: selected ? color : DcdcTheme.text))),
               ]),
             ),
           ),

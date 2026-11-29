@@ -1,19 +1,46 @@
 import 'package:flutter/material.dart';
 
-/// 深色精密仪器风设计系统
-/// 石墨底 + 琥珀金 + 信号绿 + 冷白等宽数值 —— 示波器/电源仪表面板质感。
-/// 信息架构沿用 V4_mobile.html（结果卡片/电路示意），但视觉语言完全重做，
-/// 彻底避开烂大街的紫蓝渐变。遵循 Apple Design：craft / clarity / 克制动效。
+/// 复古收音机风设计系统（Vintage Radio / 1960s Tabletop Receiver）
+///
+/// 视觉语言：胡桃木机壳 + 金属面板 + 奶黄透光刻度窗 + 实体旋钮 + 琴键按钮。
+/// 全局统一复古元素；四个功能模块各用一套复古色系区分：
+///   DCDC 分压 → 琥珀金（经典收音机刻度盘色）
+///   元器件拆解 → 墨绿（军规仪器 / 老式示波器）
+///   K 比例设计 → 棕褐（咖啡机 / 木质旋钮）
+///   使用说明 → 奶白（说明书纸张）
+/// 误差冷暖语义色（绿=零误差、琥珀→红=过压、蓝=欠压）保持不变。
 class DcdcTheme {
-  // 色板
-  static const Color canvas = Color(0xFF0B1015);      // 石墨底（最外层）
-  static const Color bg = canvas;                     // 兼容别名（各页面用 bg 指画布底）
-  static const Color surface = Color(0xFF141C24);     // 面板底
-  static const Color panel = Color(0xFF1A242E);       // 卡片
-  static const Color panelHi = Color(0xFF202C38);     // 卡片悬浮/KV
-  static const Color border = Color(0xFF2A3947);      // 细线框
-  static const Color accent = Color(0xFFF5A623);      // 琥珀金（主色/走线/按钮）
-  static const Color accentDim = Color(0xFF6B4E1E);   // 琥珀暗（按下态）
+  // ── 全局：木机壳 + 金属面板 ──
+  static const Color canvas = Color(0xFF0E0B08);      // 胡桃木机壳最底层
+  static const Color bg = canvas;                     // 兼容别名
+  static const Color surface = Color(0xFF18140F);     // 面板底（木壳内嵌）
+  static const Color panel = Color(0xFF1F1A14);       // 卡片（金属面板）
+  static const Color panelHi = Color(0xFF2A231B);     // 卡片悬浮/KV
+  static const Color border = Color(0xFF3A3024);      // 细线框（暗金属）
+  static const Color chrome = Color(0xFFC9B896);      // 金属铭牌高光
+  static const Color chromeDark = Color(0xFF8A7A5C);  // 金属铭牌暗部
+  static const Color dialBg = Color(0xFFF3E9C6);      // 奶黄透光刻度窗
+  static const Color dialInk = Color(0xFF1C1A16);     // 刻度窗印刷黑
+  static const Color needle = Color(0xFFD42B1F);     // 红针
+
+  // ── DCDC 分压：琥珀金 ──
+  static const Color accent = Color(0xFFE5A133);      // 主色（走线/按钮/铭牌字）
+  static const Color accentDim = Color(0xFF5A3F14);
+  static const Color woodDcdc = Color(0xFF1A1612);
+
+  // ── 元器件拆解：墨绿 ──
+  static const Color green = Color(0xFF5B8C5A);
+  static const Color greenDim = Color(0xFF1E3320);
+  static const Color woodGreen = Color(0xFF121A14);
+  static const Color dialGreen = Color(0xFFE8F0D8);
+
+  // ── K 比例：棕褐 ──
+  static const Color brown = Color(0xFFB8763E);
+  static const Color brownDim = Color(0xFF3A2414);
+  static const Color woodBrown = Color(0xFF1C1410);
+  static const Color dialBrown = Color(0xFFF5E6CC);
+
+  // ── 误差语义色（不变）──
   static const Color signal = Color(0xFF7ED957);      // 信号绿（零误差/节点/正常）
   static const Color signalBg = Color(0xFF1E3320);
   static const Color warn = Color(0xFFF5A623);        // 过压=琥珀（可接受裕量）
@@ -23,10 +50,10 @@ class DcdcTheme {
   static const Color frostBlue = Color(0xFF64B5F6);  // 冰霜冷蓝（欠压起点）
   static const Color deepBlue = Color(0xFF1E88E5);   // 深海冷蓝（严重欠压）
   static const Color frostBg = Color(0xFF142436);    // 冷蓝背景
-  static const Color text = Color(0xFFE8EDF2);        // 冷白主文字
-  static const Color muted = Color(0xFF8FA0B0);       // 次要文字
-  static const Color wire = Color(0xFFF5A623);        // 电路走线
-  static const Color gridLine = Color(0xFF1E2A35);    // 画布网格
+  static const Color text = Color(0xFFF2EAD8);        // 暖白主文字（微黄，像老纸）
+  static const Color muted = Color(0xFFA89878);       // 次要文字（暖灰）
+  static const Color wire = accent;                   // 电路走线
+  static const Color gridLine = Color(0xFF2A231A);    // 画布网格
 
   /// 结果冷暖物理渐变色彩系统：
   /// - 零/近零极优 (|err| <= 0.15%): 信号绿 (翡翠绿 #7ED957)
@@ -68,7 +95,7 @@ class DcdcTheme {
   static ThemeData get theme => ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        colorScheme: ColorScheme.dark(primary: accent, onPrimary: canvas,
+        colorScheme: ColorScheme.dark(primary: accent, onPrimary: dialInk,
             surface: panel, onSurface: text, error: danger),
         scaffoldBackgroundColor: canvas,
         fontFamily: 'SF Mono', // 仪器风：数值等宽；中文自动回退系统中文字体
@@ -77,20 +104,30 @@ class DcdcTheme {
                 borderRadius: BorderRadius.circular(radius),
                 side: const BorderSide(color: border))),
         inputDecorationTheme: InputDecorationTheme(
-            filled: true, fillColor: surface,
+            // 透光窗：深底 + 内凹边框 + 暖白文字
+            filled: true, fillColor: const Color(0xFF0C0906),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             labelStyle: const TextStyle(color: muted, fontSize: 13),
             hintStyle: TextStyle(color: muted.withOpacity(0.6), fontSize: 13),
             border: _inputBorder(border),
             enabledBorder: _inputBorder(border),
             focusedBorder: _inputBorder(accent, width: 1.5)),
+        // 主按钮：琥珀琴键（上亮下暗，按下感）
         elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(
-            backgroundColor: accent, foregroundColor: canvas,
+            backgroundColor: accent, foregroundColor: dialInk,
             minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSm)),
             textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
                 letterSpacing: 0.5))),
+        // 次按钮：暗金属琴键
+        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
+            foregroundColor: chrome,
+            side: const BorderSide(color: chromeDark),
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSm)),
+            textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
         segmentedButtonTheme: SegmentedButtonThemeData(style: SegmentedButton.styleFrom(
             selectedBackgroundColor: accentDim, selectedForegroundColor: accent,
             side: const BorderSide(color: border))),
@@ -107,12 +144,14 @@ class DcdcTheme {
       color: muted, letterSpacing: 0.5);
 }
 
-/// 仪器面板卡片：白底改深色面板 + 细边框 + 分层阴影 + 按压微反馈
+/// 面板卡片：木壳内嵌金属面板 + 上沿高光/下沿暗影 + 金属铭牌标题 + 按压微反馈
 class CardBox extends StatefulWidget {
   final String? title;
   final Widget child;
   final EdgeInsetsGeometry? padding;
-  const CardBox({super.key, this.title, required this.child, this.padding});
+  /// 模块色：铭牌文字色与标题左侧指示条，默认琥珀
+  final Color? accentColor;
+  const CardBox({super.key, this.title, required this.child, this.padding, this.accentColor});
 
   @override
   State<CardBox> createState() => _CardBoxState();
@@ -123,40 +162,64 @@ class _CardBoxState extends State<CardBox> {
 
   @override
   Widget build(BuildContext context) {
+    final ac = widget.accentColor ?? DcdcTheme.accent;
     return AnimatedScale(scale: _scale, duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut, // 临界阻尼式克制反馈，无回弹
+      curve: Curves.easeOut,
       child: Listener(
         onPointerDown: (_) => setState(() => _scale = 0.995),
         onPointerUp: (_) => setState(() => _scale = 1.0),
         onPointerCancel: (_) => setState(() => _scale = 1.0),
         child: Container(
-          decoration: BoxDecoration(color: DcdcTheme.panel,
+          // 金属面板：上亮下暗渐变 + 内嵌感
+          decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF241E17), DcdcTheme.panel, Color(0xFF1A1510)],
+                stops: [0.0, 0.3, 1.0],
+              ),
               borderRadius: BorderRadius.circular(DcdcTheme.radius),
               border: Border.all(color: DcdcTheme.border),
-              boxShadow: DcdcTheme.shadow),
+              boxShadow: const [
+                BoxShadow(color: Color(0x66000000), offset: Offset(0, 3), blurRadius: 8),
+                BoxShadow(color: Color(0x1AFFFFFF), offset: Offset(0, -1), blurRadius: 0),
+              ]),
           padding: widget.padding ?? const EdgeInsets.all(20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min, children: [
             if (widget.title != null) ...[
-              Row(children: [
-                Container(width: 3, height: 14,
-                    decoration: BoxDecoration(color: DcdcTheme.accent,
-                        borderRadius: BorderRadius.circular(2))),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.title!,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: DcdcTheme.text,
-                      letterSpacing: 0.6,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              // 金属铭牌：奶黄底 + 深字 + 模块色指示条
+              Container(
+                padding: const EdgeInsets.fromLTRB(10, 5, 10, 5),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [DcdcTheme.dialBg, Color(0xFFD9C99A)],
                   ),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: const Color(0xFF6B5A3A)),
                 ),
-              ]),
+                child: Row(children: [
+                  Container(width: 3, height: 12,
+                      decoration: BoxDecoration(color: ac,
+                          borderRadius: BorderRadius.circular(2))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.title!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: DcdcTheme.dialInk,
+                        letterSpacing: 0.6,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ]),
+              ),
               const SizedBox(height: 16),
             ],
             widget.child,
@@ -337,9 +400,9 @@ class ResultTable extends StatelessWidget {
           ? rowErrorPercents![i]
           : null;
       
-      // 选中行使用深琥珀高亮底色，普通行交替深灰/石墨底
+      // 选中行使用暖琥珀高亮底色，普通行交替深灰/石墨底
       final bgColor = isSelected
-          ? const Color(0xFF38321A)
+          ? const Color(0xFF4A3A18)
           : (i.isEven ? DcdcTheme.surface : DcdcTheme.panel);
       final borderColor = isSelected ? DcdcTheme.accent : DcdcTheme.border;
 

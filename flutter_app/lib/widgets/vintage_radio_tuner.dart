@@ -7,6 +7,8 @@
 /// - 交互：支持点按档位直达、平滑拖拽游标吸附档位
 library;
 
+import 'dart:math' as Math;
+
 import 'package:flutter/material.dart';
 import '../theme.dart';
 
@@ -132,248 +134,227 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
   @override
   Widget build(BuildContext context) {
     final currentGear = VintageRadioTuner.gears[_targetIndex];
+    final totalGears = VintageRadioTuner.gears.length;
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF0F151C), // 仪器机壳底
+        color: const Color(0xFF1A1612), // 胡桃木机壳底
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: DcdcTheme.border),
+        border: Border.all(color: const Color(0xFF3A2E22)),
         boxShadow: const [
-          BoxShadow(
-            color: Color(0x66000000),
-            offset: Offset(0, 3),
-            blurRadius: 6,
-          ),
-          BoxShadow(
-            color: Color(0x22FFFFFF),
-            offset: Offset(0, 0.5),
-            blurRadius: 0,
-          ),
+          BoxShadow(color: Color(0x66000000), offset: Offset(0, 3), blurRadius: 6),
+          BoxShadow(color: Color(0x22FFFFFF), offset: Offset(0, 0.5), blurRadius: 0),
         ],
       ),
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── 顶部仪表头：复古调谐标牌 + 当前波段指示灯 ──
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: DcdcTheme.accent,
-                  boxShadow: [
-                    BoxShadow(
-                      color: DcdcTheme.accent.withValues(alpha: 0.8),
-                      blurRadius: 5,
-                      spreadRadius: 1,
-                    ),
-                  ],
-                ),
+          // ── 顶部铭牌：金属标牌样式 ──
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFD9C99A), Color(0xFFB8A472)],
               ),
-              const SizedBox(width: 6),
-              const Expanded(
-                child: Text(
-                  'RB TUNER BAND',
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(color: const Color(0xFF6B5A3A)),
+            ),
+            child: Row(
+              children: [
+                const Text(
+                  'RB TUNER',
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: DcdcTheme.accent,
-                    letterSpacing: 1.0,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF2A2214),
+                    letterSpacing: 1.6,
                     fontFamily: 'SF Mono',
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              if (widget.isLowK)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2C2210),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: DcdcTheme.accent.withValues(alpha: 0.6)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    widget.isLowK ? 'BAND · ${currentGear.code}  ·  K<1 低压优选' : 'BAND · ${currentGear.code}',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: widget.isLowK ? _RetroScalePainter.needle : const Color(0xFF4A3E28),
+                      letterSpacing: 0.8,
+                      fontFamily: 'SF Mono',
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.bolt, size: 10, color: DcdcTheme.accent),
-                      SizedBox(width: 2),
-                      Text(
-                        'K<1 低压优选',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: DcdcTheme.accent,
-                        ),
+                ),
+                // 电源指示灯（随 K<1 变色提示）
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: widget.isLowK ? _RetroScalePainter.needle : const Color(0xFF7ABA5A),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (widget.isLowK ? _RetroScalePainter.needle : const Color(0xFF7ABA5A))
+                            .withValues(alpha: 0.8),
+                        blurRadius: 5,
                       ),
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // ── 核心：刻度窗 + 旋钮 ──
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // 刻度窗（奶黄透光底板 + 红针）
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    final stepWidth = (width - 24) / (totalGears - 1);
+                    final needleX = 12 + _targetIndex * stepWidth;
+
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragUpdate: (details) {
+                        final localX = (details.localPosition.dx - 12).clamp(0.0, width - 24);
+                        final nearestIndex = (localX / stepWidth).round().clamp(0, totalGears - 1);
+                        if (nearestIndex != _targetIndex) _onGearSelected(nearestIndex);
+                      },
+                      onTapUp: (details) {
+                        final localX = (details.localPosition.dx - 12).clamp(0.0, width - 24);
+                        final nearestIndex = (localX / stepWidth).round().clamp(0, totalGears - 1);
+                        _onGearSelected(nearestIndex);
+                      },
+                      child: Container(
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0A0806),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFF2C241A), width: 2),
+                          // 刻度窗内凹感：用深色粗边框 + 上沿暗影模拟
+                          boxShadow: const [
+                            BoxShadow(color: Color(0xAA000000), offset: Offset(0, 1), blurRadius: 0, spreadRadius: 1),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: CustomPaint(
+                                  painter: _RetroScalePainter(
+                                    totalGears: totalGears,
+                                    selectedIndex: _targetIndex,
+                                    isLowK: widget.isLowK,
+                                    labels: VintageRadioTuner.gears.map((g) => g.code).toList(),
+                                  ),
+                                ),
+                              ),
+                              // 红针：贯穿刻度窗，带阴影
+                              AnimatedPositioned(
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeOutCubic,
+                                left: needleX - 1,
+                                top: 4,
+                                bottom: 4,
+                                child: Container(
+                                  width: 2,
+                                  decoration: BoxDecoration(
+                                    color: _RetroScalePainter.needle,
+                                    borderRadius: BorderRadius.circular(1),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _RetroScalePainter.needle.withValues(alpha: 0.5),
+                                        blurRadius: 3,
+                                        spreadRadius: 0.5,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              // 刻度窗玻璃高光
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.white.withValues(alpha: 0.10),
+                                          Colors.transparent,
+                                          Colors.transparent,
+                                          Colors.white.withValues(alpha: 0.04),
+                                        ],
+                                        stops: const [0.0, 0.25, 0.8, 1.0],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // 透明可点击档位层：刻度盘已印标签，这里放隐形 Text
+                              // 供 find.text / 无障碍定位与点击（视觉完全透明）
+                              Positioned.fill(
+                                child: Row(
+                                  children: List.generate(totalGears, (i) {
+                                    return Expanded(
+                                      child: Semantics(
+                                        label: VintageRadioTuner.gears[i].label,
+                                        button: true,
+                                        selected: i == _targetIndex,
+                                        child: GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () => _onGearSelected(i),
+                                          child: Center(
+                                            child: Text(
+                                              VintageRadioTuner.gears[i].label,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.transparent,
+                                                height: 1.0,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              // 实体旋钮
+              _VintageKnob(
+                index: _targetIndex,
+                total: totalGears,
+                onChanged: _onGearSelected,
+              ),
             ],
           ),
           const SizedBox(height: 8),
 
-          // ── 核心标尺窗体：刻度线 + 游标吸附 ──
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final totalGears = VintageRadioTuner.gears.length;
-              final width = constraints.maxWidth;
-              // 游标位置计算
-              final stepWidth = (width - 24) / (totalGears - 1);
-              final needleX = 12 + _targetIndex * stepWidth;
-
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragUpdate: (details) {
-                  final localX = (details.localPosition.dx - 12).clamp(0.0, width - 24);
-                  final nearestIndex = (localX / stepWidth).round().clamp(0, totalGears - 1);
-                  if (nearestIndex != _targetIndex) {
-                    _onGearSelected(nearestIndex);
-                  }
-                },
-                child: Container(
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF090D12), // 调谐窗口透光底
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFF1E2833)),
-                  ),
-                  child: Stack(
-                    children: [
-                      // 背景刻度标尺（CustomPaint 绘制复古仪器刻度）
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _RetroScalePainter(
-                            totalGears: totalGears,
-                            selectedIndex: _targetIndex,
-                            isLowK: widget.isLowK,
-                          ),
-                        ),
-                      ),
-
-                      // 游标指示器（亮铜/琥珀发光游标）
-                      AnimatedPositioned(
-                        duration: const Duration(milliseconds: 160),
-                        curve: Curves.easeOutCubic,
-                        left: needleX - 1.5,
-                        top: 0,
-                        bottom: 0,
-                        child: Container(
-                          width: 3,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFF9500),
-                            borderRadius: BorderRadius.circular(1.5),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFFF9500).withValues(alpha: 0.9),
-                                blurRadius: 6,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                width: 7,
-                                height: 5,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFFFB340),
-                                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(2)),
-                                ),
-                              ),
-                              Container(
-                                width: 7,
-                                height: 5,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFFFB340),
-                                  borderRadius: BorderRadius.vertical(top: Radius.circular(2)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      // 可点击档位区域（对齐文字标签并捕获点击）
-                      Positioned.fill(
-                        child: Row(
-                          children: List.generate(totalGears, (i) {
-                            return Expanded(
-                              child: InkWell(
-                                onTap: () => _onGearSelected(i),
-                                splashColor: Colors.transparent,
-                                hoverColor: DcdcTheme.accent.withValues(alpha: 0.05),
-                                child: const SizedBox.expand(),
-                              ),
-                            );
-                          }),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 6),
-
-          // ── 档位快捷标签行：方便直接点按且保留文本选择（兼容测试与无障碍） ──
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: List.generate(VintageRadioTuner.gears.length, (i) {
-              final g = VintageRadioTuner.gears[i];
-              final isSel = _targetIndex == i;
-              final highlightLowK = widget.isLowK && g.isSpecialLowK;
-
-              return InkWell(
-                onTap: () => _onGearSelected(i),
-                borderRadius: BorderRadius.circular(4),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: isSel
-                        ? DcdcTheme.accentDim
-                        : (highlightLowK
-                            ? const Color(0xFF2A2012)
-                            : const Color(0xFF131A22)),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: isSel
-                          ? DcdcTheme.accent
-                          : (highlightLowK
-                              ? DcdcTheme.accent.withValues(alpha: 0.5)
-                              : DcdcTheme.border),
-                      width: isSel ? 1.2 : 1.0,
-                    ),
-                  ),
-                  child: Text(
-                    g.label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                      color: isSel
-                          ? DcdcTheme.accent
-                          : (highlightLowK ? const Color(0xFFFFD166) : DcdcTheme.text),
-                      fontFamily: 'SF Mono',
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 8),
-
-          // ── 底部液晶/调谐说明条（说明当前档位在硬件工程中的定位） ──
+          // ── 底部说明条（保留文本标签供测试 find.text 与无障碍）──
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFF070B0E),
+              color: const Color(0xFF0D0A07),
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: const Color(0xFF19222C)),
+              border: Border.all(color: const Color(0xFF2A221A)),
             ),
             child: Row(
               children: [
@@ -382,7 +363,7 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: DcdcTheme.accent,
+                    color: Color(0xFFF3E9C6),
                     fontFamily: 'SF Mono',
                   ),
                 ),
@@ -390,11 +371,7 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
                 Expanded(
                   child: Text(
                     currentGear.hint,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: DcdcTheme.muted.withValues(alpha: 0.85),
-                      height: 1.2,
-                    ),
+                    style: const TextStyle(fontSize: 11, color: Color(0xFFB8A472), height: 1.2),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -408,81 +385,120 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
   }
 }
 
-/// 绘制收音机波段仪表面板刻度（主刻度、副刻度、底栏导轨）
+/// 复古收音机刻度盘面板（奶黄透光底 + 黑色刻度 + 档位标签印字）
 class _RetroScalePainter extends CustomPainter {
   final int totalGears;
   final int selectedIndex;
   final bool isLowK;
+  final List<String> labels;
 
-  const _RetroScalePainter({
+  _RetroScalePainter({
     required this.totalGears,
     required this.selectedIndex,
     required this.isLowK,
+    required this.labels,
   });
+
+  static const dialBg = Color(0xFFF3E9C6);     // 奶黄透光底板
+  static const dialBgDark = Color(0xFFD9C99A); // 底板下沿阴影
+  static const ink = Color(0xFF1C1A16);        // 印刷黑
+  static const inkSoft = Color(0xFF5A5240);    // 次级印刷
+  static const needle = Color(0xFFD42B1F);     // 经典红针
 
   @override
   void paint(Canvas canvas, Size size) {
-    final linePaint = Paint()
-      ..color = const Color(0xFF263545)
-      ..strokeWidth = 1.0;
+    final w = size.width, h = size.height;
 
-    final subTickPaint = Paint()
-      ..color = const Color(0xFF1A2430)
-      ..strokeWidth = 0.8;
+    // 底板：奶黄透光，上亮下暗，模拟背光
+    final bg = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [dialBg, dialBg, dialBgDark],
+        stops: const [0.0, 0.75, 1.0],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, h), const Radius.circular(4)), bg);
 
-    final majorTickPaint = Paint()
-      ..color = const Color(0xFF5A728A)
-      ..strokeWidth = 1.2;
+    // 上下印刷框线
+    final frame = Paint()
+      ..color = ink.withValues(alpha: 0.55)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(const Offset(8, 8), Offset(w - 8, 8), frame);
+    canvas.drawLine(Offset(8, h - 8), Offset(w - 8, h - 8), frame);
 
-    final goldTickPaint = Paint()
-      ..color = const Color(0xFFE5A133)
+    final major = Paint()
+      ..color = ink
       ..strokeWidth = 1.4;
-
-    // 绘制中轨槽线
-    final railY = size.height * 0.48;
-    canvas.drawLine(
-      Offset(10, railY),
-      Offset(size.width - 10, railY),
-      linePaint,
+    final sub = Paint()
+      ..color = inkSoft
+      ..strokeWidth = 0.9;
+    final textPaint = TextPainter(
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
     );
 
-    final stepWidth = (size.width - 24) / (totalGears - 1);
+    final stepWidth = (w - 24) / (totalGears - 1);
+    // 刻度区域：上 1/3 画主刻度，中轨线，下 1/3 画档位标签
+    final tickTop = 12.0, tickBottom = 26.0;
+    final railY = 30.0;
+    final labelY = 36.0;
+
+    // 中轨线
+    canvas.drawLine(Offset(10, railY), Offset(w - 10, railY), major);
 
     for (int i = 0; i < totalGears; i++) {
       final x = 12 + i * stepWidth;
       final isSel = i == selectedIndex;
-      final isSpecial = isLowK && (i == 1 || i == 5); // 4.7k 与 47k
+      final isSpecial = isLowK && (i == 1 || i == 5);
 
-      // 绘制主刻度线
-      final paint = (isSel || isSpecial) ? goldTickPaint : majorTickPaint;
+      // 主刻度：长竖线，选中/特殊档加粗
       canvas.drawLine(
-        Offset(x, 6),
-        Offset(x, 20),
-        paint,
-      );
-      canvas.drawLine(
-        Offset(x, size.height - 20),
-        Offset(x, size.height - 6),
-        paint,
+        Offset(x, tickTop),
+        Offset(x, tickBottom),
+        isSel || isSpecial
+            ? (Paint()
+                ..color = isSel ? needle : ink
+                ..strokeWidth = 2.2)
+            : major,
       );
 
-      // 绘制相邻档位之间的细分副刻度（收音机频率微调刻度感）
+      // 细分副刻度：相邻两档之间 5 格，像收音机频率微调
       if (i < totalGears - 1) {
-        final subStep = stepWidth / 3;
-        for (int s = 1; s <= 2; s++) {
+        final subStep = stepWidth / 6;
+        for (int s = 1; s < 6; s++) {
           final subX = x + s * subStep;
+          final long = s == 3;
           canvas.drawLine(
-            Offset(subX, 10),
-            Offset(subX, 16),
-            subTickPaint,
-          );
-          canvas.drawLine(
-            Offset(subX, size.height - 16),
-            Offset(subX, size.height - 10),
-            subTickPaint,
+            Offset(subX, tickBottom - (long ? 9 : 5)),
+            Offset(subX, tickBottom),
+            sub,
           );
         }
       }
+
+      // 档位标签：印在刻度下方，用短码（Auto/4.7k/…）避免窄盘重叠
+      textPaint.text = TextSpan(
+        text: labels[i],
+        style: TextStyle(
+          fontSize: 8.5,
+          fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+          color: isSel ? needle : ink,
+          fontFamily: 'SF Mono',
+          letterSpacing: 0.1,
+        ),
+      );
+      textPaint.layout();
+      // 标签横向居中于刻度，首尾两个贴边对齐避免出框
+      double tx;
+      if (i == 0) {
+        tx = 6.0;
+      } else if (i == totalGears - 1) {
+        tx = w - 6 - textPaint.width;
+      } else {
+        tx = x - textPaint.width / 2;
+      }
+      textPaint.paint(canvas, Offset(tx, labelY));
     }
   }
 
@@ -492,4 +508,143 @@ class _RetroScalePainter extends CustomPainter {
         oldDelegate.selectedIndex != selectedIndex ||
         oldDelegate.isLowK != isLowK;
   }
+}
+
+/// 复古旋钮：金属倒角圆盘 + 齿纹外圈 + 指示刻线 + 中心帽
+class _VintageKnob extends StatelessWidget {
+  final int index;
+  final int total;
+  final ValueChanged<int> onChanged;
+
+  const _VintageKnob({
+    required this.index,
+    required this.total,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // 旋钮角度：第一档 -135°，最后一档 +135°，共 270° 行程
+    final angle = -135.0 + (index / (total - 1)) * 270.0;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanUpdate: (d) {
+        // 拖拽：按水平位移换算档位
+        final delta = d.delta.dx;
+        if (delta.abs() < 2) return;
+        final next = (index + (delta > 0 ? 1 : -1)).clamp(0, total - 1);
+        if (next != index) onChanged(next);
+      },
+      onTapUp: (d) {
+        // 点旋钮右半边进一档，左半边退一档
+        final next = (index + (d.localPosition.dx > 32 ? 1 : -1)).clamp(0, total - 1);
+        onChanged(next);
+      },
+      child: SizedBox(
+        width: 64,
+        height: 64,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // 旋钮周围的固定刻度点（面板上印的小圆点，指示档位位置）
+            ...List.generate(total, (i) {
+              final a = (-135.0 + (i / (total - 1)) * 270.0) * 3.14159 / 180;
+              final r = 30.0;
+              final isCur = i == index;
+              return Positioned(
+                left: 32 + r * Math.cos(a) - 2,
+                top: 32 + r * Math.sin(a) - 2,
+                child: Container(
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isCur ? _RetroScalePainter.needle : DcdcTheme.border,
+                  ),
+                ),
+              );
+            }),
+            // 旋钮本体
+            Transform.rotate(
+              angle: angle * 3.14159 / 180,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const RadialGradient(
+                    center: Alignment(-0.3, -0.35),
+                    radius: 0.9,
+                    colors: [Color(0xFF4A4F58), Color(0xFF1E2228), Color(0xFF0C0E12)],
+                    stops: [0.0, 0.55, 1.0],
+                  ),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0xAA000000), offset: Offset(0, 3), blurRadius: 5),
+                    BoxShadow(color: Color(0x33FFFFFF), offset: Offset(0, -1), blurRadius: 1),
+                  ],
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // 外圈齿纹
+                    CustomPaint(size: const Size(52, 52), painter: _KnobRidgesPainter()),
+                    // 指示刻线（从中心指向 12 点）
+                    Positioned(
+                      top: 5,
+                      child: Container(
+                        width: 3,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3E9C6),
+                          borderRadius: BorderRadius.circular(1.5),
+                          boxShadow: [
+                            BoxShadow(color: const Color(0xFFF3E9C6).withValues(alpha: 0.6), blurRadius: 3),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // 中心帽
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const RadialGradient(
+                          colors: [Color(0xFF8A9099), Color(0xFF2A2E34)],
+                        ),
+                        border: Border.all(color: const Color(0xFF121418), width: 1),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 旋钮外圈齿纹（滚花效果）
+class _KnobRidgesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2 - 1.5;
+    final p = Paint()
+      ..color = const Color(0x55FFFFFF)
+      ..strokeWidth = 1.0;
+    for (int i = 0; i < 36; i++) {
+      final a = i * 3.14159 * 2 / 36;
+      canvas.drawLine(
+        Offset(c.dx + (r - 3) * Math.cos(a), c.dy + (r - 3) * Math.sin(a)),
+        Offset(c.dx + r * Math.cos(a), c.dy + r * Math.sin(a)),
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

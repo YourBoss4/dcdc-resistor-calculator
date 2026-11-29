@@ -22,7 +22,7 @@ void main() {
 
     // 默认自动出结果
     expect(find.textContaining('计算结果'), findsOneWidget);
-    expect(find.textContaining('贴装指导'), findsOneWidget);
+    expect(find.textContaining('RT 构成'), findsWidgets);
     expect(find.textContaining('当前选中方案'), findsOneWidget);
 
     // 点击 5.0V USB 预设，Vout 输入框应更新且仍出结果
@@ -86,17 +86,16 @@ void main() {
     expect(find.widgetWithText(ElevatedButton, '复制拆解配方'), findsOneWidget);
   });
 
-  testWidgets('K比例：三大工程场景切换 / 预设点选 / 高级模式 / 配方卡', (tester) async {
+  testWidgets('K比例：两大工程场景切换（ADC/EN）/ 预设点选 / 高级模式 / 配方卡', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('K 比例设计').first);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('K 结果'), findsOneWidget);
 
-    // DCDC场景胶囊点选
-    await tester.tap(find.text('3.3V@0.6V'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('K 结果'), findsOneWidget);
+    // 默认即 ADC 采样场景（K 比例页已不含 DCDC 反馈场景）
+    expect(find.text('DCDC 反馈'), findsNothing);
+    expect(find.textContaining('V_ADC = VIN / (1 + k)'), findsOneWidget);
 
     // 场景切换到 ADC 采样分压
     await tester.tap(find.text('ADC 采样'));

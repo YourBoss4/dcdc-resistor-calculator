@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../logic/dcdc_core.dart';
 import '../logic/inventory.dart';
 import '../theme.dart';
+import '../widgets/radio_panel.dart';
 import '../widgets/circuit_diagram.dart';
 import '../widgets/vintage_radio_tuner.dart';
 
@@ -170,6 +171,132 @@ class _DcdcPageState extends State<DcdcPage> {
     _calculate();
   }
 
+  /// 配方卡：奶黄读数窗（VOUT / RT / RB）+ 误差条 + RT 构成 + 复制按钮。
+  /// 收音机面板式展示当前选中方案的关键读数。
+  Widget _buildRecipeCard(DcdcResult sel) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: DcdcTheme.panel,
+          borderRadius: BorderRadius.circular(DcdcTheme.radius),
+          border: Border.all(color: DcdcTheme.accent.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 标题行：指示灯 + 方案号 + 方式徽章
+            Row(
+              children: [
+                const PilotLamp(color: DcdcTheme.signal, size: 9),
+                const SizedBox(width: 10),
+                Text(
+                  '当前选中方案 #${_selectedIndex + 1}',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: DcdcTheme.accent,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: sel.method == '单颗' ? DcdcTheme.signalBg : DcdcTheme.warnBg,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    sel.method,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: sel.method == '单颗' ? DcdcTheme.signal : DcdcTheme.warn,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // 奶黄读数窗：三个关键读数像收音机频率窗
+            Row(
+              children: [
+                Expanded(
+                  child: DialWindow(
+                    label: 'VOUT',
+                    value: sel.actualVout.toStringAsFixed(4),
+                    unit: 'V',
+                    fontSize: 22,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DialWindow(
+                    label: 'RT',
+                    value: _fmt(sel.rt),
+                    unit: 'kΩ',
+                    fontSize: 22,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DialWindow(
+                    label: 'RB',
+                    value: _fmt(sel.rb),
+                    unit: 'kΩ',
+                    fontSize: 22,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // 误差读数：按冷暖语义着色
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: DcdcTheme.errorBg(sel.errorPercent),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                    color: DcdcTheme.errorColor(sel.errorPercent).withValues(alpha: 0.5)),
+              ),
+              child: Row(children: [
+                Text(
+                  '误差 ${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(3)}%',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: DcdcTheme.errorColor(sel.errorPercent),
+                    fontFamily: 'SF Mono',
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  'K = ${(sel.rt / sel.rb).toStringAsFixed(4)}   ·   ${_calcCurrent(sel.actualVout, sel.rt, sel.rb)}',
+                  style: const TextStyle(fontSize: 12, color: DcdcTheme.muted),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'RT 构成：${sel.resistors.map(_fmt).join(sel.method == '并联' ? ' ‖ ' : ' + ')} ${sel.method}',
+              style: const TextStyle(fontSize: 13, color: DcdcTheme.text),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                ElevatedButton.icon(
+                  onPressed: _copyCurrentRecipe,
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  label: const Text('复制方案配方'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    textStyle: const TextStyle(fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
   /// 复制当前选中的具体方案配方（真实写入剪贴板）
   void _copyCurrentRecipe() {
     if (_results.isEmpty) {
@@ -242,7 +369,7 @@ class _DcdcPageState extends State<DcdcPage> {
           children: [
             // ───── 左侧：参数面板（极简新手引导） ─────
             SizedBox(
-              width: 340,
+              width: 360,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -463,105 +590,44 @@ class _DcdcPageState extends State<DcdcPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 顶部电路图（所见即所得，跟随选中行刷新）
+                  // 顶部：电路图（固定 400×250 等比）+ 配方卡左右并排，
+                  // 竖向只占 ~280，把空间留给下方结果表（原竖排时表格被挤到几乎不可见）
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-                    child: CircuitDiagram(
-                      rt: selectedResult?.rt,
-                      rb: selectedResult?.rb,
-                      vout: selectedResult?.actualVout,
-                      vfb: vfbValue,
-                      method: selectedResult?.method,
-                      rtParts: selectedResult?.resistors,
-                      rtMethod: selectedResult?.method,
-                    ),
-                  ),
-
-                  // 白话配方导读与一键复制条（新手直接看懂怎么贴片）
-                  if (selectedResult != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: DcdcTheme.panel,
-                          borderRadius: BorderRadius.circular(DcdcTheme.radius),
-                          border: Border.all(color: DcdcTheme.accent.withValues(alpha: 0.4)),
+                    child: LayoutBuilder(builder: (context, c) {
+                      // 窄面板（测试视口 / 小窗）时示意图与配方卡上下堆叠，避免溢出
+                      final stacked = c.maxWidth < 900;
+                      final diagram = Padding(
+                        padding: EdgeInsets.only(right: stacked ? 0 : 16),
+                        child: CircuitDiagram(
+                          rt: selectedResult?.rt,
+                          rb: selectedResult?.rb,
+                          vout: selectedResult?.actualVout,
+                          vfb: vfbValue,
+                          method: selectedResult?.method,
+                          rtParts: selectedResult?.resistors,
+                          rtMethod: selectedResult?.method,
                         ),
-                        child: Row(
+                      );
+                      final recipe = selectedResult == null ? null : _buildRecipeCard(selectedResult);
+                      if (stacked) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                color: DcdcTheme.signal.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(Icons.check_circle_outline, color: DcdcTheme.signal, size: 20),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Text(
-                                        '当前选中方案 #${_selectedIndex + 1}',
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: DcdcTheme.accent,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: selectedResult.method == '单颗'
-                                              ? DcdcTheme.signalBg
-                                              : DcdcTheme.warnBg,
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
-                                        child: Text(
-                                          selectedResult.method,
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: selectedResult.method == '单颗'
-                                                ? DcdcTheme.signal
-                                                : DcdcTheme.warn,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '贴装指导：RT 贴 ${_fmt(selectedResult.rt)} kΩ (${selectedResult.resistors.map(_fmt).join(selectedResult.method == '并联' ? '||' : '+')})，'
-                                    'RB 贴 ${_fmt(selectedResult.rb)} kΩ  →  分压比 K=${(selectedResult.rt / selectedResult.rb).toStringAsFixed(3)}，输出 ${selectedResult.actualVout.toStringAsFixed(3)}V '
-                                    '(误差 ${selectedResult.errorPercent >= 0 ? '+' : ''}${selectedResult.errorPercent.toStringAsFixed(2)}%，回路电流 ${_calcCurrent(selectedResult.actualVout, selectedResult.rt, selectedResult.rb)})',
-                                    style: const TextStyle(fontSize: 12, color: DcdcTheme.text, height: 1.3),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            // 快捷复制当前方案配方
-                            ElevatedButton.icon(
-                              onPressed: _copyCurrentRecipe,
-                              icon: const Icon(Icons.copy_rounded, size: 15),
-                              label: const Text('复制方案配方'),
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                textStyle: const TextStyle(fontSize: 13),
-                              ),
-                            ),
+                            Align(alignment: Alignment.centerLeft, child: diagram),
+                            if (recipe != null) ...[const SizedBox(height: 12), recipe],
                           ],
-                        ),
-                      ),
-                    ),
-
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          diagram,
+                          if (recipe != null) Expanded(child: recipe),
+                        ],
+                      );
+                    }),
+                  ),
                   // 结果统计与批量导出栏
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),

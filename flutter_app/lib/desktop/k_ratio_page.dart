@@ -65,28 +65,10 @@ class _KRatioPageState extends State<KRatioPage> {
   // ── 应用场景分类：0=DCDC反馈分压, 1=ADC采集分压, 2=芯片EN欠压锁定 ──
   int _scenarioCategory = 0;
 
+  /// K 比例页定位：纯 K 值计算器（给定 k = R1/R2 反推标准电阻对），
+  /// 典型应用是 ADC 分压采集与芯片 EN/UVLO 门限，不再含 DCDC 反馈场景
+  /// （DCDC 分压请用「DCDC 分压」页）。
   static final List<_ScenarioDef> _scenarios = [
-    _ScenarioDef(
-      title: 'DCDC 输出反馈分压设计',
-      shortTitle: 'DCDC 反馈',
-      icon: Icons.bolt,
-      formula: 'Vout = VFB × (1 + k)   [分压比 k = Vout / VFB - 1 = R1 / R2]',
-      topRailName: '输出端 VOUT',
-      tapName: '反馈引脚 FB',
-      bottomRailName: 'GND',
-      circuitFormula: 'Vout = VFB × (1 + R1/R2)',
-      deriveNote: (k) => '若芯片基准 VFB=0.8V → 实际输出 VOUT = ${(0.8 * (1 + k)).toStringAsFixed(3)}V (若VFB=0.6V则为 ${(0.6 * (1 + k)).toStringAsFixed(3)}V)',
-      presets: const [
-        _KScenarioPreset(k: 4.5, label: '3.3V@0.6V', detail: '经典低基准'),
-        _KScenarioPreset(k: 3.125, label: '3.3V@0.8V', detail: '经典通用基准'),
-        _KScenarioPreset(k: 5.25, label: '5.0V@0.8V', detail: 'USB 5V输出'),
-        _KScenarioPreset(k: 2.0, label: '1.8V@0.6V', detail: 'FPGA/DDR core'),
-        _KScenarioPreset(k: 1.25, label: '1.8V@0.8V', detail: '通用 1.8V'),
-        _KScenarioPreset(k: 1.0, label: '1.2V@0.6V', detail: '对称阻值 R1=R2'),
-        _KScenarioPreset(k: 0.5, label: '0.9V@0.6V', detail: '小Vout / K<1'),
-        _KScenarioPreset(k: 9.0, label: '5.0V@0.5V', detail: '超低基准大压差'),
-      ],
-    ),
     _ScenarioDef(
       title: 'MCU / ADC 采集分压采样',
       shortTitle: 'ADC 采样',
@@ -144,7 +126,7 @@ class _KRatioPageState extends State<KRatioPage> {
   ];
 
   // ── 基础参数 ──
-  final _kCtrl = TextEditingController(text: '4.5');
+  final _kCtrl = TextEditingController(text: '2.6364');
   final _precisionCtrl = TextEditingController(text: '1');
 
   // ── 高级模式参数 ──
@@ -454,7 +436,7 @@ class _KRatioPageState extends State<KRatioPage> {
                     const SizedBox(height: 12),
 
                     // ── 分压比参数输入与快捷 ──
-                    CardBox(
+                    CardBox(accentColor: DcdcTheme.brown,
                       title: '分压比参数 (k = R1 / R2)',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -558,7 +540,7 @@ class _KRatioPageState extends State<KRatioPage> {
                     // 高级模式展开项
                     if (_advanced) ...[
                       const SizedBox(height: 12),
-                      CardBox(
+                      CardBox(accentColor: DcdcTheme.brown,
                         title: '高级配方约束',
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1278,7 +1260,8 @@ class _DividerPainter extends CustomPainter {
 
     const cx = 200.0, topY = 32.0, fbY = 125.0, gndY = 232.0;
     const railLeft = 90.0, railRight = 310.0;
-    const boxW = 46.0, boxH = 48.0;
+    // 竖向长方形电阻符号（与分压页/移动端统一，高 > 宽）
+    const boxW = 24.0, boxH = 48.0;
 
     canvas.drawLine(const Offset(railLeft, topY), const Offset(railRight, topY), wire);
     _text(canvas, topRailName, const Offset(cx, topY - 14), DcdcTheme.text, 13, bold: true, center: true);
@@ -1289,8 +1272,8 @@ class _DividerPainter extends CustomPainter {
     final r1Rect = RRect.fromRectAndRadius(Rect.fromLTWH(cx - boxW / 2, r1Top, boxW, boxH), const Radius.circular(3));
     canvas.drawRRect(r1Rect, fill);
     canvas.drawRRect(r1Rect, wire);
-    _text(canvas, 'R1', const Offset(cx, (r1Top + r1Bottom) / 2), DcdcTheme.text, 13, center: true, bold: true);
-    _text(canvas, r1 == null ? '-- kΩ' : '${_DividerDiagram._fmt(r1!)} kΩ', const Offset(cx + 44, (r1Top + r1Bottom) / 2 - 6), DcdcTheme.accent, 12);
+    _text(canvas, 'R1', const Offset(cx + boxW / 2 + 10, (r1Top + r1Bottom) / 2 - 9), DcdcTheme.text, 13, bold: true);
+    _text(canvas, r1 == null ? '-- kΩ' : '${_DividerDiagram._fmt(r1!)} kΩ', const Offset(cx + boxW / 2 + 10, (r1Top + r1Bottom) / 2 + 2), DcdcTheme.accent, 12);
 
     canvas.drawLine(const Offset(cx, r1Bottom), const Offset(cx, fbY), wire);
 
@@ -1301,7 +1284,8 @@ class _DividerPainter extends CustomPainter {
 
     canvas.drawCircle(const Offset(cx, fbY), 12, Paint()..color = DcdcTheme.signal.withValues(alpha: 0.18));
     canvas.drawCircle(const Offset(cx, fbY), 4.5, node);
-    _text(canvas, '$tapName (k=${k == null ? '--' : k!.toStringAsFixed(3)})', const Offset(leadRight + 8, fbY - 8), DcdcTheme.signal, 11, bold: true);
+    _text(canvas, 'k=${k == null ? '--' : k!.toStringAsFixed(3)}', const Offset(cx - 22, fbY + 4), DcdcTheme.signal, 11, bold: true, align: TextAlign.right);
+    _text(canvas, tapName, const Offset(leadRight + 8, fbY - 8), DcdcTheme.signal, 11, bold: true);
 
     const r2Top = fbY + 16.0;
     const r2Bottom = r2Top + boxH;
@@ -1309,8 +1293,8 @@ class _DividerPainter extends CustomPainter {
     final r2Rect = RRect.fromRectAndRadius(Rect.fromLTWH(cx - boxW / 2, r2Top, boxW, boxH), const Radius.circular(3));
     canvas.drawRRect(r2Rect, fill);
     canvas.drawRRect(r2Rect, wire);
-    _text(canvas, 'R2', const Offset(cx, (r2Top + r2Bottom) / 2), DcdcTheme.text, 13, center: true, bold: true);
-    _text(canvas, r2 == null ? '-- kΩ' : '${_DividerDiagram._fmt(r2!)} kΩ', const Offset(cx + 44, (r2Top + r2Bottom) / 2 - 6), DcdcTheme.accent, 12);
+    _text(canvas, 'R2', const Offset(cx + boxW / 2 + 10, (r2Top + r2Bottom) / 2 - 9), DcdcTheme.text, 13, bold: true);
+    _text(canvas, r2 == null ? '-- kΩ' : '${_DividerDiagram._fmt(r2!)} kΩ', const Offset(cx + boxW / 2 + 10, (r2Top + r2Bottom) / 2 + 2), DcdcTheme.accent, 12);
 
     canvas.drawLine(const Offset(cx, r2Bottom), const Offset(cx, gndY - 16), wire);
     canvas.drawLine(const Offset(cx - 18, gndY - 16), const Offset(cx + 18, gndY - 16), wire);

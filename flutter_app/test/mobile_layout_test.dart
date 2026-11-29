@@ -4,11 +4,15 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dcdc_designer/main.dart' as app;
 import 'package:dcdc_designer/mobile_shell.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  // 移动端输入持久化依赖 SharedPreferences，测试环境需注入 mock
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   Future<void> pumpPhone(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -40,7 +44,7 @@ void main() {
     expect(find.text('目标阻值买不到单颗？拆成串并联贴片组合'), findsOneWidget);
     await tester.tap(find.text('K比例'));
     await tester.pumpAndSettle();
-    expect(find.text('给定 R1÷R2 比例，反推标准电阻对'), findsOneWidget);
+    expect(find.textContaining('给定 R1÷R2 比例'), findsOneWidget);
     await tester.tap(find.text('说明'));
     await tester.pumpAndSettle();
     expect(find.text('三步上手'), findsOneWidget);

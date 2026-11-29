@@ -36,22 +36,39 @@ class CircuitDiagram extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 400 / 250,
-      child: CustomPaint(
-        painter: _CircuitPainter(
-          rt: rt,
-          rb: rb,
-          vout: vout,
-          vfb: vfb,
-          method: method,
-          rtParts: rtParts,
-          rbParts: rbParts,
-          rtMethod: rtMethod,
-          rbMethod: rbMethod,
+    // 画布按设计稿 400×250 等比缩放：高度固定，宽度随父容器但不超过等比宽。
+    // 原 AspectRatio 在宽屏下会把电路图拉成 1100×690，非等比缩放导致电阻变形、
+    // 且挤占下方结果表空间；改用 Align + ConstrainedBox 限制实际绘制区域。
+    return LayoutBuilder(builder: (context, c) {
+      const designW = 400.0, designH = 250.0;
+      // 允许高度在 200~260 之间，宽度不够时按比例缩小
+      var h = designH;
+      var w = designW;
+      if (c.maxWidth < designW) {
+        w = c.maxWidth;
+        h = w * designH / designW;
+      }
+      return Align(
+        alignment: Alignment.center,
+        child: SizedBox(
+          width: w,
+          height: h,
+          child: CustomPaint(
+            painter: _CircuitPainter(
+              rt: rt,
+              rb: rb,
+              vout: vout,
+              vfb: vfb,
+              method: method,
+              rtParts: rtParts,
+              rbParts: rbParts,
+              rtMethod: rtMethod,
+              rbMethod: rbMethod,
+            ),
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 }
 

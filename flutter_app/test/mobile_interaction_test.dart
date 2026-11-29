@@ -10,11 +10,15 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dcdc_designer/main.dart' as app;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   Future<void> pumpPhone(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -128,5 +132,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('R1 = 19.31 kΩ   R2 = 4.3 kΩ'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('持久化：首次启动无存储时保持默认输入（E6/E24 双开，不被 false 覆盖）', (tester) async {
+    // setUp 已注入空 mock，等价于全新安装
+    await pumpPhone(tester);
+    await tester.tap(find.text('拆解'));
+    await tester.pumpAndSettle();
+    // 默认 68.75k 应能拆解出配方，证明 E6/E24 默认仍为 true
+    expect(find.text('并联 · 误差 0.000%'), findsOneWidget);
+    // 切到 12.5k 也应有结果（回归：曾因默认值被 false 覆盖导致「暂无匹配」）
+    await tester.tap(find.text('12.5k'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('12.5 kΩ'), findsWidgets);
+    expect(find.textContaining('暂无匹配'), findsNothing);
+  });
+
+  testWidgets('持久化：修改输入后「重启」，输入被恢复', (tester) async {
+    await pumpPhone(tester);
+    await tester.tap(find.text('5.0V'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('47k'));
+    await tester.pumpAndSettle();
+    // 读回 mock 中的存储，验证已写入
+    final p = await SharedPreferences.getInstance();
+    expect(p.getString('mobile.dcdc.vout'), '5.0');
+    expect(p.getBool('mobile.dcdc.hasRb'), isTrue);
+    expect(p.getDouble('mobile.dcdc.rb'), 47.0);
+
+    // 模拟重启：销毁 widget 树后重新挂载，用同一份 mock 存储
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await pumpPhone(tester);
+    final voutCtrl = (find.byType(TextField).first.evaluate().single.widget as TextField).controller!;
+    expect(voutCtrl.text, '5.0', reason: '重启后 Vout 应恢复为上次输入');
+    // 47k 档位 chip 应处于选中态（RB 固定 47k）
+    expect(find.textContaining('RB 贴 47 kΩ'), findsOneWidget);
+  });
+
+  testWidgets('复制：分压页「复制当前」与「复制全部」写入剪贴板', (tester) async {
+    await pumpPhone(tester);
+    String? clip;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        clip = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -800));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('复制当前'));
+    await tester.pumpAndSettle();
+    expect(clip, contains('【DCDC 分压电阻配方】'));
+    expect(clip, contains('RT: 68 kΩ'));
+    expect(clip, contains('RB: 22 kΩ'));
+    expect(find.textContaining('已复制当前方案配方'), findsOneWidget);
+
+    await tester.tap(find.text('复制全部'));
+    await tester.pumpAndSettle();
+    expect(clip, contains('【DCDC 分压计算结果汇总】'));
+    expect(clip, contains('#1 | Vout=3.2727V'));
   });
 }

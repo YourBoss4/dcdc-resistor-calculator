@@ -211,7 +211,7 @@ class _DisassemblePageState extends State<DisassemblePage> {
                       '手头没有非标阻值？自动拆解为最少颗数、最通用的标准电阻串并联方案',
                     ),
                     const SizedBox(height: 12),
-                    CardBox(
+                    CardBox(accentColor: DcdcTheme.green,
                       title: '拆解目标',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,7 +267,7 @@ class _DisassemblePageState extends State<DisassemblePage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    CardBox(
+                    CardBox(accentColor: DcdcTheme.green,
                       title: '允许阻值系列',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -292,7 +292,7 @@ class _DisassemblePageState extends State<DisassemblePage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    CardBox(
+                    CardBox(accentColor: DcdcTheme.green,
                       title: '排序视角',
                       padding: const EdgeInsets.all(12),
                       child: Column(

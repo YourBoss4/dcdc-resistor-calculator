@@ -972,7 +972,7 @@
           "display_text": "RT:10||680/并联 RB:10 (1.191304V, -0.724638%)"
         }
       ],
-      "execution_ms": 0
+      "execution_ms": 1
     },
     {
       "case_id": "GOLD-DC-05",
@@ -6962,7 +6962,7 @@
           "display_text": "RT:43||910/并联 RB:9.1 (3.30724V, 0.219403%)"
         }
       ],
-      "execution_ms": 22
+      "execution_ms": 26
     },
     {
       "case_id": "GOLD-DC-06",
@@ -8537,7 +8537,7 @@
           "display_text": "3.3+6.8 串联 = 10.1kΩ (1%)"
         }
       ],
-      "execution_ms": 1
+      "execution_ms": 0
     },
     {
       "case_id": "FLT-01",
@@ -8697,7 +8697,7 @@
           "display_text": "RT:47||1000/并联 RB:10 (3.29341V, -0.199705%)"
         }
       ],
-      "execution_ms": 0
+      "execution_ms": 1
     },
     {
       "case_id": "FLT-03",
@@ -8968,7 +8968,7 @@
           "display_text": "RT:4.7+10/串联 RB:4.7 (3.302128V, 0.064475%)"
         }
       ],
-      "execution_ms": 1
+      "execution_ms": 0
     },
     {
       "case_id": "DC-03",
@@ -15068,7 +15068,7 @@
           "display_text": "RT:43||910/并联 RB:9.1 (3.30724V, 0.219403%)"
         }
       ],
-      "execution_ms": 17
+      "execution_ms": 18
     },
     {
       "case_id": "DC-06",
@@ -18864,7 +18864,7 @@
           "display_text": "1.62||2.55 并联 = 0.991kΩ (0.9%)"
         }
       ],
-      "execution_ms": 8
+      "execution_ms": 10
     },
     {
       "case_id": "DS-02",
@@ -19003,7 +19003,7 @@
           "display_text": "36+560 串联 = 596kΩ (0.666667%)"
         }
       ],
-      "execution_ms": 1
+      "execution_ms": 0
     },
     {
       "case_id": "DS-03",
@@ -20070,7 +20070,7 @@
           "display_text": "R1=33.66 R2=33 k=NaN"
         }
       ],
-      "execution_ms": 0
+      "execution_ms": 1
     },
     {
       "case_id": "KR-03",
@@ -22932,7 +22932,7 @@
           "display_text": "RT:4.7+10/串联 RB:4.7 (3.302128V, 0.064475%)"
         }
       ],
-      "execution_ms": 1
+      "execution_ms": 0
     },
     {
       "case_id": "GOLD-DC-13",
@@ -24987,7 +24987,7 @@
           "display_text": "RT:47+470/串联 RB:100 (4.936V, 49.575758%)"
         }
       ],
-      "execution_ms": 0
+      "execution_ms": 1
     },
     {
       "case_id": "GOLD-DS-04",
