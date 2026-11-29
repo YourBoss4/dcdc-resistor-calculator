@@ -249,16 +249,24 @@ class _DcdcPageState extends State<DcdcPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text('K=${(sel.rt / sel.rb).toStringAsFixed(3)}',
-                  style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
-              const Spacer(),
-              ElevatedButton.icon(
-                onPressed: _copyCurrentRecipe,
-                icon: const Icon(Icons.copy_rounded, size: 14),
-                label: const Text('复制方案配方', style: TextStyle(fontSize: 12)),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  minimumSize: const Size(0, 0),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text('K=${(sel.rt / sel.rb).toStringAsFixed(3)}',
+                      style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
+                ),
+              ),
+              const SizedBox(width: 6),
+              FittedBox(
+                child: ElevatedButton.icon(
+                  onPressed: _copyCurrentRecipe,
+                  icon: const Icon(Icons.copy_rounded, size: 14),
+                  label: const Text('复制方案配方', style: TextStyle(fontSize: 12)),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    minimumSize: const Size(0, 0),
+                  ),
                 ),
               ),
             ]),
@@ -607,16 +615,36 @@ class _DcdcPageState extends State<DcdcPage> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            if (recipe != null) recipe,
+                            const SizedBox(height: 12),
                             Align(alignment: Alignment.centerLeft, child: diagram),
-                            if (recipe != null) ...[const SizedBox(height: 12), recipe],
                           ],
                         );
                       }
+                      // 按用户画板：当前选中方案在左，电路示意图在右
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          diagram,
-                          if (recipe != null) Expanded(child: recipe),
+                          if (recipe != null)
+                            SizedBox(width: 300, child: recipe),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 24),
+                                child: CircuitDiagram(
+                                  rt: selectedResult?.rt,
+                                  rb: selectedResult?.rb,
+                                  vout: selectedResult?.actualVout,
+                                  vfb: vfbValue,
+                                  method: selectedResult?.method,
+                                  rtParts: selectedResult?.resistors,
+                                  rtMethod: selectedResult?.method,
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       );
                     }),
