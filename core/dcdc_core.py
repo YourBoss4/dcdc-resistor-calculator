@@ -5,12 +5,12 @@ DCDC 电阻设计器 —— 统一算法核心 (Python)
 
 定位：本文件是全项目【唯一的 Python 算法真源】，逐函数移植自
       miniprogram/utils/calc.js（该实现与网页 V4 mobile 65KB、Flutter
-      lib/logic/dcdc_calc.dart 三方一致，含 4 处已验证修复）。
+      lib/logic/dcdc_core.dart 三方一致，含 4 处已验证修复）。
 
 四端对照（改算法时四端必须同步，并跑 tests/compare.py 对拍）：
     Web   : web/index.html                     (内联 JS，函数名对应 camelCase)
     Mini  : miniprogram/utils/calc.js          (真源)
-    Flutter: android/lib/logic/dcdc_calc.dart  (Dart)
+    Flutter: flutter_app/lib/logic/dcdc_core.dart  (Dart)
     Python: 本文件 dcdc_core.py                (snake_case)
 
 单位约定（四端统一）：
@@ -330,7 +330,13 @@ def calculate_dcdc_resistors(vout, vfb, tolerance=3.0, custom_e6=None,
     rt_candidates = get_rt_candidates(custom_e6, inventory=inventory)
     ideal_ratio = (vout / vfb) - 1
     rb_values = get_rb_values(rb_mode, custom_rb, inventory=inventory)
-    lower_bound = 0.0 if tolerance == 0 else -1.0
+    # bug#6（2026-11-20 四端同步修复）：容差边界浮点噪声会把精确解拒之门外。
+    # 例：0.6*(1+10/20)=0.8999999999999999 → ep=-1.2e-14 < 0，K=0.5 的教科书解
+    # （10k 单颗）在 tolerance=0 时静默消失；ep=1.0000000000000195 > 1 同理。
+    # EPS=1e-9 个百分点（1e-11 相对值）比网格相邻解的最小间隔小 8 个数量级，
+    # 只吸收浮点噪声，绝不会引入伪解。四端（py/js/web/dart）必须同步此修复。
+    _EP_EPS = 1e-9
+    lower_bound = (0.0 if tolerance == 0 else -1.0) - _EP_EPS
     results = []
 
     for rb in rb_values:
@@ -339,7 +345,7 @@ def calculate_dcdc_resistors(vout, vfb, tolerance=3.0, custom_e6=None,
             actual_vout = vfb * (1.0 + rt / rb)
             error_mv = (actual_vout - vout) * 1000
             error_percent = ((actual_vout - vout) / vout) * 100
-            if lower_bound <= error_percent <= tolerance:
+            if lower_bound <= error_percent <= tolerance + _EP_EPS:
                 resistors = candidate["resistors"]
                 results.append({
                     "rt": rt, "rb": rb, "actual_vout": actual_vout,
@@ -458,7 +464,8 @@ def disassemble_resistor(target, precision, e6=False, e12=False, e24=False,
 
 def find_k_ratio_resistors(k, precision=0.001, r2_min=RB_EXTENDED_MIN,
                            r2_max=RB_EXTENDED_MAX, r1_min=5.0, r1_max=1500.0,
-                           multi_offset=True, strict_k=False):
+                           multi_offset=True, strict_k=False,
+                           r2_grid=None, r1_grid=None):
     """K 比例设计：给定 k = R1/R2，反推满足比例的电阻对。
 
     移植自 tools/k_ratio_calculator.html（原"分压比例计算工具.html"）。
@@ -467,6 +474,13 @@ def find_k_ratio_resistors(k, precision=0.001, r2_min=RB_EXTENDED_MIN,
         [k-0.01, k, k+0.01, k+0.02, k+0.03]
     并对每个档位判误差、输出实际达到的 k，意在给工程师多个接近目标的档位可选。
     默认 multi_offset=True 原样复刻；strict_k=True 为可选严格模式（非默认）。
+
+    系列收紧（2026-11-20，可选增强，默认不影响跨端口径）：
+        r2_grid: R2 候选网格（None = ARRAY24 默认口径）；
+        r1_grid: R1 允许网格（None = 任意计算值默认口径；给定则 R1 必须命中网格，
+                 实现"R1/R2 都只能用大宗料"的收紧——如传 E6 展开表）。
+        单颗口径收紧统计：E24@1% 100% → E12@1% 57% → E6@1% 26%（需高级模式
+        两颗串/并联组合兜底，见 solve_k_ratio_advanced 的 use_e6）。
 
     Args:
         k: 目标比例 (R1/R2)，必须 > 0
@@ -485,7 +499,14 @@ def find_k_ratio_resistors(k, precision=0.001, r2_min=RB_EXTENDED_MIN,
     # 严格对齐用户原始"分压比例计算工具.html"的 find_k_resistors：
     # R2 从原始 array24 展开表取值（不是 E24_BASE 自行展开，避免多出 11/13/16 等值）
     full_e24 = list(ARRAY24)
-    r2_candidates = [r for r in ARRAY24 if r2_min <= r <= r2_max]
+    r2_source = list(r2_grid) if r2_grid else list(ARRAY24)
+    r2_candidates = [r for r in r2_source if r2_min <= r <= r2_max]
+    r1_grid_set = set(r1_grid) if r1_grid else None
+
+    def _hit_grid(value):
+        """网格命中判定（相对容差 1e-9，只吸收浮点噪声）。"""
+        return any(abs(value - g) <= 1e-9 * max(1.0, abs(g)) for g in r1_grid_set)
+
     # 原工具的不对称多档位（负向 1 档，正向 3 档）
     k_targets = ([round(k - 0.01, 6), k, round(k + 0.01, 6),
                   round(k + 0.02, 6), round(k + 0.03, 6)]
@@ -499,6 +520,8 @@ def find_k_ratio_resistors(k, precision=0.001, r2_min=RB_EXTENDED_MIN,
         for r2 in r2_candidates:
             r1 = round(r2 * target_k * 1000) / 1000
             if not (r1_min <= r1 <= r1_max):
+                continue
+            if r1_grid_set is not None and not _hit_grid(r1):
                 continue
             actual_k = r1 / r2
             denominator = k if strict_k else target_k
@@ -637,7 +660,11 @@ def build_resistor_combinations(available_values, forbidden=None,
     table = {}
 
     def add(resistance_kohm, method, parts):
-        rounded = round(resistance_kohm, 3)
+        # bug#7（2026-11-24）：必须用 _round3（四舍五入，+1e-12 偏置），
+        # 与 JS Math.round 和 Dart (x*1000).round()/1000 对齐。裸 round(x,3)
+        # 是银行家舍入（half-even），对 33‖47=19.3875 会得 19.387，与 JS 的
+        # 19.388 分歧，导致 K 高级求解跨端结果集合不同。
+        rounded = _round3(resistance_kohm)
         if rounded <= 0:
             return
         table.setdefault(rounded, []).append(
@@ -675,7 +702,7 @@ def build_resistor_combinations(available_values, forbidden=None,
 
 def solve_k_ratio_advanced(target_k, tolerance=0.0,
                            user_values=None, forbidden=None,
-                           use_e24=True, use_e96=False,
+                           use_e24=True, use_e96=False, use_e6=False,
                            r1_bounds=(5.0, 1500.0), r2_bounds=(4.0, 100.0),
                            max_parts=2,
                            r1_allow_series=True, r1_allow_parallel=True,
@@ -692,6 +719,8 @@ def solve_k_ratio_advanced(target_k, tolerance=0.0,
         user_values: 用户数组（前面的优先）；有值时自动启用
         forbidden: 禁止使用的元件清单（候选生成阶段过滤）
         use_e24/use_e96: 是否启用标准 E24 / E96 数组
+        use_e6: 是否启用 E6 大宗料展开（2026-11-20 收紧需求：只用大宗料时
+                关闭 use_e24/use_e96、仅开此项）
         r1_bounds/r2_bounds: R1/R2 取值上下限 (kΩ)
         max_parts: 元件数量约束（对应需求下拉，默认 2）：
                    1 = 只用单颗；2 = 单颗+两串+两并；3 = 再加三并
@@ -721,9 +750,11 @@ def solve_k_ratio_advanced(target_k, tolerance=0.0,
     forbidden_set = set(forbidden or [])
     user_values = [v for v in (user_values or []) if v > 0 and isfinite(v)
                    and v not in forbidden_set]
+    e6_grid = generate_res_array(E6_BASE) if use_e6 else []
     pool = list(dict.fromkeys(user_values +
                               (ARRAY24 if use_e24 else []) +
-                              (ARRAY96 if use_e96 else [])))
+                              (ARRAY96 if use_e96 else []) +
+                              e6_grid))
 
     def priority(value):
         if value in user_values:
@@ -758,9 +789,14 @@ def solve_k_ratio_advanced(target_k, tolerance=0.0,
         import bisect
         r1_values = sorted(r1_table.keys())
         found = []
-        for r2_value, r2_ways in r2_table.items():
+        # bug#7（2026-11-24）：r2 遍历顺序必须显式数值升序，与 JS 端
+        # Object.keys().map(Number) 的整数键强制升序行为对齐。否则 Python
+        # dict 插入序（整数/非整数键分段）与 JS 数值升序不一致，导致并列项
+        # 截断位置偏移（max_results=200 时结果集合都不同）。
+        for r2_value in sorted(r2_table.keys()):
             if not (r2_bounds[0] <= r2_value <= r2_bounds[1]):
                 continue
+            r2_ways = r2_table[r2_value]
             target_r1 = target_k * r2_value
             lo = target_r1 * (1 - tolerance)
             hi = target_r1 * (1 + tolerance)

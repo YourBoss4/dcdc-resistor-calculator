@@ -87,7 +87,7 @@ HW_clac/
 | **算法真源** | `miniprogram/utils/calc.js` | 纯函数、无 DOM；含全部修复 |
 | Python | `core/dcdc_core.py` | 逐函数移植 calc.js |
 | Web | `web/index.html` | V4 65KB（2026-09-08），含 4 处修复 |
-| **Flutter（主程序）** | `flutter_app/lib/logic/dcdc_calc.dart` | 与小程序一致 |
+| **Flutter（主程序）** | `flutter_app/lib/logic/dcdc_core.dart` | 与小程序一致 |
 
 四端通过 `tests/compare.py` 自动对拍（22 项 0 差异）。**改算法必须四端同步并跑对拍。**
 
@@ -149,6 +149,10 @@ python3 tests/compare.py                        # 跨端逐条判定（14 DCDC +
 ```
 
 黄金用例集见 `tests/golden_cases.json`；浮点判定容差 1e-4。
+
+**黄金解速查表**：`docs/黄金解速查表.md`（由 `python3 tests/export_golden_solutions.py` 从全网格遍历提炼）——
+75 个误差=0% 的 G0 黄金场景（如 3.3V@0.6V → 22+68/20k、3.3V@0.8V → 100‖220/22k、5.0V@0.6V → 220‖220/15k）
+与 159 个 |误差|≤0.5% 的 G1 准黄金场景，可直接抄进原理图。
 
 ---
 

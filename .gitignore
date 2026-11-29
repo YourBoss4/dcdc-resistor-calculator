@@ -31,3 +31,6 @@ _archive/
 .idea/
 *.swp
 *~
+
+# ZCode 会话目录
+.zcode/
