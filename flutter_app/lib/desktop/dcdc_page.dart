@@ -31,7 +31,6 @@ class _DcdcPageState extends State<DcdcPage> {
   double? _fixedRb;
 
   // ── 展开高级配置 ──
-  bool _showAdvanced = false;
   String _rbMode = rbModeCommon;
   String _inventoryName = 'R50W_E24_plus';
 
@@ -171,67 +170,40 @@ class _DcdcPageState extends State<DcdcPage> {
     _calculate();
   }
 
-  /// 快捷指定下偏置 RB，自动重新计算
-  void _selectFixedRb(double? rb) {
-    setState(() => _fixedRb = rb);
-    _calculate();
-  }
 
-  /// 配方卡：奶黄读数窗（VOUT / RT / RB）+ 误差条 + RT 构成 + 复制按钮。
-  /// 收音机面板式展示当前选中方案的关键读数。
+  /// 当前选中方案卡（窄列布局，适配画板 15% 宽定位）
   Widget _buildRecipeCard(DcdcResult sel) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
           color: DcdcTheme.panel,
           borderRadius: BorderRadius.circular(DcdcTheme.radius),
           border: Border.all(color: DcdcTheme.accent.withValues(alpha: 0.4)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 标题行：指示灯 + 方案号 + 方式徽章
-            Row(
-              children: [
-                const PilotLamp(color: DcdcTheme.signal, size: 9),
-                const SizedBox(width: 10),
-                Text(
-                  '当前选中方案 #${_selectedIndex + 1}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: DcdcTheme.accent,
-                  ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 标题：指示灯 + 方案号（方式徽章挤到第二行省略）
+              Row(children: [
+                const PilotLamp(color: DcdcTheme.signal, size: 7),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text('当前选中方案 #${_selectedIndex + 1}',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                          color: DcdcTheme.accent),
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: sel.method == '单颗' ? DcdcTheme.signalBg : DcdcTheme.warnBg,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    sel.method,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: sel.method == '单颗' ? DcdcTheme.signal : DcdcTheme.warn,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // 紧凑 KV 读数行：与示意图同高对齐，节省纵向空间
-            _kv('VOUT', '${sel.actualVout.toStringAsFixed(4)} V', DcdcTheme.text),
-            _kv('RT', '${_fmt(sel.rt)} kΩ', DcdcTheme.accent),
-            _kv('RB', '${_fmt(sel.rb)} kΩ', DcdcTheme.accent),
-            _kv('用料', sel.resistors.map(_fmt).join(sel.method == '并联' ? ' ‖ ' : ' + '), DcdcTheme.text),
-            const SizedBox(height: 8),
-            // 误差 + K + 复制按钮 一行
-            Row(children: [
+              ]),
+              const SizedBox(height: 6),
+              _kv('VOUT', '${sel.actualVout.toStringAsFixed(4)} V', DcdcTheme.text),
+              _kv('RT', '${_fmt(sel.rt)} kΩ', DcdcTheme.accent),
+              _kv('RB', '${_fmt(sel.rb)} kΩ', DcdcTheme.accent),
+              _kv('用料', sel.resistors.map(_fmt).join(sel.method == '并联' ? '‖' : '+'), DcdcTheme.text),
+              _kv('K', (sel.rt / sel.rb).toStringAsFixed(3), DcdcTheme.muted),
+              const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
                   color: DcdcTheme.errorBg(sel.errorPercent),
                   borderRadius: BorderRadius.circular(4),
@@ -239,38 +211,25 @@ class _DcdcPageState extends State<DcdcPage> {
                       color: DcdcTheme.errorColor(sel.errorPercent).withValues(alpha: 0.5)),
                 ),
                 child: Text(
-                  '误差 ${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(2)}%',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: DcdcTheme.errorColor(sel.errorPercent),
-                    fontFamily: 'SF Mono',
-                  ),
+                  '${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(2)}%',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+                      color: DcdcTheme.errorColor(sel.errorPercent), fontFamily: 'SF Mono'),
+                  textAlign: TextAlign.center,
                 ),
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text('K=${(sel.rt / sel.rb).toStringAsFixed(3)}',
-                      style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
+              const SizedBox(height: 6),
+              ElevatedButton.icon(
+                onPressed: _copyCurrentRecipe,
+                icon: const Icon(Icons.copy_rounded, size: 13),
+                label: const Text('复制方案配方', style: TextStyle(fontSize: 11)),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  minimumSize: const Size(0, 0),
+                  textStyle: const TextStyle(fontSize: 11),
                 ),
               ),
-              const SizedBox(width: 6),
-              FittedBox(
-                child: ElevatedButton.icon(
-                  onPressed: _copyCurrentRecipe,
-                  icon: const Icon(Icons.copy_rounded, size: 14),
-                  label: const Text('复制方案配方', style: TextStyle(fontSize: 12)),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    minimumSize: const Size(0, 0),
-                  ),
-                ),
-              ),
-            ]),
-          ],
+            ],
+          ),
         ),
       );
 
@@ -356,394 +315,194 @@ class _DcdcPageState extends State<DcdcPage> {
     final selectedResult = _results.isEmpty
         ? null
         : _results[_selectedIndex.clamp(0, _results.length - 1)];
-
     final vfbValue = selectedResult == null
         ? null
         : double.tryParse(_vfbCtrl.text.trim());
 
-    return Scaffold(
-      backgroundColor: DcdcTheme.canvas,
-      body: SafeArea(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ───── 左侧：参数面板（极简新手引导） ─────
-            SizedBox(
-              width: 380,
+    return LayoutBuilder(builder: (context, box) {
+      final W = box.maxWidth, H = box.maxHeight;
+      // 百分比定位：坐标来自用户画板（相对 DcdcPage 区域）
+      Widget at(double l, double t, double w, double h, Widget child) => Positioned(
+            left: W * l,
+            top: H * t,
+            width: W * w,
+            height: H * h,
+            child: ClipRect(child: child),
+          );
+
+      final voutBox = CardBox(
+        padding: const EdgeInsets.all(10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(controller: _voutCtrl, inputFormatters: numberInput,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: DcdcTheme.valueStyle,
+              decoration: const InputDecoration(labelText: '目标输出电压 Vout (V)', isDense: true),
+              onSubmitted: (_) => _calculate()),
+          const SizedBox(height: 6),
+          _voutPresets(),
+        ]),
+      );
+      final vfbBox = CardBox(
+        padding: const EdgeInsets.all(10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(controller: _vfbCtrl, inputFormatters: numberInput,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: DcdcTheme.valueStyle,
+              decoration: const InputDecoration(labelText: '芯片反馈基准 VFB (V)', isDense: true),
+              onSubmitted: (_) => _calculate()),
+          const SizedBox(height: 6),
+          _vfbPresets(),
+        ]),
+      );
+      final recipeBox = selectedResult == null
+          ? const SizedBox.shrink()
+          : _buildRecipeCard(selectedResult);
+      final diagramBox = selectedResult == null
+          ? const SizedBox.shrink()
+          : Container(
+              decoration: BoxDecoration(
+                color: DcdcTheme.panel,
+                borderRadius: BorderRadius.circular(DcdcTheme.radius),
+                border: Border.all(color: DcdcTheme.border),
+              ),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _PurposeNote(
-                      Icons.tune,
-                      '输入 Vout 与 VFB，自动求解 RT/RB 分压组合',
-                    ),
-                    const SizedBox(height: 12),
-
-                    // 1. 核心目标参数
-                    CardBox(
-                      title: '核心目标参数',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Vout 输入
-                          TextField(
-                            controller: _voutCtrl,
-                            inputFormatters: numberInput,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            style: DcdcTheme.valueStyle,
-                            decoration: const InputDecoration(
-                              labelText: '目标输出电压 Vout (V)',
-                              hintText: '例：3.3 或 5.0',
-                            ),
-                            onSubmitted: (_) => _calculate(),
-                          ),
-                          const SizedBox(height: 8),
-                          // Vout 快捷胶囊行
-                          _voutPresets(),
-                          const SizedBox(height: 14),
-
-                          // VFB 输入
-                          TextField(
-                            controller: _vfbCtrl,
-                            inputFormatters: numberInput,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            style: DcdcTheme.valueStyle,
-                            decoration: const InputDecoration(
-                              labelText: '芯片反馈基准 VFB (V)',
-                              hintText: '查芯片手册，常见 0.8 或 0.6',
-                            ),
-                            onSubmitted: (_) => _calculate(),
-                          ),
-                          const SizedBox(height: 8),
-                          // VFB 快捷胶囊行
-                          _vfbPresets(),
-                          const SizedBox(height: 14),
-
-                          // 指定 RB（复古收音机调谐波段滑块）
-                          VintageRadioTuner(
-                            selectedRb: _fixedRb,
-                            onRbChanged: _selectFixedRb,
-                            isLowK: (() {
-                              final vo = double.tryParse(_voutCtrl.text.trim());
-                              final vf = double.tryParse(_vfbCtrl.text.trim());
-                              return vo != null && vf != null && vf > 0 && vo > vf && (vo / vf - 1.0) < 1.0;
-                            })(),
-                          ),
-                          const SizedBox(height: 14),
-
-                          // 容差输入与快捷
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _tolCtrl,
-                                  inputFormatters: numberInput,
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  style: DcdcTheme.valueStyle,
-                                  decoration: const InputDecoration(
-                                    labelText: '容差 (%)',
-                                  ),
-                                  onSubmitted: (_) => _calculate(),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              _tolChip('0.5%'),
-                              const SizedBox(width: 4),
-                              _tolChip('1%'),
-                              const SizedBox(width: 4),
-                              _tolChip('3%'),
-                            ],
-                          ),
-
-                          // 实时工程推导卡：K 比例与 RT 构成
-                          _kDerivationCard(),
-
-                          if (_validationWarning != null) ...[
-                            const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: DcdcTheme.warnBg,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: DcdcTheme.warn.withValues(alpha: 0.5)),
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(Icons.info_outline, size: 16, color: DcdcTheme.warn),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      _validationWarning!,
-                                      style: const TextStyle(fontSize: 11, color: DcdcTheme.warn, height: 1.3),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // 开始计算大按钮
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _calculate,
-                        icon: const Icon(Icons.calculate_outlined, size: 18),
-                        label: const Text('开始计算'),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // 高级物料与库存配置（自定义折叠，避免ListTile嵌套断言）
-                    CardBox(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          InkWell(
-                            onTap: () => setState(() => _showAdvanced = !_showAdvanced),
-                            borderRadius: BorderRadius.circular(6),
-                            child: Row(
-                              children: [
-                                const Text(
-                                  '高级物料与库存配置',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: DcdcTheme.muted,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Icon(
-                                  _showAdvanced
-                                      ? Icons.keyboard_arrow_up
-                                      : Icons.keyboard_arrow_down,
-                                  size: 18,
-                                  color: DcdcTheme.muted,
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (_showAdvanced) ...[
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _customE6Ctrl,
-                              style: DcdcTheme.valueStyle,
-                              decoration: const InputDecoration(
-                                labelText: '补充私有阻值 (kΩ, 逗号分隔)',
-                                hintText: '例：33, 47, 68',
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text('RB 搜索模式', style: DcdcTheme.labelStyle),
-                            const SizedBox(height: 6),
-                            SegmentedButton<String>(
-                              segments: const [
-                                ButtonSegment(value: rbModeCommon, label: Text('常用5值')),
-                                ButtonSegment(value: rbModeExtended, label: Text('扩展')),
-                                ButtonSegment(value: rbModeInventory, label: Text('库存物料')),
-                              ],
-                              selected: {_rbMode},
-                              onSelectionChanged: (selected) {
-                                if (selected.isNotEmpty) {
-                                  setState(() => _rbMode = selected.first);
-                                  _calculate();
-                                }
-                              },
-                            ),
-                            if (_rbMode == rbModeInventory) ...[
-                              const SizedBox(height: 10),
-                              DropdownButton<String>(
-                                value: _inventoryName,
-                                isExpanded: true,
-                                items: INVENTORIES.keys
-                                    .map((k) => DropdownMenuItem<String>(
-                                          value: k,
-                                          child: Text(k, style: DcdcTheme.valueStyle),
-                                        ))
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) {
-                                    setState(() => _inventoryName = v);
-                                    _calculate();
-                                  }
-                                },
-                              ),
-                            ],
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
+                child: CircuitDiagram(
+                  rt: selectedResult.rt,
+                  rb: selectedResult.rb,
+                  vout: selectedResult.actualVout,
+                  vfb: vfbValue,
+                  method: selectedResult.method,
+                  rtParts: selectedResult.resistors,
+                  rtMethod: selectedResult.method,
                 ),
               ),
-            ),
-
-            // ───── 右侧：电路图 + 白话配方 + 联动结果表格 ─────
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 顶部：电路图（固定 400×250 等比）+ 配方卡左右并排，
-                  // 竖向只占 ~280，把空间留给下方结果表（原竖排时表格被挤到几乎不可见）
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-                    child: LayoutBuilder(builder: (context, c) {
-                      // 只有在极窄面板（<520px，几乎不可能出现）才上下堆叠，
-                      // 否则一律左右并排：示意图 + 方案卡同行，充分利用横向空间。
-                      final stacked = c.maxWidth < 520;
-                      final diagram = Padding(
-                        padding: EdgeInsets.only(right: stacked ? 0 : 16),
-                        child: CircuitDiagram(
-                          rt: selectedResult?.rt,
-                          rb: selectedResult?.rb,
-                          vout: selectedResult?.actualVout,
-                          vfb: vfbValue,
-                          method: selectedResult?.method,
-                          rtParts: selectedResult?.resistors,
-                          rtMethod: selectedResult?.method,
-                        ),
-                      );
-                      final recipe = selectedResult == null ? null : _buildRecipeCard(selectedResult);
-                      if (stacked) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (recipe != null) recipe,
-                            const SizedBox(height: 12),
-                            Align(alignment: Alignment.centerLeft, child: diagram),
-                          ],
-                        );
-                      }
-                      // 按用户画板：当前选中方案在左，电路示意图在右
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (recipe != null)
-                            SizedBox(width: 300, child: recipe),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 24),
-                                child: CircuitDiagram(
-                                  rt: selectedResult?.rt,
-                                  rb: selectedResult?.rb,
-                                  vout: selectedResult?.actualVout,
-                                  vfb: vfbValue,
-                                  method: selectedResult?.method,
-                                  rtParts: selectedResult?.resistors,
-                                  rtMethod: selectedResult?.method,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    }),
-                  ),
-                  // 结果统计与批量导出栏
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
-                    child: Row(
-                      children: [
-                        Text(
-                          '计算结果 ${_results.length} 组  (点击任意一行可在上方切换电路图与配方)',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: DcdcTheme.muted,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                        const Spacer(),
-                        OutlinedButton.icon(
-                          onPressed: _exportAll,
-                          icon: const Icon(Icons.ios_share_outlined, size: 15),
-                          label: const Text('导出全部结果'),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // 结果表格（支持点击高亮联动）
-                  Expanded(
-                    child: _results.isEmpty
-                        ? const Center(
-                            child: Text(
-                              '暂无匹配方案，可调整目标电压或放宽容差',
-                              style: TextStyle(color: DcdcTheme.muted),
-                            ),
-                          )
-                        : ResultTable(
-                            headers: const [
-                              '#', 'RT (kΩ)', 'RB (kΩ)', '实际Vout (V)',
-                              '误差 (mV)', '误差 (%)', '回路电流', '方式', '用料'
-                            ],
-                            selectedIndex: _selectedIndex,
-                            onRowSelected: (idx) {
-                              setState(() => _selectedIndex = idx);
-                            },
-                            rows: [
-                              for (int i = 0; i < _results.length; i++)
-                                () {
-                                  final r = _results[i];
-                                  final idiv = _calcCurrent(r.actualVout, r.rt, r.rb);
-                                  return [
-                                    '${i + 1}',
-                                    _fmt(r.rt),
-                                    _fmt(r.rb),
-                                    r.actualVout.toStringAsFixed(4),
-                                    r.errorMv.toStringAsFixed(1),
-                                    '${r.errorPercent >= 0 ? '+' : ''}'
-                                        '${r.errorPercent.toStringAsFixed(3)}%',
-                                    idiv,
-                                    r.method,
-                                    r.resistors.map(_fmt).join(
-                                        r.method == '并联' ? '||' : '+'),
-                                  ];
-                                }(),
-                            ],
-                            errorColumn: 5,
-                            sortKeys: [
-                              for (final r in _results)
-                                [
-                                  null, // # 列点击恢复原始顺序
-                                  r.rt,
-                                  r.rb,
-                                  r.actualVout,
-                                  r.errorMv,
-                                  r.errorPercent,
-                                  _currentUa(r.actualVout, r.rt, r.rb),
-                                  null, // 方式（字符串列不排）
-                                  null, // 用料（字符串列不排）
-                                ],
-                            ],
-                            rowErrorKinds: [
-                              for (final r in _results)
-                                r.errorMv.abs() < 1e-3
-                                    ? 'zero'
-                                    : (r.errorMv > 0 ? 'pos' : 'neg'),
-                            ],
-                            rowErrorPercents: [
-                              for (final r in _results) r.errorPercent,
-                            ],
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            );
+      final tolBox = CardBox(
+        padding: const EdgeInsets.all(8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(controller: _tolCtrl, inputFormatters: numberInput,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: DcdcTheme.valueStyle,
+              decoration: const InputDecoration(labelText: '容差 (%)', isDense: true),
+              onSubmitted: (_) => _calculate()),
+          const SizedBox(height: 4),
+          Wrap(spacing: 3, children: [
+            _tolChip('0.5%'), _tolChip('1%'), _tolChip('3%'),
+          ]),
+        ]),
+      );
+      final calcBox = Center(
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+              onPressed: _calculate,
+              icon: const Icon(Icons.calculate_outlined, size: 18),
+              label: const Text('开始计算')),
         ),
-      ),
-    );
+      );
+      final tunerBox = CardBox(
+        padding: const EdgeInsets.all(10),
+        child: VintageRadioTuner(
+          selectedRb: _fixedRb,
+          onRbChanged: (rb) { setState(() => _fixedRb = rb); _calculate(); },
+          isLowK: (() {
+            final vo = double.tryParse(_voutCtrl.text.trim());
+            final vf = double.tryParse(_vfbCtrl.text.trim());
+            return vo != null && vf != null && vf > 0 && vo > vf && (vo / vf - 1.0) < 1.0;
+          })(),
+        ),
+      );
+      // 工程推导卡（小 Vout 场景显示 K<1 提示）
+      final deriveBox = _kDerivationCard();
+      final resultBox = Container(
+        decoration: BoxDecoration(
+          color: DcdcTheme.panel,
+          borderRadius: BorderRadius.circular(DcdcTheme.radius),
+          border: Border.all(color: DcdcTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+            child: Row(children: [
+              Expanded(child: Text('计算结果 ${_results.length} 组',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                      color: DcdcTheme.muted))),
+              OutlinedButton.icon(
+                onPressed: _exportAll,
+                icon: const Icon(Icons.ios_share_outlined, size: 14),
+                label: const Text('导出全部结果', style: TextStyle(fontSize: 12)),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 0),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
+              ),
+            ]),
+          ),
+          Expanded(
+            child: _results.isEmpty
+                ? const Center(child: Text('暂无匹配方案', style: TextStyle(color: DcdcTheme.muted)))
+                : ResultTable(
+                    headers: const [
+                      '#', 'RT (kΩ)', 'RB (kΩ)', '实际Vout (V)',
+                      '误差 (mV)', '误差 (%)', '回路电流', '方式', '用料'
+                    ],
+                    selectedIndex: _selectedIndex,
+                    onRowSelected: (idx) => setState(() => _selectedIndex = idx),
+                    rows: [
+                      for (int i = 0; i < _results.length; i++)
+                        () {
+                          final r = _results[i];
+                          return [
+                            '${i + 1}',
+                            _fmt(r.rt),
+                            _fmt(r.rb),
+                            r.actualVout.toStringAsFixed(4),
+                            r.errorMv.toStringAsFixed(1),
+                            '${r.errorPercent >= 0 ? '+' : ''}${r.errorPercent.toStringAsFixed(3)}%',
+                            _calcCurrent(r.actualVout, r.rt, r.rb),
+                            r.method,
+                            r.resistors.map(_fmt).join(r.method == '并联' ? '||' : '+'),
+                          ];
+                        }(),
+                    ],
+                    errorColumn: 5,
+                    sortKeys: [
+                      for (final r in _results)
+                        [null, r.rt, r.rb, r.actualVout, r.errorMv, r.errorPercent,
+                         _currentUa(r.actualVout, r.rt, r.rb), null, null],
+                    ],
+                    rowErrorKinds: [
+                      for (final r in _results)
+                        r.errorMv.abs() < 1e-3 ? 'zero' : (r.errorMv > 0 ? 'pos' : 'neg'),
+                    ],
+                    rowErrorPercents: [for (final r in _results) r.errorPercent],
+                  ),
+          ),
+        ]),
+      );
+
+      return Stack(children: [
+        // 行2：Vout / VFB / 当前方案 / 电路示意图
+        at(0, 0.02, 0.238, 0.30, voutBox),
+        at(0.243, 0.02, 0.237, 0.30, vfbBox),
+        at(0.507, 0.02, 0.153, 0.30, recipeBox),
+        at(0.671, 0.02, 0.321, 0.30, diagramBox),
+        // 行3：容差 / 开始计算 / 结果表（跨行3-4）
+        at(0.011, 0.34, 0.231, 0.18, tolBox),
+        at(0.257, 0.34, 0.222, 0.18, calcBox),
+        at(0.508, 0.34, 0.476, 0.56, resultBox),
+        // 行4：RB 调谐器（左）
+        at(0.007, 0.55, 0.486, 0.30, tunerBox),
+        at(0.01, 0.86, 0.48, 0.08, const _PurposeNote(Icons.tune, '输入 Vout 与 VFB，自动求解 RT/RB 分压组合')),
+        at(0.50, 0.55, 0.22, 0.22, deriveBox),
+        // 防呆提示浮层
+        if (_validationWarning != null)
+          at(0.02, 0.88, 0.48, 0.10,
+            Container(padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(color: DcdcTheme.warnBg,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: DcdcTheme.warn.withValues(alpha: 0.5))),
+              child: Text(_validationWarning!, style: const TextStyle(fontSize: 11, color: DcdcTheme.warn)))),
+      ]);
+    });
   }
 
   /// Vout 常用电压胶囊（带小白场景说明）
@@ -849,14 +608,15 @@ class _DcdcPageState extends State<DcdcPage> {
             children: [
               const Icon(Icons.flash_on_rounded, size: 14, color: DcdcTheme.accent),
               const SizedBox(width: 4),
-              Text(
+              Flexible(child: Text(
                 '工程推导：目标比例 K = ${_fmt(k)}',
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: DcdcTheme.accent,
                 ),
-              ),
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+              )),
             ],
           ),
           const SizedBox(height: 4),

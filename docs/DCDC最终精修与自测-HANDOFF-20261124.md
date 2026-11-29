@@ -226,3 +226,15 @@ bash tests/gate_log.sh         # 门禁落盘执行体（手动，不配 cron）
 1. **Windows/中文 NAS 路径**：备份目录名带版本号+日期，避免覆盖旧备份；文件名用 ASCII 前缀保证跨平台可识别。
 2. **`git archive` 不含签名与归档**：这正是想要的（密钥不进版本库），但恢复源码后重建 APK 必须先把 NAS `HW_clac_签名备份/` 的两个文件放回 `flutter_app/android/`。
 3. **apksigner 验证需 JAVA_HOME**：`export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home` 后 `apksigner verify --print-certs` 才有输出。
+
+### 桌面分压页按用户画板坐标重排（2026-11-29）
+
+- 用户用可拖拽画板给出横屏（桌面）坐标，要求「当前选中方案 + 电路示意图 + 结果表」三组关系重排。
+- DcdcPage.build 改为 `LayoutBuilder + Stack + Positioned` 百分比定位：
+  - 行2：Vout(0~23.8%) / VFB(24.3~48%) / 当前方案(50.7~66%) / 电路示意图(67.1~98.2%)，均上2%高30%
+  - 行3：容差(1~24%) / 开始计算(25.7~47.9%) / 结果表(50.8~98.4%，上34%高56%，跨行3-4)
+  - 行4：RB 调谐器(0.7~49.3%，上55%高30%)
+  - 用途说明/工程推导/防呆提示作为浮层嵌入对应区域
+- 方案卡改极简窄列（15.3% 宽），KV 行 + 误差条 + 复制按钮。
+- 坑：窄定位盒内容易 RenderFlex 溢出（方案卡标题/KV/推导卡/容差 chip），分别用 ellipsis、FittedBox、Wrap、浮层定位解决；`ClipRect` 防止越界绘制。
+- 验收：40 项测试全绿，golden 渲染确认布局与画板一致。
