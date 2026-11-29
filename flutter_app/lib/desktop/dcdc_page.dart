@@ -587,8 +587,9 @@ class _DcdcPageState extends State<DcdcPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
                     child: LayoutBuilder(builder: (context, c) {
-                      // 窄面板（测试视口 / 小窗）时示意图与配方卡上下堆叠，避免溢出
-                      final stacked = c.maxWidth < 900;
+                      // 只有在极窄面板（<520px，几乎不可能出现）才上下堆叠，
+                      // 否则一律左右并排：示意图 + 方案卡同行，充分利用横向空间。
+                      final stacked = c.maxWidth < 520;
                       final diagram = Padding(
                         padding: EdgeInsets.only(right: stacked ? 0 : 16),
                         child: CircuitDiagram(
