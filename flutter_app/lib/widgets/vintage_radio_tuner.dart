@@ -10,6 +10,7 @@ library;
 import 'dart:math' as Math;
 
 import 'package:flutter/material.dart';
+import '../l10n/l10n_x.dart';
 import '../theme.dart';
 
 class RbGearDef {
@@ -100,6 +101,22 @@ class VintageRadioTuner extends StatefulWidget {
 class _VintageRadioTunerState extends State<VintageRadioTuner> {
   int _targetIndex = 0;
 
+  /// 档位说明按当前语言取值（gears 里的 hint 是中文占位，不直接显示）。
+  static String _gearHint(S s, String code) => switch (code) {
+        'Auto' => s.tunerAllDesc,
+        '4.7k' => s.tunerGear1,
+        '10k' => s.tunerGear2,
+        '20k' => s.tunerGear3,
+        '22k' => s.tunerGear4,
+        '47k' => s.tunerGear5,
+        '49.9k' => s.tunerGear6,
+        '100k' => s.tunerGear7,
+        _ => '',
+      };
+
+  static String _gearLabel(S s, String code, String fallback) =>
+      code == 'Auto' ? s.tunerAll : fallback;
+
   @override
   void initState() {
     super.initState();
@@ -133,6 +150,7 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.l10n;
     final currentGear = VintageRadioTuner.gears[_targetIndex];
     final totalGears = VintageRadioTuner.gears.length;
 
@@ -177,7 +195,7 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    widget.isLowK ? 'BAND · ${currentGear.code}  ·  K<1 低压优选' : 'BAND · ${currentGear.code}',
+                    widget.isLowK ? s.tunerBandPrefix(currentGear.code) : 'BAND · ${currentGear.code}',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -307,7 +325,7 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
                                   children: List.generate(totalGears, (i) {
                                     return Expanded(
                                       child: Semantics(
-                                        label: VintageRadioTuner.gears[i].label,
+                                        label: _gearLabel(s, VintageRadioTuner.gears[i].code, VintageRadioTuner.gears[i].label),
                                         button: true,
                                         selected: i == _targetIndex,
                                         child: GestureDetector(
@@ -315,7 +333,7 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
                                           onTap: () => _onGearSelected(i),
                                           child: Center(
                                             child: Text(
-                                              VintageRadioTuner.gears[i].label,
+                                              _gearLabel(s, VintageRadioTuner.gears[i].code, VintageRadioTuner.gears[i].label),
                                               style: const TextStyle(
                                                 fontSize: 11,
                                                 color: Colors.transparent,
@@ -359,7 +377,7 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
             child: Row(
               children: [
                 Text(
-                  'TUNED: [ ${currentGear.label} ]',
+                  'TUNED: [ ${_gearLabel(s, currentGear.code, currentGear.label)} ]',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -370,7 +388,7 @@ class _VintageRadioTunerState extends State<VintageRadioTuner> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    currentGear.hint,
+                    _gearHint(s, currentGear.code),
                     style: const TextStyle(fontSize: 11, color: Color(0xFFB8A472), height: 1.2),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

@@ -10,9 +10,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/l10n_x.dart';
 import '../logic/dcdc_core.dart';
 import '../logic/disassemble_core.dart';
 import '../logic/k_advanced.dart';
+import 'main.dart' show LanguageMenu;
 import '../theme.dart';
 import '../widgets/mobile_diagram.dart';
 import '../widgets/radio_panel.dart';
@@ -77,17 +79,18 @@ class MobileShell extends StatefulWidget {
 
 class _MobileShellState extends State<MobileShell> {
   int _index = 0;
-  // 每页对应复古模块色（与桌面侧栏一致）
-  static const _nav = [
-    (Icons.tune_rounded, '分压', DcdcTheme.accent),
-    (Icons.call_split_rounded, '拆解', DcdcTheme.green),
-    (Icons.percent_rounded, 'K比例', DcdcTheme.brown),
-    (Icons.help_outline_rounded, '说明', DcdcTheme.chrome),
-  ];
 
   @override
   Widget build(BuildContext context) {
+    final s = context.l10n;
     final landscape = MediaQuery.of(context).size.width > MediaQuery.of(context).size.height;
+    // 每页对应复古模块色（与桌面侧栏一致）
+    final nav = [
+      (Icons.tune_rounded, s.mNavDcdc, DcdcTheme.accent),
+      (Icons.call_split_rounded, s.mNavDisassemble, DcdcTheme.green),
+      (Icons.percent_rounded, s.mNavKRatio, DcdcTheme.brown),
+      (Icons.help_outline_rounded, s.mNavHelp, DcdcTheme.chrome),
+    ];
     return Scaffold(
       backgroundColor: DcdcTheme.canvas,
       body: SafeArea(
@@ -115,26 +118,26 @@ class _MobileShellState extends State<MobileShell> {
           selectedIndex: _index,
           onDestinationSelected: (i) => setState(() => _index = i),
           backgroundColor: Colors.transparent,
-          indicatorColor: _nav[_index].$3.withValues(alpha: 0.18),
+          indicatorColor: nav[_index].$3.withValues(alpha: 0.18),
           // 横屏矮屏压缩导航高度，给内容让出空间
           height: landscape ? 48 : 68,
           labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
               fontSize: landscape ? 10 : 12,
               fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-              color: s.contains(WidgetState.selected) ? _nav[_index].$3 : DcdcTheme.muted)),
+              color: s.contains(WidgetState.selected) ? nav[_index].$3 : DcdcTheme.muted)),
           destinations: [
-            for (int i = 0; i < _nav.length; i++)
+            for (int i = 0; i < nav.length; i++)
               NavigationDestination(
                 icon: IconTheme(
                   data: IconThemeData(
-                      size: landscape ? 20 : 24, color: i == _index ? _nav[i].$3 : DcdcTheme.muted),
-                  child: Icon(_nav[i].$1),
+                      size: landscape ? 20 : 24, color: i == _index ? nav[i].$3 : DcdcTheme.muted),
+                  child: Icon(nav[i].$1),
                 ),
                 selectedIcon: IconTheme(
-                  data: IconThemeData(size: landscape ? 20 : 24, color: _nav[i].$3),
-                  child: Icon(_nav[i].$1),
+                  data: IconThemeData(size: landscape ? 20 : 24, color: nav[i].$3),
+                  child: Icon(nav[i].$1),
                 ),
-                label: _nav[i].$2,
+                label: nav[i].$2,
               ),
           ],
         ),
@@ -183,10 +186,15 @@ class _MHeader extends StatelessWidget {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('DCDC DESIGNER',
-                            style: TextStyle(fontSize: 11,
-                                fontWeight: FontWeight.w800, color: color,
-                                letterSpacing: 0.6)),
+                        // 品牌行右侧放语言图标，不挤占副标题宽度
+                        Row(children: [
+                          Text('DCDC DESIGNER',
+                              style: TextStyle(fontSize: 11,
+                                  fontWeight: FontWeight.w800, color: color,
+                                  letterSpacing: 0.6)),
+                          const Spacer(),
+                          const LanguageMenu(compact: true),
+                        ]),
                         Text(title,
                             style: const TextStyle(fontSize: 20,
                                 fontWeight: FontWeight.w800, color: DcdcTheme.text)),
@@ -358,20 +366,21 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
       });
 
   void _calc() {
+    final s = context.l10n;
     final vo = double.tryParse(_vout.text.trim());
     final vf = double.tryParse(_vfb.text.trim());
     final tol = double.tryParse(_tol.text.trim()) ?? 3;
     setState(() => _warn = null);
     if (vo == null || vf == null || vo <= 0 || vf <= 0) {
-      setState(() => _warn = '请填写有效的输出电压与基准电压（均需大于 0）');
+      setState(() => _warn = s.dcdcErrInvalidMobile);
       return;
     }
     if (vf >= vo) {
-      setState(() => _warn = '输出电压必须大于芯片基准 VFB（降压电路特性）');
+      setState(() => _warn = s.dcdcErrBuckMobile);
       return;
     }
     if (tol < 0 || !tol.isFinite) {
-      setState(() => _warn = '容差需为不小于 0 的数字');
+      setState(() => _warn = s.dcdcErrTolMobile);
       return;
     }
     _persist();
@@ -389,13 +398,13 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
         _results = r;
         _sel = 0;
         if (r.isEmpty) {
-          _warn = '当前条件下未找到合适组合，可放宽容差或切换 RB 档位';
+          _warn = s.dcdcErrEmptyMobile;
         } else if (truncated) {
-          _warn = '匹配方案超过 $maxResults 组，仅展示排序最前的 $maxResults 组（收紧容差可减少结果）';
+          _warn = s.dcdcErrTruncated('$maxResults');
         }
       });
     } catch (e) {
-      setState(() => _warn = '计算出错：$e');
+      setState(() => _warn = s.dcdcErrCalc('$e'));
     }
   }
 
@@ -417,59 +426,72 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
   void _copyCurrent() {
     if (_results.isEmpty) return;
     final sel = _results[_sel.clamp(0, _results.length - 1)];
+    final s = context.l10n;
     final partsStr = sel.resistors.map(_fmt).join(sel.method == '并联' ? ' || ' : ' + ');
+    final method = sel.method == '并联' ? s.methodParallel : s.methodSeries;
     final voutVal = double.tryParse(_vout.text.trim());
     final vfbVal = double.tryParse(_vfb.text.trim());
     final targetK = (voutVal != null && vfbVal != null && vfbVal > 0 && voutVal > vfbVal)
         ? voutVal / vfbVal - 1.0 : null;
     final text = StringBuffer()
-      ..writeln('【DCDC 分压电阻配方】')
-      ..writeln('• 目标电压: ${_vout.text} V (芯片基准 VFB: ${_vfb.text} V)')
-      ..writeln('• 分压比 K (RT/RB): 目标 ${targetK != null ? targetK.toStringAsFixed(4) : '--'} | 实际 ${(sel.rt / sel.rb).toStringAsFixed(4)}')
-      ..writeln('• 上偏置 RT: ${_fmt(sel.rt)} kΩ  [${sel.method}: $partsStr kΩ]')
-      ..writeln('• 下偏置 RB: ${_fmt(sel.rb)} kΩ  [单颗标准料]')
-      ..writeln('• 实际输出: ${sel.actualVout.toStringAsFixed(4)} V')
-      ..writeln('• 输出误差: ${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(3)}% (${sel.errorMv.toStringAsFixed(1)} mV)')
-      ..writeln('• 分压回路电流: ${_idiv(sel.actualVout, sel.rt, sel.rb)}');
+      ..writeln(s.dcdcTmplRecipeTitle)
+      ..writeln(s.dcdcTmplTarget(_vout.text, _vfb.text))
+      ..writeln(s.dcdcTmplK(
+          targetK != null ? targetK.toStringAsFixed(4) : '--',
+          (sel.rt / sel.rb).toStringAsFixed(4)))
+      ..writeln(s.dcdcTmplRt(_fmt(sel.rt), method, partsStr))
+      ..writeln(s.dcdcTmplRb(_fmt(sel.rb)))
+      ..writeln(s.dcdcTmplVout(sel.actualVout.toStringAsFixed(4)))
+      ..writeln(s.dcdcTmplErr(
+          '${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(3)}',
+          sel.errorMv.toStringAsFixed(1)))
+      ..writeln(s.dcdcTmplIdiv(_idiv(sel.actualVout, sel.rt, sel.rb)));
     Clipboard.setData(ClipboardData(text: text.toString()));
-    _snack('✓ 已复制当前方案配方');
+    _snack(s.dcdcCopiedCurrentMobile);
   }
 
   /// 复制全部方案（每行一条，便于批量贴进 BOM）
   void _copyAll() {
     if (_results.isEmpty) return;
+    final s = context.l10n;
     final lines = _results.asMap().entries.map((e) {
       final r = e.value;
       final parts = r.resistors.map(_fmt).join(r.method == '并联' ? '||' : '+');
-      return '#${e.key + 1} | Vout=${r.actualVout.toStringAsFixed(4)}V | RT=${_fmt(r.rt)}k ($parts) | RB=${_fmt(r.rb)}k | 误差=${r.errorPercent >= 0 ? '+' : ''}${r.errorPercent.toStringAsFixed(2)}% | ${r.method}';
+      return s.dcdcRowSummaryMobile('${e.key + 1}', r.actualVout.toStringAsFixed(4), _fmt(r.rt),
+          parts, _fmt(r.rb), '${r.errorPercent >= 0 ? '+' : ''}${r.errorPercent.toStringAsFixed(2)}',
+          r.method == '并联' ? s.methodParallel : s.methodSeries);
     }).toList();
     Clipboard.setData(ClipboardData(text:
-        '【DCDC 分压计算结果汇总】\n输入目标: Vout=${_vout.text}V, VFB=${_vfb.text}V, 容差=${_tol.text}%\n方案总计: ${_results.length} 组\n${'-' * 56}\n${lines.join('\n')}'));
-    _snack('✓ 已复制全部 ${_results.length} 组结果');
+        '${s.dcdcTmplSummaryTitle}\n${s.dcdcTmplSummaryInput(_vout.text, _vfb.text, _tol.text)}\n${s.dcdcTmplSummaryTotal('${_results.length}')}\n${'-' * 56}\n${lines.join('\n')}'));
+    _snack(s.dcdcCopiedAllMobile('${_results.length}'));
   }
 
   /// 移动端统一的两枚复制按钮行
-  Widget _copyRow({required VoidCallback onCurrent, required VoidCallback onAll}) => Padding(
+  Widget _copyRow({required VoidCallback onCurrent, required VoidCallback onAll}) {
+    final s = context.l10n;
+    return Padding(
         padding: const EdgeInsets.only(top: 10),
         child: Row(children: [
           Expanded(
             child: OutlinedButton.icon(
                 onPressed: onCurrent,
                 icon: const Icon(Icons.content_copy, size: 15),
-                label: const Text('复制当前', style: TextStyle(fontSize: 12))),
+                label: Text(s.dcdcCopyCurrentBtn, style: const TextStyle(fontSize: 12))),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: OutlinedButton.icon(
                 onPressed: onAll,
                 icon: const Icon(Icons.playlist_add_check, size: 15),
-                label: const Text('复制全部', style: TextStyle(fontSize: 12))),
+                label: Text(s.dcdcCopyAllBtn, style: const TextStyle(fontSize: 12))),
           ),
         ]),
       );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final s = context.l10n;
     final mq = MediaQuery.of(context);
     final isLandscapePhone = mq.size.width > mq.size.height;
     final cur = _results.isEmpty
@@ -478,12 +500,12 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
-        const _MHeader('分压电阻计算', '输入目标电压，自动求解 RT / RB 贴片配方'),
-        _MCard(title: '① 目标电压（芯片手册可查 VFB）', children: [
+        _MHeader(s.mDcdcTitle, s.mDcdcSubtitle),
+        _MCard(title: s.mDcdcCard1, children: [
           TextField(controller: _vout, inputFormatters: _numberInput,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: DcdcTheme.valueStyle,
-              decoration: const InputDecoration(labelText: '目标输出电压 Vout (V)'),
+              decoration: InputDecoration(labelText: s.dcdcVoutLabel),
               onSubmitted: (_) => _calc()),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
@@ -495,7 +517,7 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
           TextField(controller: _vfb, inputFormatters: _numberInput,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: DcdcTheme.valueStyle,
-              decoration: const InputDecoration(labelText: '芯片反馈基准 VFB (V)'),
+              decoration: InputDecoration(labelText: s.dcdcVfbLabel),
               onSubmitted: (_) => _calc()),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
@@ -504,10 +526,10 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
                   onTap: () { _vfb.text = '$v'; _calc(); }),
           ]),
         ]),
-        _MCard(title: '② 下偏置 RB 档位（现成阻值，可选）', children: [
+        _MCard(title: s.mDcdcCard2, children: [
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final rb in <double?>[null, 4.7, 10, 22, 47, 100])
-              _MChip(label: rb == null ? '自动推荐' : '${_fmt(rb)}k',
+              _MChip(label: rb == null ? s.mDcdcAuto : '${_fmt(rb)}k',
                   selected: _fixedRb == rb,
                   onTap: () { setState(() => _fixedRb = rb); _calc(); }),
           ]),
@@ -515,7 +537,7 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
           TextField(controller: _tol, inputFormatters: _numberInput,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: DcdcTheme.valueStyle,
-              decoration: const InputDecoration(labelText: '允许误差容差 (%)'),
+              decoration: InputDecoration(labelText: s.dcdcTolLabelMobile),
               onSubmitted: (_) => _calc()),
         ]),
         Padding(
@@ -524,7 +546,7 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
               child: ElevatedButton.icon(
                   onPressed: _calc,
                   icon: const Icon(Icons.calculate_outlined),
-                  label: const Text('开始计算'))),
+                  label: Text(s.dcdcCalcBtn))),
         ),
         if (_warn != null)
           Container(
@@ -543,23 +565,26 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
           ),
         if (cur != null) ...[
           const SizedBox(height: 12),
-          _MCard(title: '③ 贴装指导（当前选中方案）', children: [
+          _MCard(title: s.mDcdcCard3, children: [
             MobileDividerDiagram(
               topLabel: 'VOUT ${cur.actualVout.toStringAsFixed(3)} V',
               topResistor: 'RT',
               topValue: '${_fmt(cur.rt)} kΩ',
-              tapLabel: '${_vfb.text.trim()}V 采样节点',
+              tapLabel: s.mDcdcTapNode(_vfb.text.trim()),
               bottomResistor: 'RB',
               bottomValue: '${_fmt(cur.rb)} kΩ',
               formula: 'Vout = VFB × (1 + RT/RB)',
-              composition: 'RT 由 ${cur.resistors.map(_fmt).join(cur.method == '并联' ? '‖' : '+')} ${cur.method}实现',
+              composition: s.mDcdcComposition(
+                  cur.resistors.map(_fmt).join(cur.method == '并联' ? '‖' : '+'),
+                  cur.method == '并联' ? s.methodParallel : s.methodSeries),
               compact: isLandscapePhone,
             ),
             const Divider(color: DcdcTheme.border, height: 16),
-            Text('RT 贴 ${_fmt(cur.rt)} kΩ（${cur.resistors.map(_fmt).join(cur.method == '并联' ? ' ‖ ' : ' + ')} ${cur.method}）',
+            Text(s.mDcdcRtLine(_fmt(cur.rt),
+                '${cur.resistors.map(_fmt).join(cur.method == '并联' ? ' ‖ ' : ' + ')} ${cur.method == '并联' ? s.methodParallel : s.methodSeries}'),
                 style: DcdcTheme.valueStyle),
             const SizedBox(height: 4),
-            Text('RB 贴 ${_fmt(cur.rb)} kΩ  →  实际输出 ${cur.actualVout.toStringAsFixed(4)} V',
+            Text(s.mDcdcRbLine(_fmt(cur.rb), cur.actualVout.toStringAsFixed(4)),
                 style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
             const SizedBox(height: 8),
             Container(
@@ -568,13 +593,14 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
                   color: _errorColor(cur.errorPercent).withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(6)),
               child: Text(
-                '误差 ${cur.errorPercent >= 0 ? '+' : ''}${cur.errorPercent.toStringAsFixed(3)}% · 分压比 K=${(cur.rt / cur.rb).toStringAsFixed(3)}',
+                s.mDcdcErrLine('${cur.errorPercent >= 0 ? '+' : ''}${cur.errorPercent.toStringAsFixed(3)}',
+                    (cur.rt / cur.rb).toStringAsFixed(3)),
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
                     color: _errorColor(cur.errorPercent))),
             ),
             _copyRow(onCurrent: _copyCurrent, onAll: _copyAll),
           ]),
-          _MCard(title: '④ 全部方案（点选切换上方指导）', children: [
+          _MCard(title: s.mDcdcCard4, children: [
             for (int i = 0; i < _results.length; i++)
               _resultTile(i, _results[i]),
           ]),
@@ -584,6 +610,7 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
   }
 
   Widget _resultTile(int i, DcdcResult r) {
+    final s = context.l10n;
     final sel = _sel == i;
     return InkWell(
       onTap: () => setState(() => _sel = i),
@@ -598,7 +625,7 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
-              child: Text('#${i + 1}  RT ${_fmt(r.rt)}k / RB ${_fmt(r.rb)}k',
+              child: Text(s.mDcdcTileTitle('${i + 1}', _fmt(r.rt), _fmt(r.rb)),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
                       color: sel ? DcdcTheme.accent : DcdcTheme.text)),
@@ -609,7 +636,10 @@ class _MobileDcdcPageState extends State<_MobileDcdcPage> {
                     color: _errorColor(r.errorPercent))),
           ]),
           const SizedBox(height: 3),
-          Text('${r.resistors.map(_fmt).join(r.method == '并联' ? ' ‖ ' : ' + ')}  ${r.method} · ${r.actualVout.toStringAsFixed(3)}V',
+          Text(s.mDcdcTileSub(
+              r.resistors.map(_fmt).join(r.method == '并联' ? ' ‖ ' : ' + '),
+              r.method == '并联' ? s.methodParallel : s.methodSeries,
+              r.actualVout.toStringAsFixed(3)),
               style: const TextStyle(fontSize: 11, color: DcdcTheme.muted)),
         ]),
       ),
@@ -665,6 +695,7 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
       });
 
   void _calc() {
+    final s = context.l10n;
     final t = double.tryParse(_target.text.trim());
     final p = double.tryParse(_tol.text.trim()) ?? 1;
     if (t == null || t <= 0) return;
@@ -677,7 +708,7 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
       if (truncated) r = r.sublist(0, maxResults);
       setState(() {
         _results = r;
-        _disWarn = truncated ? '匹配配方超过 $maxResults 组，仅展示误差最小的前 $maxResults 组' : null;
+        _disWarn = truncated ? s.disErrTruncatedMobile('$maxResults') : null;
       });
     } catch (_) {
       setState(() {
@@ -688,32 +719,44 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
   }
 
   /// 复制全部拆解配方（与桌面端文本格式一致）
+  /// 算法层 method 字段（中文标识）→ 当前语言显示名
+  String _methodLabel(String method) => switch (method) {
+        '并联' => context.l10n.methodParallel,
+        '串联' => context.l10n.methodSeries,
+        '单个电阻' => context.l10n.methodSingleLong,
+        _ => method,
+      };
+
   void _copyAll() {
     if (_results.isEmpty) return;
+    final s = context.l10n;
     final lines = _results.asMap().entries.map((e) {
       final r = e.value;
       final parts = r.resistors.map(_fmt).join(r.method == '并联' ? '||' : '+');
-      return '#${e.key + 1} | $parts (${r.method}) | 总计=${_fmt(r.total)}kΩ | 误差=${(r.error * 100).toStringAsFixed(3)}%';
+      return s.disRowSummary('${e.key + 1}', parts, _methodLabel(r.method),
+          _fmt(r.total), (r.error * 100).toStringAsFixed(3));
     }).toList();
     Clipboard.setData(ClipboardData(text:
-        '【目标阻值 ${_target.text}kΩ 拆解结果汇总 (共 ${_results.length} 组)】\n${lines.join('\n')}'));
+        '${s.disTmplSummaryTitle(_target.text, '${_results.length}')}\n${lines.join('\n')}'));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-          content: Text('✓ 已复制全部 ${_results.length} 组拆解配方'),
+          content: Text(s.disCopiedAllMobile('${_results.length}')),
           duration: const Duration(seconds: 2)));
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    return ListView(
         padding: const EdgeInsets.only(bottom: 16),
         children: [
-          const _MHeader('元器件拆解', '目标阻值买不到单颗？拆成串并联贴片组合', color: DcdcTheme.green),
-          _MCard(title: '① 目标阻值与精度', accentColor: DcdcTheme.green, children: [
+          _MHeader(s.mDisTitle, s.mDisSubtitle, color: DcdcTheme.green),
+          _MCard(title: s.mDisCard1, accentColor: DcdcTheme.green, children: [
             TextField(controller: _target, inputFormatters: _numberInput,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: DcdcTheme.valueStyle,
-                decoration: const InputDecoration(labelText: '目标阻值 RT (kΩ)'),
+                decoration: InputDecoration(labelText: s.disTargetLabel),
                 onSubmitted: (_) => _calc()),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
@@ -726,13 +769,13 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
             TextField(controller: _tol, inputFormatters: _numberInput,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: DcdcTheme.valueStyle,
-                decoration: const InputDecoration(labelText: '允许误差 (%)'),
+                decoration: InputDecoration(labelText: s.dcdcTolLabel),
                 onSubmitted: (_) => _calc()),
             const SizedBox(height: 10),
             Wrap(spacing: 8, children: [
-              _MChip(accentColor: DcdcTheme.green, label: 'E6 大宗料', selected: _e6,
+              _MChip(accentColor: DcdcTheme.green, label: s.mDisE6, selected: _e6,
                   onTap: () { setState(() => _e6 = !_e6); _calc(); }),
-              _MChip(accentColor: DcdcTheme.green, label: 'E24 精密料', selected: _e24,
+              _MChip(accentColor: DcdcTheme.green, label: s.mDisE24, selected: _e24,
                   onTap: () { setState(() => _e24 = !_e24); _calc(); }),
             ]),
           ]),
@@ -742,10 +785,10 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
                 child: ElevatedButton.icon(
                     onPressed: _calc,
                     icon: const Icon(Icons.call_split),
-                    label: const Text('开始拆解'))),
+                    label: Text(s.disCalcBtn))),
           ),
           const SizedBox(height: 12),
-          _MCard(title: '② 全部拆解配方（误差升序）', accentColor: DcdcTheme.green, children: [
+          _MCard(title: s.mDisCard2, accentColor: DcdcTheme.green, children: [
             if (_disWarn != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -760,12 +803,12 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
                   child: OutlinedButton.icon(
                       onPressed: _copyAll,
                       icon: const Icon(Icons.playlist_add_check, size: 15),
-                      label: const Text('复制全部配方', style: TextStyle(fontSize: 12))),
+                      label: Text(s.disCopyAllBtn, style: const TextStyle(fontSize: 12))),
                 ),
               ),
             if (_results.isEmpty)
-              const Text('暂无匹配组合，可勾选更多系列或放宽容差',
-                  style: TextStyle(fontSize: 12, color: DcdcTheme.muted)),
+              Text(s.disNoMatchMobile,
+                  style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
             for (final r in _results) ...[
               Container(
                 margin: const EdgeInsets.only(bottom: 8),
@@ -784,7 +827,7 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
                       result: '${_fmt(r.total)} kΩ',
                     ),
                     const SizedBox(height: 2),
-                    Text('${r.method} · 误差 ${(r.error * 100).toStringAsFixed(3)}%',
+                    Text(s.mDisErrLine(_methodLabel(r.method), (r.error * 100).toStringAsFixed(3)),
                         style: TextStyle(fontSize: 11, color: _errorColor(r.error * 100))),
                   ],
                 ),
@@ -793,6 +836,7 @@ class _MobileDisassemblePageState extends State<_MobileDisassemblePage> {
           ]),
         ],
       );
+  }
 }
 
 // ══════════════════════════ 手机端 K 比例 ══════════════════════════
@@ -836,6 +880,7 @@ class _MobileKPageState extends State<_MobileKPage> {
       });
 
   void _calc() {
+    final s = context.l10n;
     final k = double.tryParse(_k.text.trim());
     final p = double.tryParse(_tol.text.trim()) ?? 1;
     if (k == null || k <= 0) return;
@@ -848,7 +893,7 @@ class _MobileKPageState extends State<_MobileKPage> {
       if (truncated) r = r.sublist(0, maxResults);
       setState(() {
         _results = r;
-        _kWarn = truncated ? '匹配电阻对超过 $maxResults 组，仅展示排序最前的 $maxResults 组（收紧容差可减少结果）' : null;
+        _kWarn = truncated ? s.mKTruncated('$maxResults') : null;
       });
     } catch (_) {
       setState(() {
@@ -861,29 +906,33 @@ class _MobileKPageState extends State<_MobileKPage> {
   /// 复制全部电阻对（每行一条）
   void _copyAll() {
     if (_results.isEmpty) return;
+    final s = context.l10n;
     final lines = _results.asMap().entries.map((e) {
       final r = e.value;
-      return '#${e.key + 1} | R1=${_fmt(r.r1)}k | R2=${_fmt(r.r2)}k | k=${r.kActual.toStringAsFixed(4)} | 误差=${(r.error * 100).toStringAsFixed(3)}%';
+      return s.mKRowSummary('${e.key + 1}', _fmt(r.r1), _fmt(r.r2),
+          r.kActual.toStringAsFixed(4), (r.error * 100).toStringAsFixed(3));
     }).toList();
     Clipboard.setData(ClipboardData(text:
-        '【目标比例 k=${_k.text} 电阻对汇总 (共 ${_results.length} 组)】\n${lines.join('\n')}'));
+        '${s.mKTmplTitle(_k.text, '${_results.length}')}\n${lines.join('\n')}'));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-          content: Text('✓ 已复制全部 ${_results.length} 组电阻对'),
+          content: Text(s.mKCopiedAll('${_results.length}')),
           duration: const Duration(seconds: 2)));
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    return ListView(
         padding: const EdgeInsets.only(bottom: 16),
         children: [
-          const _MHeader('K 比例设计', '给定 R1÷R2 比例，反推标准电阻对（ADC 采集 / EN 门限）', color: DcdcTheme.brown),
-          _MCard(title: '① 目标比例 k = R1 ÷ R2', accentColor: DcdcTheme.brown, children: [
+          _MHeader(s.mKTitle, s.mKSubtitle, color: DcdcTheme.brown),
+          _MCard(title: s.mKCard1, accentColor: DcdcTheme.brown, children: [
             TextField(controller: _k, inputFormatters: _numberInput,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: DcdcTheme.valueStyle,
-                decoration: const InputDecoration(labelText: '分压比 k = R1 ÷ R2'),
+                decoration: InputDecoration(labelText: s.mKLabel),
                 onSubmitted: (_) => _calc()),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
@@ -896,7 +945,7 @@ class _MobileKPageState extends State<_MobileKPage> {
             TextField(controller: _tol, inputFormatters: _numberInput,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: DcdcTheme.valueStyle,
-                decoration: const InputDecoration(labelText: '允许误差 (%)'),
+                decoration: InputDecoration(labelText: s.dcdcTolLabel),
                 onSubmitted: (_) => _calc()),
           ]),
           Padding(
@@ -905,19 +954,19 @@ class _MobileKPageState extends State<_MobileKPage> {
                 child: ElevatedButton.icon(
                     onPressed: _calc,
                     icon: const Icon(Icons.calculate_outlined),
-                    label: const Text('计算电阻对'))),
+                    label: Text(s.mKCalcBtn))),
           ),
           const SizedBox(height: 12),
-          _MCard(title: '② 可用电阻对（R1 上偏置 / R2 下偏置）', accentColor: DcdcTheme.brown, children: [
+          _MCard(title: s.mKCard2, accentColor: DcdcTheme.brown, children: [
             if (_results.isNotEmpty) ...[
               MobileDividerDiagram(
-                topLabel: '输入端 · 目标比例 k=${_k.text.trim()}',
+                topLabel: s.mKTopLabel(_k.text.trim()),
                 topResistor: 'R1',
                 topValue: '${_fmt(_results.first.r1)} kΩ',
-                tapLabel: '分压抽头 k=${_results.first.kActual.toStringAsFixed(3)}',
+                tapLabel: s.mKTapLabel(_results.first.kActual.toStringAsFixed(3)),
                 bottomResistor: 'R2',
                 bottomValue: '${_fmt(_results.first.r2)} kΩ',
-                formula: 'k = R1 / R2  →  V采样 = Vin × 1/(1 + k)',
+                formula: s.mKFormula,
               ),
               const Divider(color: DcdcTheme.border, height: 16),
             ],
@@ -936,12 +985,12 @@ class _MobileKPageState extends State<_MobileKPage> {
                   child: OutlinedButton.icon(
                       onPressed: _copyAll,
                       icon: const Icon(Icons.playlist_add_check, size: 15),
-                      label: const Text('复制全部电阻对', style: TextStyle(fontSize: 12))),
+                      label: Text(s.mKCopyAllBtn, style: const TextStyle(fontSize: 12))),
                 ),
               ),
             if (_results.isEmpty)
-              const Text('暂无匹配，可放宽容差',
-                  style: TextStyle(fontSize: 12, color: DcdcTheme.muted)),
+              Text(s.mKNoMatch,
+                  style: const TextStyle(fontSize: 12, color: DcdcTheme.muted)),
             for (final r in _results)
               Container(
                 margin: const EdgeInsets.only(bottom: 8),
@@ -951,43 +1000,47 @@ class _MobileKPageState extends State<_MobileKPage> {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: DcdcTheme.border)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('R1 = ${_fmt(r.r1)} kΩ   R2 = ${_fmt(r.r2)} kΩ',
+                  Text(s.mKPairLine(_fmt(r.r1), _fmt(r.r2)),
                       style: DcdcTheme.valueStyle),
                   const SizedBox(height: 3),
-                  Text('实际比例 ${r.kActual.toStringAsFixed(4)} · 误差 ${(r.error * 100).toStringAsFixed(3)}%',
+                  Text(s.mKPairSub(r.kActual.toStringAsFixed(4), (r.error * 100).toStringAsFixed(3)),
                       style: TextStyle(fontSize: 11, color: _errorColor(r.error * 100))),
                 ]),
               ),
           ]),
         ],
       );
+  }
 }
 
 // ══════════════════════════ 手机端 使用说明 ══════════════════════════
 class _MobileHelpPage extends StatelessWidget {
   const _MobileHelpPage();
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    return ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const _MHeader('使用说明', '让天下没有难做的设计'),
-          _MCard(title: '三步上手', children: [
-            _helpRow('1', '分压', '填 Vout 与 VFB（查芯片手册），点开始计算，得到 RT / RB 贴片配方。'),
-            _helpRow('2', '拆解', '目标阻值买不到单颗时，把它拆成 E6/E24 的串并联组合。'),
-            _helpRow('3', 'K 比例', 'ADC 采样、芯片 EN 欠压锁定等场景只需给定 R1÷R2 比例。'),
+          _MHeader(s.mHelpTitle, s.mHelpSubtitle),
+          _MCard(title: s.mHelpCard1, children: [
+            _helpRow('1', s.mHelpStep1Title, s.mHelpStep1),
+            _helpRow('2', s.mHelpStep2Title, s.mHelpStep2),
+            _helpRow('3', s.mHelpStep3Title, s.mHelpStep3),
           ]),
-          _MCard(title: '误差颜色怎么看', children: [
-            _legend(DcdcTheme.signal, '翡翠绿 = 零误差 / 极优，可直接抄进原理图'),
-            _legend(const Color(0xFFF5A623), '暖橙到红 = 超压，输出偏高（可作 IR 压降裕量）'),
-            _legend(const Color(0xFF4EA8DE), '冷蓝到深蓝 = 欠压，输出偏低（优先级最低）'),
+          _MCard(title: s.mHelpCard2, children: [
+            _legend(DcdcTheme.signal, s.mHelpLegend1),
+            _legend(const Color(0xFFF5A623), s.mHelpLegend2),
+            _legend(const Color(0xFF4EA8DE), s.mHelpLegend3),
           ]),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text('纯本地运行 · 不上传数据 · 电阻单位统一为 kΩ',
-                style: TextStyle(fontSize: 11, color: DcdcTheme.muted)),
+           Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(s.mHelpFooter,
+                style: const TextStyle(fontSize: 11, color: DcdcTheme.muted)),
           ),
         ],
       );
+  }
 
   Widget _helpRow(String n, String t, String d) => Padding(
         padding: const EdgeInsets.only(bottom: 12),

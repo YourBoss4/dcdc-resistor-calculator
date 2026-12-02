@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dcdc_designer/main.dart' as app;
 import 'package:dcdc_designer/theme.dart';
+import 'test_helpers.dart';
 
 /// 新手交互巡检：模拟真实点击，验证“不用说明书也能用”的核心路径。
 /// 不 mock 平台通道，专注验证界面状态变化与交互链路。
@@ -10,11 +10,7 @@ void main() {
 
   Future<void> pumpApp(WidgetTester tester) async {
     // 桌面视口（标准 1080p 桌面环境，避免误报视口外触碰）
-    tester.view.physicalSize = const Size(1440, 1080);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const app.DcdcApp());
-    await tester.pumpAndSettle();
+    await pumpAppInZh(tester);
   }
 
   testWidgets('DCDC：预设点选即算 / 指定RB / 配方卡存在 / 错误防呆', (tester) async {

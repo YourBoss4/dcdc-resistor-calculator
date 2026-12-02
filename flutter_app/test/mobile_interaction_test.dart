@@ -14,11 +14,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dcdc_designer/main.dart' as app;
+import 'test_helpers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(mockZhLocale);
 
   Future<void> pumpPhone(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -31,31 +32,39 @@ void main() {
   testWidgets('手机分压页：点预设自动计算，RT/RB/Vout/误差与 Python 真源一致', (tester) async {
     await pumpPhone(tester);
     // 默认 3.3/0.8
+    await scrollUntilVisible(tester, find.textContaining('RT 贴 68 kΩ'));
     expect(find.textContaining('RT 贴 68 kΩ'), findsOneWidget);
     expect(find.textContaining('实际输出 3.2727 V'), findsOneWidget);
     expect(find.textContaining('误差 -0.826%'), findsOneWidget);
 
     // 5.0V 预设（RT 由 33‖100 并联实现，_fmt 显示 24.81）
+    await scrollToTop(tester);
     await tester.tap(find.text('5.0V'));
     await tester.pumpAndSettle();
+    await scrollUntilVisible(tester, find.textContaining('RT 贴 24.81 kΩ（33 ‖ 100 并联）'));
     expect(find.textContaining('RT 贴 24.81 kΩ（33 ‖ 100 并联）'), findsOneWidget);
     expect(find.textContaining('RB 贴 4.7 kΩ'), findsOneWidget);
     expect(find.textContaining('实际输出 5.0233 V'), findsOneWidget);
     expect(find.textContaining('误差 +0.466%'), findsOneWidget);
 
     // 1.0V 预设（并联优先：6.8‖33 优于 2.2+3.3 串联）
+    await scrollToTop(tester);
     await tester.tap(find.text('1.0V'));
     await tester.pumpAndSettle();
+    await scrollUntilVisible(tester, find.textContaining('RT 贴 5.638 kΩ（6.8 ‖ 33 并联）'));
     expect(find.textContaining('RT 贴 5.638 kΩ（6.8 ‖ 33 并联）'), findsOneWidget);
     expect(find.textContaining('RB 贴 22 kΩ'), findsOneWidget);
     expect(find.textContaining('实际输出 1.0050 V'), findsOneWidget);
     expect(find.textContaining('误差 +0.503%'), findsOneWidget);
 
     // VFB 1.23V 预设（Vout 回到 3.3）
+    await scrollToTop(tester);
     await tester.tap(find.text('3.3V'));
     await tester.pumpAndSettle();
+    await scrollToTop(tester);
     await tester.tap(find.text('1.23V'));
     await tester.pumpAndSettle();
+    await scrollUntilVisible(tester, find.textContaining('RT 贴 8.246 kΩ（10 ‖ 47 并联）'));
     expect(find.textContaining('RT 贴 8.246 kΩ（10 ‖ 47 并联）'), findsOneWidget);
     expect(find.textContaining('RB 贴 4.7 kΩ'), findsOneWidget);
     expect(find.textContaining('实际输出 3.3879 V'), findsOneWidget);
@@ -66,18 +75,22 @@ void main() {
     await pumpPhone(tester);
     // 清空 Vout → 结果应消失或提示，不崩溃
     await tester.enterText(find.byType(TextField).first, '');
+    await scrollToTop(tester);
     await tester.tap(find.text('开始计算'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     // 恢复
     await tester.enterText(find.byType(TextField).first, '12');
+    await scrollToTop(tester);
     await tester.tap(find.text('开始计算'));
     await tester.pumpAndSettle();
+    await scrollUntilVisible(tester, find.textContaining('RT 贴'));
     expect(find.textContaining('RT 贴'), findsOneWidget);
   });
 
   testWidgets('手机拆解页：点预设自动拆解，首选配方与 Python 真源一致', (tester) async {
     await pumpPhone(tester);
+    await scrollToTop(tester);
     await tester.tap(find.text('拆解'));
     await tester.pumpAndSettle();
     // 默认 68.75k/1%/E6
@@ -85,6 +98,7 @@ void main() {
     expect(find.textContaining('68.75 kΩ'), findsWidgets);
 
     // 切到 12.5k 预设
+    await scrollToTop(tester);
     await tester.tap(find.text('12.5k'));
     await tester.pumpAndSettle();
     expect(find.textContaining('12.5 kΩ'), findsWidgets);
@@ -93,15 +107,19 @@ void main() {
 
   testWidgets('手机 K 比例页：点预设自动求解，首选与 Python 真源一致', (tester) async {
     await pumpPhone(tester);
+    await scrollToTop(tester);
     await tester.tap(find.text('K比例'));
     await tester.pumpAndSettle();
     // 默认 4.5/1%（_fmt 显示 19.31；多条并列 4.4900 属正常）
     expect(find.text('R1 = 19.31 kΩ   R2 = 4.3 kΩ'), findsOneWidget);
+    await scrollUntilVisible(tester, find.textContaining('实际比例 4.4900 · 误差 0.000%'));
     expect(find.textContaining('实际比例 4.4900 · 误差 0.000%'), findsWidgets);
 
     // 切到 2.0：多条结果并列 2.0000，验证存在且无异常
+    await scrollToTop(tester);
     await tester.tap(find.text('2.0'));
     await tester.pumpAndSettle();
+    await scrollUntilVisible(tester, find.textContaining('实际比例 2.0000'));
     expect(find.textContaining('实际比例 2.0000'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -114,18 +132,22 @@ void main() {
     await tester.pumpAndSettle();
     // 360dp 高首屏放不下结果卡；先点 5.0V（chip 在首屏内），再滚动验证结果
     expect(find.text('5.0V').hitTestable(), findsOneWidget);
+    await scrollToTop(tester);
     await tester.tap(find.text('5.0V'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
     await tester.pumpAndSettle();
+    await scrollUntilVisible(tester, find.textContaining('RT 贴 24.81 kΩ'));
     expect(find.textContaining('RT 贴 24.81 kΩ'), findsOneWidget);
 
+    await scrollToTop(tester);
     await tester.tap(find.text('拆解'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -1500));
     await tester.pumpAndSettle();
     expect(find.text('并联 · 误差 0.000%'), findsOneWidget);
 
+    await scrollToTop(tester);
     await tester.tap(find.text('K比例'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
@@ -137,11 +159,13 @@ void main() {
   testWidgets('持久化：首次启动无存储时保持默认输入（E6/E24 双开，不被 false 覆盖）', (tester) async {
     // setUp 已注入空 mock，等价于全新安装
     await pumpPhone(tester);
+    await scrollToTop(tester);
     await tester.tap(find.text('拆解'));
     await tester.pumpAndSettle();
     // 默认 68.75k 应能拆解出配方，证明 E6/E24 默认仍为 true
     expect(find.text('并联 · 误差 0.000%'), findsOneWidget);
     // 切到 12.5k 也应有结果（回归：曾因默认值被 false 覆盖导致「暂无匹配」）
+    await scrollToTop(tester);
     await tester.tap(find.text('12.5k'));
     await tester.pumpAndSettle();
     expect(find.textContaining('12.5 kΩ'), findsWidgets);
@@ -150,8 +174,10 @@ void main() {
 
   testWidgets('持久化：修改输入后「重启」，输入被恢复', (tester) async {
     await pumpPhone(tester);
+    await scrollToTop(tester);
     await tester.tap(find.text('5.0V'));
     await tester.pumpAndSettle();
+    await scrollToTop(tester);
     await tester.tap(find.text('47k'));
     await tester.pumpAndSettle();
     // 读回 mock 中的存储，验证已写入
@@ -167,6 +193,7 @@ void main() {
     final voutCtrl = (find.byType(TextField).first.evaluate().single.widget as TextField).controller!;
     expect(voutCtrl.text, '5.0', reason: '重启后 Vout 应恢复为上次输入');
     // 47k 档位 chip 应处于选中态（RB 固定 47k）
+    await scrollUntilVisible(tester, find.textContaining('RB 贴 47 kΩ'));
     expect(find.textContaining('RB 贴 47 kΩ'), findsOneWidget);
   });
 

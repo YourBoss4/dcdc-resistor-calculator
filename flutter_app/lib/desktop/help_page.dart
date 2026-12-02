@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n_x.dart';
 import '../theme.dart';
 
 class HelpPage extends StatelessWidget {
@@ -11,6 +12,7 @@ class HelpPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.l10n;
     return Scaffold(
       backgroundColor: DcdcTheme.canvas,
       body: SafeArea(
@@ -27,28 +29,16 @@ class HelpPage extends StatelessWidget {
 
                   // ── 章节 1 ──
                   CardBox(
-                    title: 'DCDC 分压计算',
+                    title: s.helpCh1,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _formula('Vout = VFB × (1 + RT / RB)'),
                         const SizedBox(height: 14),
-                        _para(
-                          '给定输出电压 Vout 与反馈电压 VFB，反推 RT（上拉）与 RB（下拉）'
-                          '的阻值组合，并按优先级给出用料建议。',
-                        ),
+                        _para(s.helpCh1Para),
                         const SizedBox(height: 10),
-                        _item(
-                          'RB 三模式',
-                          '常用：5 个常用 RB 值，覆盖绝大多数设计；'
-                          '扩展：扩展 RB 取值数组，放宽范围；'
-                          '库存库：按现有物料选型。',
-                        ),
-                        _item(
-                          '库存库',
-                          '命中真实库存方案，已验证 100||82 / 27+27 等 6 个方案，'
-                          '适合按手上现有物料直接投产。',
-                        ),
+                        _item(s.helpCh1Item1, s.helpCh1Item1Body),
+                        _item(s.helpCh1Item2, s.helpCh1Item2Body),
                       ],
                     ),
                   ),
@@ -56,29 +46,14 @@ class HelpPage extends StatelessWidget {
 
                   // ── 章节 2 ──
                   CardBox(
-                    title: '刻意设计（勿误解为 bug）',
+                    title: s.helpCh2,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _item(
-                          '① 误差偏好',
-                          '完全准确 > 轻微过压 > 较高过压 > 欠压。原因：走线存在压降 IR drop，'
-                          '需要 5V 时设计为 5.05V，到负载端正好 5V；因此正误差允许到 +容差，'
-                          '负误差只放到 -1%。',
-                        ),
-                        _item(
-                          '② 一颗 RT + 一颗 RB 排最前',
-                          '用料最少，原理图 / PCB 都不用改，BOM 也最方便。',
-                        ),
-                        _item(
-                          '③ 并联强优先',
-                          'RT 位预留并联电容位，把电容换成电阻即可不改板优化，'
-                          '因此并联方案优先级高于需要改板的串联。',
-                        ),
-                        _item(
-                          '④ E6 分压不含 1.5（拆解含）',
-                          '这是刻意区分：分压与拆解使用不同档位口径，不是遗漏。',
-                        ),
+                        _item(s.helpCh2Item1, s.helpCh2Item1Body),
+                        _item(s.helpCh2Item2, s.helpCh2Item2Body),
+                        _item(s.helpCh2Item3, s.helpCh2Item3Body),
+                        _item(s.helpCh2Item4, s.helpCh2Item4Body),
                       ],
                     ),
                   ),
@@ -86,22 +61,12 @@ class HelpPage extends StatelessWidget {
 
                   // ── 章节 3 ──
                   CardBox(
-                    title: '元器件拆解 / K 比例',
+                    title: s.helpCh3,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _item(
-                          '元器件拆解',
-                          '给定目标阻值，列出单颗 / 串联 / 并联的全部实现方案。'
-                          '支持成本优先视角（优先 E6 大宗料，逆向降本已合并于此）。',
-                        ),
-                        _item(
-                          'K 比例',
-                          '比例 k = R1/R2（R1 上偏置 / R2 下偏置）。'
-                          '给定目标 k，反推满足该比例的电阻对。'
-                          '基础模式会把 k 自动扩展为多档位、R2 取标准 E24 阻值；'
-                          '需要自定义物料/约束时再开启高级模式。',
-                        ),
+                        _item(s.helpCh3Item1, s.helpCh3Item1Body),
+                        _item(s.helpCh3Item2, s.helpCh3Item2Body),
                       ],
                     ),
                   ),
@@ -109,13 +74,13 @@ class HelpPage extends StatelessWidget {
 
                   // ── 章节 4 ──
                   CardBox(
-                    title: '数据来源',
+                    title: s.helpCh4,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _item('算法真源', '小程序 calc.js。'),
-                        _item('一致性', 'Web / 小程序 / Flutter / Python 四端对拍 0 差异。'),
-                        _item('单位约定', '电阻统一使用 kΩ。'),
+                        _item(s.helpCh4Item1, s.helpCh4Item1Body),
+                        _item(s.helpCh4Item2, s.helpCh4Item2Body),
+                        _item(s.helpCh4Item3, s.helpCh4Item3Body),
                       ],
                     ),
                   ),
@@ -123,24 +88,13 @@ class HelpPage extends StatelessWidget {
 
                   // ── 章节 5 ──
                   CardBox(
-                    title: '速查手册与测试序列（网页表格与打印）',
+                    title: s.helpCh5,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _item(
-                          '黄金解速查表',
-                          '覆盖 17 芯片基准 × 17 输出电压（共 172 场景 344 组金银铜奖牌解），'
-                          '见 docs/黄金解速查表.html，支持多维筛选、查询与 A4 打印。',
-                        ),
-                        _item(
-                          '衍生 RT 测试序列',
-                          '覆盖 17 芯片基准 × 22 输出电压 × 4 档 RB（共 971 项唯一 RT），'
-                          '见 docs/DCDC衍生RT测试序列.html，可拆解域内覆盖率 100%。',
-                        ),
-                        _item(
-                          '打印友好设计',
-                          '自带 @media print 打印专属优化，自动隐藏操作控件，跨页自动重复表头，防单行断裂。',
-                        ),
+                        _item(s.helpCh5Item1, s.helpCh5Item1Body),
+                        _item(s.helpCh5Item2, s.helpCh5Item2Body),
+                        _item(s.helpCh5Item3, s.helpCh5Item3Body),
                       ],
                     ),
                   ),
@@ -226,21 +180,21 @@ class _Header extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('DCDC 电阻设计器',
+        Text(context.l10n.appTitle,
             style: const TextStyle(
                 fontSize: 30,
                 fontWeight: FontWeight.w800,
                 color: DcdcTheme.text,
                 letterSpacing: 0.5)),
         const SizedBox(height: 8),
-        Text('让天下没有难做的设计',
+        Text(context.l10n.appNameOneLine,
             style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: DcdcTheme.accent,
                 letterSpacing: 1)),
         const SizedBox(height: 6),
-        Text('工程师随身工具 · 桌面版',
+        Text(context.l10n.appTagline,
             style: const TextStyle(fontSize: 13, color: DcdcTheme.muted)),
       ],
     );

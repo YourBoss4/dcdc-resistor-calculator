@@ -5,19 +5,15 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dcdc_designer/main.dart' as app;
 import 'package:dcdc_designer/theme.dart';
 import 'package:dcdc_designer/widgets/vintage_radio_tuner.dart';
+import 'test_helpers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<void> pumpApp(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1440, 1080);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const app.DcdcApp());
-    await tester.pumpAndSettle();
+    await pumpAppInZh(tester);
   }
 
   group('全量深度点击巡检 (Full Click Walkthrough)', () {

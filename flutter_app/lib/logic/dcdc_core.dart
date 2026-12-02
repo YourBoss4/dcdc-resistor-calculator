@@ -395,7 +395,7 @@ List<DcdcResult> calculateDcdcResistors({
     return <DcdcResult>[];
   }
   if (tolerance < 0 || !tolerance.isFinite) {
-    throw ArgumentError.value(tolerance, 'tolerance', '必须为非负有限数');
+    throw ArgumentError.value(tolerance, 'tolerance', 'must be a non-negative finite number');
   }
 
   final rtCandidates = getRtCandidates(customE6: customE6, inventory: inventory);

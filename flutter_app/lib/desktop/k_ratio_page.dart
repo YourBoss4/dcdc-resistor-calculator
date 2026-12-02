@@ -15,6 +15,7 @@ import '../logic/k_advanced.dart'
         ResistorWay,
         findKRatioResistors,
         solveKRatioAdvanced;
+import '../l10n/l10n_x.dart';
 import '../theme.dart';
 
 class _KScenarioPreset {
@@ -68,62 +69,65 @@ class _KRatioPageState extends State<KRatioPage> {
   /// K 比例页定位：纯 K 值计算器（给定 k = R1/R2 反推标准电阻对），
   /// 典型应用是 ADC 分压采集与芯片 EN/UVLO 门限，不再含 DCDC 反馈场景
   /// （DCDC 分压请用「DCDC 分压」页）。
-  static final List<_ScenarioDef> _scenarios = [
-    _ScenarioDef(
-      title: 'MCU / ADC 采集分压采样',
-      shortTitle: 'ADC 采样',
-      icon: Icons.analytics_outlined,
-      formula: 'V_ADC = VIN / (1 + k)   [衰减比 1 + k = VIN / V_ADC, k = R1 / R2]',
-      topRailName: '待测高压 VIN',
-      tapName: 'ADC 采样脚',
-      bottomRailName: 'AGND',
-      circuitFormula: 'V_ADC = VIN × R2/(R1+R2)',
-      deriveNote: (k) => '若待测高压 VIN=12V → 采集脚电压 V_ADC = ${(12.0 / (1 + k)).toStringAsFixed(3)}V (3.3V量程利用率 ${((12.0 / (1 + k)) / 3.3 * 100).clamp(0, 100).toStringAsFixed(1)}%)',
-      presets: const [
-        // 3.3V 量程（STM32/EPS32/MCU 内置 ADC）
-        _KScenarioPreset(k: 2.6364, label: '12V 采入 3.3V', detail: '车载/12V母线'),
-        _KScenarioPreset(k: 6.2727, label: '24V 采入 3.3V', detail: '工控/PLC总线'),
-        _KScenarioPreset(k: 0.5152, label: '5V 采入 3.3V', detail: 'USB 5V 测压'),
-        _KScenarioPreset(k: 13.5455, label: '48V 采入 3.3V', detail: 'PoE/通信电源'),
-        _KScenarioPreset(k: 9.9091, label: '36V 采入 3.3V', detail: '电动两轮/光伏'),
-        _KScenarioPreset(k: 29.303, label: '100V 采入 3.3V', detail: '光伏逆变/电池组'),
-        _KScenarioPreset(k: 1.2424, label: '7.4V双锂 采 3.3V', detail: '无人机/航模'),
-        // 2.5V 基准（外部 VREF：REF5025 等）
-        _KScenarioPreset(k: 3.8, label: '12V 采入 2.5V', detail: '12bit VREF=2.5V'),
-        _KScenarioPreset(k: 8.6, label: '24V 采入 2.5V', detail: 'PLC 模拟前端'),
-        _KScenarioPreset(k: 1.0, label: '5V 采入 2.5V', detail: '半分压经典'),
-        // 2.048V 基准（MCP3221/ADS1115 常用）
-        _KScenarioPreset(k: 4.8594, label: '12V 采入 2.048V', detail: 'ADS1115 前端'),
-        _KScenarioPreset(k: 10.7188, label: '24V 采入 2.048V', detail: '仪表放大前级'),
-        // 1.8V 量程（低功耗 MCU）
-        _KScenarioPreset(k: 1.3333, label: '4.2V锂电采入1.8V', detail: '可穿戴微功耗'),
-        _KScenarioPreset(k: 5.6667, label: '12V 采入 1.8V', detail: '1.8V ADC 采 12V'),
-        _KScenarioPreset(k: 1.0556, label: '3.7V单锂 采 1.8V', detail: 'TWS 耳机电量计'),
-        // 3.0V 量程
-        _KScenarioPreset(k: 4.0, label: '15V 采入 3.0V', detail: '车载装饰灯条'),
-      ],
-    ),
-    _ScenarioDef(
-      title: '电源芯片 EN 启振 / 欠压锁定 (UVLO)',
-      shortTitle: '芯片 EN / UVLO',
-      icon: Icons.shield_outlined,
-      formula: 'VIN(start) = VEN(th) × (1 + k)   [母线启动门限 = VEN(th) × (1 + R1 / R2)]',
-      topRailName: '母线电源 VIN',
-      tapName: '芯片使能 EN',
-      bottomRailName: 'GND',
-      circuitFormula: 'VEN = VIN × R2/(R1+R2)',
-      deriveNote: (k) => '若芯片 EN 内部阈值 VEN(th)=1.2V → 母线启振启动门限 VIN(start) = ${(1.2 * (1 + k)).toStringAsFixed(2)}V',
-      presets: const [
-        _KScenarioPreset(k: 9.0, label: '12V启 (EN=1.2V)', detail: '防 12V 欠压倒灌'),
-        _KScenarioPreset(k: 6.5, label: '9V启 (EN=1.2V)', detail: '9V 最低工作电压'),
-        _KScenarioPreset(k: 2.75, label: '4.5V启 (EN=1.2V)', detail: '5V 电源欠压保护'),
-        _KScenarioPreset(k: 14.0, label: '18V启 (EN=1.2V)', detail: '24V 系统欠压锁定'),
-        _KScenarioPreset(k: 7.4, label: '10.5V启 (1.25V)', detail: '铅酸/12V防亏电'),
-        _KScenarioPreset(k: 6.5, label: '6V启 (EN=0.8V)', detail: '0.8V 低压使能'),
-        _KScenarioPreset(k: 19.0, label: '24V启 (EN=1.2V)', detail: '工控 24V 母线锁定'),
-      ],
-    ),
-  ];
+  /// 场景表按当前语言构建（文案含在闭包里，语言切换后随 build 重建）。
+  List<_ScenarioDef> _scenarios(S s) => [
+        _ScenarioDef(
+          title: s.kSc1Title,
+          shortTitle: s.kSc1Short,
+          icon: Icons.analytics_outlined,
+          formula: s.kSc1Formula,
+          topRailName: s.kSc1Top,
+          tapName: s.kSc1Tap,
+          bottomRailName: s.kSc1Bottom,
+          circuitFormula: s.kSc1Circuit,
+          deriveNote: (k) => s.kSc1Derive(
+              (12.0 / (1 + k)).toStringAsFixed(3),
+              ((12.0 / (1 + k)) / 3.3 * 100).clamp(0, 100).toStringAsFixed(1)),
+          presets: [
+            // 3.3V 量程（STM32/ESP32/MCU 内置 ADC）
+            _KScenarioPreset(k: 2.6364, label: s.kP12to33, detail: s.kP12to33D),
+            _KScenarioPreset(k: 6.2727, label: s.kP24to33, detail: s.kP24to33D),
+            _KScenarioPreset(k: 0.5152, label: s.kP5to33, detail: s.kP5to33D),
+            _KScenarioPreset(k: 13.5455, label: s.kP48to33, detail: s.kP48to33D),
+            _KScenarioPreset(k: 9.9091, label: s.kP36to33, detail: s.kP36to33D),
+            _KScenarioPreset(k: 29.303, label: s.kP100to33, detail: s.kP100to33D),
+            _KScenarioPreset(k: 1.2424, label: s.kP74to33, detail: s.kP74to33D),
+            // 2.5V 基准（外部 VREF：REF5025 等）
+            _KScenarioPreset(k: 3.8, label: s.kP12to25, detail: s.kP12to25D),
+            _KScenarioPreset(k: 8.6, label: s.kP24to25, detail: s.kP24to25D),
+            _KScenarioPreset(k: 1.0, label: s.kP5to25, detail: s.kP5to25D),
+            // 2.048V 基准（MCP3221/ADS1115 常用）
+            _KScenarioPreset(k: 4.8594, label: s.kP12to2048, detail: s.kP12to2048D),
+            _KScenarioPreset(k: 10.7188, label: s.kP24to2048, detail: s.kP24to2048D),
+            // 1.8V 量程（低功耗 MCU）
+            _KScenarioPreset(k: 1.3333, label: s.kP42to18, detail: s.kP42to18D),
+            _KScenarioPreset(k: 5.6667, label: s.kP12to18, detail: s.kP12to18D),
+            _KScenarioPreset(k: 1.0556, label: s.kP37to18, detail: s.kP37to18D),
+            // 3.0V 量程
+            _KScenarioPreset(k: 4.0, label: s.kP15to30, detail: s.kP15to30D),
+          ],
+        ),
+        _ScenarioDef(
+          title: s.kSc2Title,
+          shortTitle: s.kSc2Short,
+          icon: Icons.shield_outlined,
+          formula: s.kSc2Formula,
+          topRailName: s.kSc2Top,
+          tapName: s.kSc2Tap,
+          bottomRailName: s.kSc2Bottom,
+          circuitFormula: s.kSc2Circuit,
+          deriveNote: (k) => s.kSc2Derive((1.2 * (1 + k)).toStringAsFixed(2)),
+          presets: [
+            _KScenarioPreset(k: 9.0, label: s.kPEn12, detail: s.kPEn12D),
+            _KScenarioPreset(k: 6.5, label: s.kPEn9, detail: s.kPEn9D),
+            _KScenarioPreset(k: 2.75, label: s.kPEn45, detail: s.kPEn45D),
+            _KScenarioPreset(k: 14.0, label: s.kPEn18, detail: s.kPEn18D),
+            _KScenarioPreset(k: 7.4, label: s.kPEn105, detail: s.kPEn105D),
+            _KScenarioPreset(k: 6.5, label: s.kPEn6, detail: s.kPEn6D),
+            _KScenarioPreset(k: 19.0, label: s.kPEn24, detail: s.kPEn24D),
+          ],
+        ),
+      ];
 
   // ── 基础参数 ──
   final _kCtrl = TextEditingController(text: '2.6364');
@@ -142,12 +146,12 @@ class _KRatioPageState extends State<KRatioPage> {
 
   // ── 基础模式系列收紧（2026-11-20）：默认保持跨端口径 R2=E24；
   //    收紧后 R1/R2 都必须命中所选系列网格（E24/E12/E6 大宗料）。 ──
-  static const List<({String label, String mode, String hint})> _seriesModes = [
-    (label: '默认 (R2=E24)', mode: 'default', hint: '跨端对拍口径，R1 为计算值'),
-    (label: '全 E24', mode: 'e24', hint: 'R1/R2 都用 1% 精密料'),
-    (label: '全 E12', mode: 'e12', hint: '常规料收紧'),
-    (label: '仅 E6 大宗', mode: 'e6', hint: '5% 大宗料·成本最低'),
-  ];
+  List<({String label, String mode, String hint})> _seriesModes(S s) => [
+        (label: s.kSeriesDefault, mode: 'default', hint: s.kSeriesDefaultHint),
+        (label: s.kSeriesE24, mode: 'e24', hint: s.kSeriesE24Hint),
+        (label: s.kSeriesE12, mode: 'e12', hint: s.kSeriesE12Hint),
+        (label: s.kSeriesE6, mode: 'e6', hint: s.kSeriesE6Hint),
+      ];
   String _seriesMode = 'default';
 
   static final Map<String, List<double>> _seriesGrids = {
@@ -223,12 +227,13 @@ class _KRatioPageState extends State<KRatioPage> {
       );
   }
 
-  String _implLabel(double value, ResistorWay way) {
+  String _implLabel(S s, double value, ResistorWay way) {
     if (way.method == '单颗' || way.parts.length <= 1) {
-      return '${_fmt(value)} (单颗)';
+      return s.kImplSingle(_fmt(value));
     }
     final symbol = way.method == '串联' ? ' + ' : ' || ';
-    return '${_fmt(value)} (${way.parts.map(_fmt).join(symbol)} ${way.method})';
+    final method = way.method == '串联' ? s.methodSeries : s.methodParallel;
+    return s.kImplCombo(_fmt(value), way.parts.map(_fmt).join(symbol), method);
   }
 
   List<double>? _parseBounds(String text) {
@@ -245,14 +250,15 @@ class _KRatioPageState extends State<KRatioPage> {
   }
 
   void _calculate() {
+    final s = context.l10n;
     final k = double.tryParse(_kCtrl.text.trim());
     final precision = double.tryParse(_precisionCtrl.text.trim());
     if (k == null || k <= 0 || !k.isFinite) {
-      _snack('请输入有效的目标比例 k（需 > 0）');
+      _snack(s.kErrInvalid);
       return;
     }
     if (precision == null || precision < 0 || precision > 100) {
-      _snack('容差必须为 0 ~ 100 之间的数字');
+      _snack(s.kErrPrec);
       return;
     }
 
@@ -261,17 +267,17 @@ class _KRatioPageState extends State<KRatioPage> {
         final bounds1 = _parseBounds(_r1BoundsCtrl.text.trim());
         final bounds2 = _parseBounds(_r2BoundsCtrl.text.trim());
         if (bounds1 == null || bounds2 == null) {
-          _snack('R1/R2 范围格式非法，应为「最小值,最大值」且均 > 0');
+          _snack(s.kErrBounds);
           return;
         }
         if (!_useE24 && !_useE96 && !_useE6) {
-          _snack('E24 / E96 / E6 至少勾选一项（或提供优先元件）');
+          _snack(s.kErrNoSeries);
           return;
         }
         final userValues = parseCustomResistors(_userValuesCtrl.text);
         final forbidden = parseCustomResistors(_forbiddenCtrl.text);
         if (userValues.isEmpty && !_useE24 && !_useE96) {
-          _snack('请先提供优先元件或勾选 E24 / E96');
+          _snack(s.kErrNoUser);
           return;
         }
         final results = solveKRatioAdvanced(
@@ -310,7 +316,7 @@ class _KRatioPageState extends State<KRatioPage> {
         });
       }
     } catch (e) {
-      _snack('计算出错: $e');
+      _snack(s.kErrCalc('$e'));
     }
   }
 
@@ -318,7 +324,7 @@ class _KRatioPageState extends State<KRatioPage> {
     if (_scenarioCategory == index) return;
     setState(() {
       _scenarioCategory = index;
-      final firstPreset = _scenarios[index].presets.first;
+      final firstPreset = _scenarios(context.l10n)[index].presets.first;
       _kCtrl.text = firstPreset.k == firstPreset.k.roundToDouble()
           ? firstPreset.k.toInt().toString()
           : firstPreset.k.toString();
@@ -327,68 +333,76 @@ class _KRatioPageState extends State<KRatioPage> {
   }
 
   void _copyCurrentRecipe() {
-    final curScenario = _scenarios[_scenarioCategory];
+    final s = context.l10n;
+    final curScenario = _scenarios(s)[_scenarioCategory];
     final text = StringBuffer();
+    String errStr(double err) => '${err >= 0 ? '+' : ''}${err.toStringAsFixed(3)}';
     if (_advanced) {
       if (_advancedResults.isEmpty) {
-        _snack('暂无方案可复制');
+        _snack(s.kNoCopy);
         return;
       }
       final sel = _advancedResults[_selectedIndex.clamp(0, _advancedResults.length - 1)];
       final targetK = double.tryParse(_kCtrl.text.trim()) ?? sel.kActual;
       final err = ((sel.kActual - targetK) / targetK) * 100;
       text
-        ..writeln('【K 比例分压贴片方案 - ${curScenario.shortTitle}】')
-        ..writeln('• 应用场景: ${curScenario.title}')
-        ..writeln('• 物理关系: ${curScenario.formula}')
-        ..writeln('• 目标比例 k: ${_kCtrl.text}')
-        ..writeln('• 贴装指导: R1 贴 ${_implLabel(sel.r1, sel.r1Way)}，R2 贴 ${_implLabel(sel.r2, sel.r2Way)}')
-        ..writeln('• 实际分压比: k = ${sel.kActual.toStringAsFixed(4)} (误差: ${err >= 0 ? '+' : ''}${err.toStringAsFixed(3)}%)')
-        ..writeln('• 场景推算: ${curScenario.deriveNote(sel.kActual)}')
-        ..writeln('• 用料颗数: ${sel.priority[0]} 颗');
+        ..writeln(s.kTmplTitle(curScenario.shortTitle))
+        ..writeln(s.kTmplScenario(curScenario.title))
+        ..writeln(s.kTmplFormula(curScenario.formula))
+        ..writeln(s.kTmplTarget(_kCtrl.text))
+        ..writeln(s.kTmplAssembly(
+            _implLabel(s, sel.r1, sel.r1Way), _implLabel(s, sel.r2, sel.r2Way)))
+        ..writeln(s.kTmplActual(sel.kActual.toStringAsFixed(4), errStr(err)))
+        ..writeln(s.kTmplDerive(curScenario.deriveNote(sel.kActual)))
+        ..writeln(s.kTmplParts('${sel.priority[0]}'));
     } else {
       if (_basicResults.isEmpty) {
-        _snack('暂无方案可复制');
+        _snack(s.kNoCopy);
         return;
       }
       final sel = _basicResults[_selectedIndex.clamp(0, _basicResults.length - 1)];
       final err = ((sel.kActual - sel.kTarget) / sel.kTarget) * 100;
       text
-        ..writeln('【K 比例分压贴片方案 - ${curScenario.shortTitle}】')
-        ..writeln('• 应用场景: ${curScenario.title}')
-        ..writeln('• 物理关系: ${curScenario.formula}')
-        ..writeln('• 目标比例 k: ${_kCtrl.text} (逼近档位: ${sel.kTarget.toStringAsFixed(3)})')
-        ..writeln('• 贴装指导: R1 贴 ${_fmt(sel.r1)} kΩ (单颗标准E24)，R2 贴 ${_fmt(sel.r2)} kΩ (单颗标准E24)')
-        ..writeln('• 实际分压比: k = ${sel.kActual.toStringAsFixed(4)} (误差: ${err >= 0 ? '+' : ''}${err.toStringAsFixed(3)}%)')
-        ..writeln('• 场景推算: ${curScenario.deriveNote(sel.kActual)}');
+        ..writeln(s.kTmplTitle(curScenario.shortTitle))
+        ..writeln(s.kTmplScenario(curScenario.title))
+        ..writeln(s.kTmplFormula(curScenario.formula))
+        ..writeln(s.kTmplTargetApprox(_kCtrl.text, sel.kTarget.toStringAsFixed(3)))
+        ..writeln(s.kTmplAssemblyBasic(_fmt(sel.r1), _fmt(sel.r2)))
+        ..writeln(s.kTmplActual(sel.kActual.toStringAsFixed(4), errStr(err)))
+        ..writeln(s.kTmplDerive(curScenario.deriveNote(sel.kActual)));
     }
     Clipboard.setData(ClipboardData(text: text.toString()));
-    _snack('✓ 已复制贴片方案与工程推算到剪贴板', isSuccess: true);
+    _snack(s.kCopiedCurrent, isSuccess: true);
   }
 
   void _exportAll() {
+    final s = context.l10n;
     final count = _advanced ? _advancedResults.length : _basicResults.length;
     if (count == 0) return;
     final lines = <String>[];
     if (_advanced) {
       for (int i = 0; i < _advancedResults.length; i++) {
         final x = _advancedResults[i];
-        lines.add('#${i + 1} | R1=${_implLabel(x.r1, x.r1Way)} | R2=${_implLabel(x.r2, x.r2Way)} | 实际k=${x.kActual.toStringAsFixed(4)} | 误差=${(x.error * 100).toStringAsFixed(3)}%');
+        lines.add(s.kRowAdv('${i + 1}', _implLabel(s, x.r1, x.r1Way),
+            _implLabel(s, x.r2, x.r2Way), x.kActual.toStringAsFixed(4),
+            (x.error * 100).toStringAsFixed(3)));
       }
     } else {
       for (int i = 0; i < _basicResults.length; i++) {
         final r = _basicResults[i];
-        lines.add('#${i + 1} | R1=${_fmt(r.r1)}k | R2=${_fmt(r.r2)}k | 实际k=${r.kActual.toStringAsFixed(4)} | 误差=${(r.error * 100).toStringAsFixed(3)}%');
+        lines.add(s.kRowBasic('${i + 1}', _fmt(r.r1), _fmt(r.r2),
+            r.kActual.toStringAsFixed(4), (r.error * 100).toStringAsFixed(3)));
       }
     }
     Clipboard.setData(ClipboardData(text: lines.join('\n')));
-    _snack('✓ 已导出 $count 组方案至剪贴板', isSuccess: true);
+    _snack(s.kCopiedAll('$count'), isSuccess: true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = context.l10n;
     final count = _advanced ? _advancedResults.length : _basicResults.length;
-    final curScenario = _scenarios[_scenarioCategory];
+    final curScenario = _scenarios(s)[_scenarioCategory];
 
     double? currentR1;
     double? currentR2;
@@ -403,16 +417,16 @@ class _KRatioPageState extends State<KRatioPage> {
       final sel = _advancedResults[_selectedIndex.clamp(0, _advancedResults.length - 1)];
       currentR1 = sel.r1;
       currentR2 = sel.r2;
-      currentR1Desc = _implLabel(sel.r1, sel.r1Way);
-      currentR2Desc = _implLabel(sel.r2, sel.r2Way);
+      currentR1Desc = _implLabel(s, sel.r1, sel.r1Way);
+      currentR2Desc = _implLabel(s, sel.r2, sel.r2Way);
       currentActualK = sel.kActual;
       currentErrPercent = ((sel.kActual - targetK) / targetK) * 100;
     } else if (!_advanced && _basicResults.isNotEmpty) {
       final sel = _basicResults[_selectedIndex.clamp(0, _basicResults.length - 1)];
       currentR1 = sel.r1;
       currentR2 = sel.r2;
-      currentR1Desc = '${_fmt(sel.r1)} kΩ (单颗)';
-      currentR2Desc = '${_fmt(sel.r2)} kΩ (单颗)';
+      currentR1Desc = '${_fmt(sel.r1)} kΩ (${s.methodSingle})';
+      currentR2Desc = '${_fmt(sel.r2)} kΩ (${s.methodSingle})';
       currentActualK = sel.kActual;
       currentErrPercent = ((sel.kActual - sel.kTarget) / sel.kTarget) * 100;
     }
@@ -437,7 +451,7 @@ class _KRatioPageState extends State<KRatioPage> {
 
                     // ── 分压比参数输入与快捷 ──
                     CardBox(accentColor: DcdcTheme.brown,
-                      title: '分压比参数 (k = R1 / R2)',
+                      title: s.kParamCardTitle,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -475,11 +489,11 @@ class _KRatioPageState extends State<KRatioPage> {
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             style: DcdcTheme.valueStyle,
                             decoration: InputDecoration(
-                              labelText: '目标比例 k = R1 / R2',
-                              hintText: '例：4.5 或 2.636',
+                              labelText: s.kInputLabel,
+                              hintText: s.kInputHint,
                               suffixIcon: IconButton(
                                 icon: const Icon(Icons.refresh, size: 18),
-                                tooltip: '按当前输入重新计算',
+                                tooltip: s.kRefreshTip,
                                 onPressed: _calculate,
                               ),
                             ),
@@ -504,11 +518,11 @@ class _KRatioPageState extends State<KRatioPage> {
                             inputFormatters: numberInput,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             style: DcdcTheme.valueStyle,
-                            decoration: const InputDecoration(labelText: '允许容差 (%)'),
+                            decoration: InputDecoration(labelText: s.kPrecLabel),
                             onSubmitted: (_) => _calculate(),
                           ),
                           const SizedBox(height: 8),
-                          _presetRow('容差快捷', _precisionPresets, _precisionCtrl),
+                          _presetRow(s.kPrecQuick, _precisionPresets, _precisionCtrl),
                           const SizedBox(height: 14),
 
                           Row(
@@ -517,9 +531,9 @@ class _KRatioPageState extends State<KRatioPage> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('高级求解模式', style: DcdcTheme.valueStyle),
+                                    Text(s.kAdvancedTitle, style: DcdcTheme.valueStyle),
                                     const SizedBox(height: 2),
-                                    Text('支持串并联、优先元件与阻值限制', style: DcdcTheme.labelStyle),
+                                    Text(s.kAdvancedSub, style: DcdcTheme.labelStyle),
                                   ],
                                 ),
                               ),
@@ -541,16 +555,16 @@ class _KRatioPageState extends State<KRatioPage> {
                     if (_advanced) ...[
                       const SizedBox(height: 12),
                       CardBox(accentColor: DcdcTheme.brown,
-                        title: '高级配方约束',
+                        title: s.kAdvCardTitle,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             TextField(
                               controller: _userValuesCtrl,
                               style: DcdcTheme.valueStyle,
-                              decoration: const InputDecoration(
-                                labelText: '优先元件库 (kΩ)',
-                                hintText: '例：4.7, 10, 22, 47',
+                              decoration: InputDecoration(
+                                labelText: s.kUserValuesLabel,
+                                hintText: s.kUserValuesHint,
                               ),
                               onSubmitted: (_) => _calculate(),
                             ),
@@ -558,9 +572,9 @@ class _KRatioPageState extends State<KRatioPage> {
                             TextField(
                               controller: _forbiddenCtrl,
                               style: DcdcTheme.valueStyle,
-                              decoration: const InputDecoration(
-                                labelText: '禁用阻值 (kΩ)',
-                                hintText: '例：0, 1000',
+                              decoration: InputDecoration(
+                                labelText: s.kForbiddenLabel,
+                                hintText: s.kForbiddenHint,
                               ),
                               onSubmitted: (_) => _calculate(),
                             ),
@@ -571,8 +585,8 @@ class _KRatioPageState extends State<KRatioPage> {
                                   child: TextField(
                                     controller: _r1BoundsCtrl,
                                     style: DcdcTheme.valueStyle,
-                                    decoration: const InputDecoration(
-                                      labelText: 'R1 范围 (kΩ)',
+                                    decoration: InputDecoration(
+                                      labelText: s.kR1BoundsLabel,
                                       hintText: '5,1000',
                                     ),
                                     onSubmitted: (_) => _calculate(),
@@ -583,8 +597,8 @@ class _KRatioPageState extends State<KRatioPage> {
                                   child: TextField(
                                     controller: _r2BoundsCtrl,
                                     style: DcdcTheme.valueStyle,
-                                    decoration: const InputDecoration(
-                                      labelText: 'R2 范围 (kΩ)',
+                                    decoration: InputDecoration(
+                                      labelText: s.kR2BoundsLabel,
                                       hintText: '4,100',
                                     ),
                                     onSubmitted: (_) => _calculate(),
@@ -597,15 +611,15 @@ class _KRatioPageState extends State<KRatioPage> {
                               spacing: 8,
                               runSpacing: 4,
                               children: [
-                                _check('E24 系列', _useE24, (v) {
+                                _check(s.kUseE24, _useE24, (v) {
                                   setState(() => _useE24 = v);
                                   _calculate();
                                 }),
-                                _check('E96 系列', _useE96, (v) {
+                                _check(s.kUseE96, _useE96, (v) {
                                   setState(() => _useE96 = v);
                                   _calculate();
                                 }),
-                                _check('E6 大宗', _useE6, (v) {
+                                _check(s.kUseE6, _useE6, (v) {
                                   setState(() => _useE6 = v);
                                   _calculate();
                                 }),
@@ -616,19 +630,19 @@ class _KRatioPageState extends State<KRatioPage> {
                               spacing: 8,
                               runSpacing: 4,
                               children: [
-                                _check('R1 串联', _r1Series, (v) {
+                                _check(s.kR1Series, _r1Series, (v) {
                                   setState(() => _r1Series = v);
                                   _calculate();
                                 }),
-                                _check('R1 并联', _r1Parallel, (v) {
+                                _check(s.kR1Parallel, _r1Parallel, (v) {
                                   setState(() => _r1Parallel = v);
                                   _calculate();
                                 }),
-                                _check('R2 串联', _r2Series, (v) {
+                                _check(s.kR2Series, _r2Series, (v) {
                                   setState(() => _r2Series = v);
                                   _calculate();
                                 }),
-                                _check('R2 并联', _r2Parallel, (v) {
+                                _check(s.kR2Parallel, _r2Parallel, (v) {
                                   setState(() => _r2Parallel = v);
                                   _calculate();
                                 }),
@@ -637,15 +651,15 @@ class _KRatioPageState extends State<KRatioPage> {
                             const SizedBox(height: 10),
                             Row(
                               children: [
-                                Text('最大元件颗数', style: DcdcTheme.labelStyle),
+                                Text(s.kMaxParts, style: DcdcTheme.labelStyle),
                                 const Spacer(),
                                 DropdownButton<int>(
                                   value: _maxParts,
                                   dropdownColor: DcdcTheme.panel,
-                                  items: const [
-                                    DropdownMenuItem(value: 1, child: Text('单颗(最简)')),
-                                    DropdownMenuItem(value: 2, child: Text('最多2颗')),
-                                    DropdownMenuItem(value: 3, child: Text('最多3颗')),
+                                  items: [
+                                    DropdownMenuItem(value: 1, child: Text(s.kParts1)),
+                                    DropdownMenuItem(value: 2, child: Text(s.kParts2)),
+                                    DropdownMenuItem(value: 3, child: Text(s.kParts3)),
                                   ],
                                   onChanged: (v) {
                                     if (v != null) {
@@ -723,7 +737,7 @@ class _KRatioPageState extends State<KRatioPage> {
                                   Row(
                                     children: [
                                       Text(
-                                        '当前选中贴装方案 #${_selectedIndex + 1}',
+                                        s.kSelectedTitle('${_selectedIndex + 1}'),
                                         style: const TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,
@@ -742,7 +756,7 @@ class _KRatioPageState extends State<KRatioPage> {
                                             ),
                                           ),
                                           child: Text(
-                                            '误差 ${currentErrPercent >= 0 ? '+' : ''}${currentErrPercent.toStringAsFixed(2)}%',
+                                            s.kErrBadge('${currentErrPercent >= 0 ? '+' : ''}${currentErrPercent.toStringAsFixed(2)}'),
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w700,
@@ -755,12 +769,12 @@ class _KRatioPageState extends State<KRatioPage> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '贴装指导：R1 贴 $currentR1Desc，R2 贴 $currentR2Desc  →  实际分压比 k = ${(currentR1 / currentR2).toStringAsFixed(4)}',
+                                    s.kAssemblyLine(currentR1Desc!, currentR2Desc!, (currentR1 / currentR2).toStringAsFixed(4)),
                                     style: const TextStyle(fontSize: 12, color: DcdcTheme.text),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '场景推算：${curScenario.deriveNote(currentActualK ?? (currentR1 / currentR2))}',
+                                    s.kDeriveLine(curScenario.deriveNote(currentActualK ?? (currentR1 / currentR2))),
                                     style: const TextStyle(fontSize: 11, color: DcdcTheme.muted),
                                   ),
                                 ],
@@ -770,7 +784,7 @@ class _KRatioPageState extends State<KRatioPage> {
                             ElevatedButton.icon(
                               onPressed: _copyCurrentRecipe,
                               icon: const Icon(Icons.copy_rounded, size: 15),
-                              label: const Text('复制方案配方'),
+                              label: Text(s.dcdcCopyRecipeBtn),
                               style: ElevatedButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                 textStyle: const TextStyle(fontSize: 13),
@@ -786,20 +800,22 @@ class _KRatioPageState extends State<KRatioPage> {
                     padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
                     child: Row(
                       children: [
-                        Text(
-                          'K 结果 $count 组 (点击任意行可在上方刷新电路与配方)',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: DcdcTheme.muted,
-                            letterSpacing: 0.3,
+Expanded(
+                          child: Text(
+                            s.kResultCount('$count'),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: DcdcTheme.muted,
+                              letterSpacing: 0.3,
+                            ),
                           ),
                         ),
                         const Spacer(),
                         TextButton.icon(
                           onPressed: count == 0 ? null : _exportAll,
                           icon: const Icon(Icons.file_download_outlined, size: 16),
-                          label: const Text('复制全部'),
+                          label: Text(s.kCopyAllBtn),
                           style: TextButton.styleFrom(
                             foregroundColor: DcdcTheme.accent,
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -812,17 +828,15 @@ class _KRatioPageState extends State<KRatioPage> {
                   // 结果表格：冷暖物理渐变色彩（绿=最优，橙红=超压，冷蓝=欠压）
                   Expanded(
                     child: count == 0
-                        ? const Center(
+                        ? Center(
                             child: Text(
-                              '暂无匹配方案，可调整目标 k 或放宽容差',
-                              style: TextStyle(color: DcdcTheme.muted),
+                              s.kNoMatch,
+                              style: const TextStyle(color: DcdcTheme.muted),
                             ),
                           )
                         : _advanced
                             ? ResultTable(
-                                headers: const [
-                                  '#', 'R1 (贴片组合)', 'R2 (贴片组合)', '实际 k', '误差 (%)', '颗数'
-                                ],
+                                headers: s.kHeadersAdv.split('|'),
                                 selectedIndex: _selectedIndex,
                                 onRowSelected: (i) => setState(() => _selectedIndex = i),
                                 rows: [
@@ -832,8 +846,8 @@ class _KRatioPageState extends State<KRatioPage> {
                                       final err = ((x.kActual - targetK) / targetK) * 100;
                                       return [
                                         '${i + 1}',
-                                        _implLabel(x.r1, x.r1Way),
-                                        _implLabel(x.r2, x.r2Way),
+                                        _implLabel(s, x.r1, x.r1Way),
+                                        _implLabel(s, x.r2, x.r2Way),
                                         x.kActual.toStringAsFixed(4),
                                         '${err >= 0 ? '+' : ''}${err.toStringAsFixed(3)}%',
                                         '${x.priority[0]}',
@@ -864,9 +878,7 @@ class _KRatioPageState extends State<KRatioPage> {
                                 ],
                               )
                             : ResultTable(
-                                headers: const [
-                                  '#', 'R1 贴 (kΩ)', 'R2 贴 (kΩ)', '实际 k', '目标档位', '误差 (%)'
-                                ],
+                                headers: s.kHeadersBasic.split('|'),
                                 selectedIndex: _selectedIndex,
                                 onRowSelected: (i) => setState(() => _selectedIndex = i),
                                 rows: [
@@ -919,6 +931,7 @@ class _KRatioPageState extends State<KRatioPage> {
 
   /// 场景选择器胶囊行
   Widget _scenarioSelector() {
+    final scenarios = _scenarios(context.l10n);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -927,8 +940,8 @@ class _KRatioPageState extends State<KRatioPage> {
         border: Border.all(color: DcdcTheme.border),
       ),
       child: Row(
-        children: List.generate(_scenarios.length, (i) {
-          final s = _scenarios[i];
+        children: List.generate(scenarios.length, (i) {
+          final s = scenarios[i];
           final isSelected = _scenarioCategory == i;
           return Expanded(
             child: InkWell(
@@ -1092,13 +1105,14 @@ class _KRatioPageState extends State<KRatioPage> {
 
   /// 系列收紧胶囊行：默认口径 → E24 → E12 → E6 大宗料
   Widget _seriesModeChips() {
+    final modes = _seriesModes(context.l10n);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
           spacing: 5,
           runSpacing: 5,
-          children: _seriesModes.map((m) {
+          children: modes.map((m) {
             final isSelected = _seriesMode == m.mode;
             return InkWell(
               key: ValueKey('k-series-${m.mode}'),
@@ -1128,7 +1142,7 @@ class _KRatioPageState extends State<KRatioPage> {
         ),
         const SizedBox(height: 4),
         Text(
-          _seriesModes.firstWhere((m) => m.mode == _seriesMode).hint,
+          modes.firstWhere((m) => m.mode == _seriesMode).hint,
           style: DcdcTheme.labelStyle,
         ),
       ],
@@ -1206,8 +1220,8 @@ class _DividerDiagram extends StatelessWidget {
     this.r1,
     this.r2,
     this.k,
-    this.topRailName = '输入端 IN',
-    this.tapName = '分压抽头',
+    this.topRailName = 'IN',
+    this.tapName = 'TAP',
     this.bottomRailName = 'GND',
     this.circuitFormula = 'k = R1 / R2',
   });

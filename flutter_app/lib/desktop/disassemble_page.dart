@@ -6,6 +6,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n_x.dart';
+
 import '../logic/dcdc_core.dart' show parseCustomResistors;
 import '../logic/disassemble_core.dart';
 import '../theme.dart';
@@ -108,14 +110,15 @@ class _DisassemblePageState extends State<DisassemblePage> {
   }
 
   void _disassemble() {
+    final s = context.l10n;
     final target = double.tryParse(_targetCtrl.text.trim());
     if (target == null || target <= 0 || !target.isFinite) {
-      _snack('请输入有效的目标阻值（> 0，单位 kΩ）');
+      _snack(s.disErrInvalid);
       return;
     }
     final precision = double.tryParse(_precisionCtrl.text.trim());
     if (precision == null || precision < 0 || !precision.isFinite) {
-      _snack('精度必须为非负数字（%）');
+      _snack(s.disErrPrec);
       return;
     }
 
@@ -149,12 +152,10 @@ class _DisassemblePageState extends State<DisassemblePage> {
       setState(() {
         _results = truncated ? results.sublist(0, maxResults) : results;
         _selectedIndex = 0;
-        _truncatedWarn = truncated
-            ? '匹配配方超过 $maxResults 组，仅展示排序最前的 $maxResults 组（收紧精度可减少结果）'
-            : null;
+        _truncatedWarn = truncated ? s.disErrTruncated('$maxResults') : null;
       });
     } catch (e) {
-      _snack('拆解失败：$e');
+      _snack(s.disErrCalc('$e'));
     }
   }
 
@@ -162,31 +163,36 @@ class _DisassemblePageState extends State<DisassemblePage> {
     if (_results.isEmpty) return;
     final sel = _results[_selectedIndex.clamp(0, _results.length - 1)];
     final parts = sel.resistors.map((r) => '${_fmt(r)}kΩ').join(_connectSymbol(sel.method));
-    final text = '【元器件拆解配方】\n'
-        '• 目标阻值: ${_targetCtrl.text} kΩ\n'
-        '• 拆解方案: $parts (${sel.method})\n'
-        '• 等效总阻值: ${_fmt(sel.total)} kΩ\n'
-        '• 偏离误差: ${(sel.error * 100).toStringAsFixed(3)}%';
+    final s = context.l10n;
+    final method = _methodLabel(s, sel.method);
+    final text = '${s.disTmplRecipeTitle}\n'
+        '${s.disTmplTarget(_targetCtrl.text)}\n'
+        '${s.disTmplMethod(parts, method)}\n'
+        '${s.disTmplTotal(_fmt(sel.total))}\n'
+        '${s.disTmplErr((sel.error * 100).toStringAsFixed(3))}';
     Clipboard.setData(ClipboardData(text: text));
-    _snack('✓ 已复制当前拆解配方到剪贴板', isSuccess: true);
+    _snack(s.disCopiedCurrent, isSuccess: true);
   }
 
   void _exportAll() {
     if (_results.isEmpty) return;
+    final s = context.l10n;
     final lines = _results.asMap().entries.map((e) {
       final i = e.key + 1;
       final r = e.value;
       final parts = r.resistors.map(_fmt).join(_connectSymbol(r.method));
-      return '#$i | $parts (${r.method}) | 总计=${_fmt(r.total)}kΩ | 误差=${(r.error * 100).toStringAsFixed(3)}%';
+      return s.disRowSummary('${i}', parts, _methodLabel(s, r.method),
+          _fmt(r.total), (r.error * 100).toStringAsFixed(3));
     }).toList();
-    final text = '【目标阻值 ${_targetCtrl.text}kΩ 拆解结果汇总 (共 ${_results.length} 组)】\n'
+    final text = '${s.disTmplSummaryTitle(_targetCtrl.text, '${_results.length}')}\n'
         '${lines.join('\n')}';
     Clipboard.setData(ClipboardData(text: text));
-    _snack('✓ 已复制全部 ${_results.length} 组拆解方案至剪贴板', isSuccess: true);
+    _snack(s.disCopiedAll('${_results.length}'), isSuccess: true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = context.l10n;
     final targetValue = double.tryParse(_targetCtrl.text.trim());
     final selectedResult = _results.isEmpty
         ? null
@@ -206,13 +212,13 @@ class _DisassemblePageState extends State<DisassemblePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _PurposeNote(
+                    _PurposeNote(
                       Icons.account_tree_outlined,
-                      '手头没有非标阻值？自动拆解为最少颗数、最通用的标准电阻串并联方案',
+                      s.disPurpose,
                     ),
                     const SizedBox(height: 12),
                     CardBox(accentColor: DcdcTheme.green,
-                      title: '拆解目标',
+                      title: s.disCardTitle,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -221,9 +227,9 @@ class _DisassemblePageState extends State<DisassemblePage> {
                             inputFormatters: numberInput,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             style: DcdcTheme.valueStyle,
-                            decoration: const InputDecoration(
-                              labelText: '目标阻值 (kΩ)',
-                              hintText: '例：33 或 29.4',
+                            decoration: InputDecoration(
+                              labelText: s.disTargetLabel,
+                              hintText: s.disTargetHint,
                             ),
                             onSubmitted: (_) => _disassemble(),
                           ),
@@ -236,9 +242,9 @@ class _DisassemblePageState extends State<DisassemblePage> {
                             inputFormatters: numberInput,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             style: DcdcTheme.valueStyle,
-                            decoration: const InputDecoration(
-                              labelText: '允许精度 (%)',
-                              hintText: '允许偏离目标阻值的百分比，例 1 表示 ±1%',
+                            decoration: InputDecoration(
+                              labelText: s.disPrecLabel,
+                              hintText: s.disPrecHint,
                             ),
                             onSubmitted: (_) => _disassemble(),
                           ),
@@ -249,9 +255,9 @@ class _DisassemblePageState extends State<DisassemblePage> {
                           TextField(
                             controller: _customCtrl,
                             style: DcdcTheme.valueStyle,
-                            decoration: const InputDecoration(
-                              labelText: '补充私有阻值 (kΩ, 可选)',
-                              hintText: '例：33, 47, 68',
+                            decoration: InputDecoration(
+                              labelText: s.disCustomLabel,
+                              hintText: s.disCustomHint,
                             ),
                           ),
                         ],
@@ -263,28 +269,28 @@ class _DisassemblePageState extends State<DisassemblePage> {
                       child: ElevatedButton.icon(
                         onPressed: _disassemble,
                         icon: const Icon(Icons.calculate_outlined, size: 18),
-                        label: const Text('开始拆解'),
+                        label: Text(s.disCalcBtn),
                       ),
                     ),
                     const SizedBox(height: 12),
                     CardBox(accentColor: DcdcTheme.green,
-                      title: '允许阻值系列',
+                      title: s.disSeriesTitle,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _seriesTile('E6 (超通用大宗料)', _e6, (v) {
+                          _seriesTile(s.disSeriesE6, _e6, (v) {
                             setState(() => _e6 = v ?? false);
                             _disassemble();
                           }),
-                          _seriesTile('E12 (常规料)', _e12, (v) {
+                          _seriesTile(s.disSeriesE12, _e12, (v) {
                             setState(() => _e12 = v ?? false);
                             _disassemble();
                           }),
-                          _seriesTile('E24 (标准精密料)', _e24, (v) {
+                          _seriesTile(s.disSeriesE24, _e24, (v) {
                             setState(() => _e24 = v ?? false);
                             _disassemble();
                           }),
-                          _seriesTile('E96 (1% 高精料)', _e96, (v) {
+                          _seriesTile(s.disSeriesE96, _e96, (v) {
                             setState(() => _e96 = v ?? false);
                             _disassemble();
                           }),
@@ -293,13 +299,13 @@ class _DisassemblePageState extends State<DisassemblePage> {
                     ),
                     const SizedBox(height: 12),
                     CardBox(accentColor: DcdcTheme.green,
-                      title: '排序视角',
+                      title: s.disSortTitle,
                       padding: const EdgeInsets.all(12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _radio('误差优先（最逼近目标阻值）', false),
-                          _radio('成本优先（E6 大宗料优先 · 降本）', true),
+                          _radio(s.disSortError, false),
+                          _radio(s.disSortCost, true),
                         ],
                       ),
                     ),
@@ -321,20 +327,22 @@ class _DisassemblePageState extends State<DisassemblePage> {
                     padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
                     child: Row(
                       children: [
-                        Text(
-                          '拆解结果 ${_results.length} 组 (点击任意行可在上方查看等效电路)',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: DcdcTheme.muted,
-                            letterSpacing: 0.3,
+Expanded(
+                          child: Text(
+                            s.disResultCount('${_results.length}'),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: DcdcTheme.muted,
+                              letterSpacing: 0.3,
+                            ),
                           ),
                         ),
                         const Spacer(),
                         OutlinedButton.icon(
                           onPressed: _exportAll,
                           icon: const Icon(Icons.ios_share_outlined, size: 15),
-                          label: const Text('导出全部结果'),
+                          label: Text(s.dcdcExportAllBtn),
                         ),
                       ],
                     ),
@@ -349,16 +357,14 @@ class _DisassemblePageState extends State<DisassemblePage> {
                   // 结果表格
                   Expanded(
                     child: _results.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
-                              '暂无匹配拆解组合，可放宽精度或勾选更多系列',
-                              style: TextStyle(color: DcdcTheme.muted),
+                              s.disNoMatch,
+                              style: const TextStyle(color: DcdcTheme.muted),
                             ),
                           )
                         : ResultTable(
-                            headers: const [
-                              '#', '推荐用料', '等效总阻值(kΩ)', '连接方式', '误差(%)'
-                            ],
+                            headers: s.disHeaders.split('|'),
                             selectedIndex: _selectedIndex,
                             onRowSelected: (i) => setState(() => _selectedIndex = i),
                             rows: [
@@ -369,7 +375,7 @@ class _DisassemblePageState extends State<DisassemblePage> {
                                     '${i + 1}',
                                     r.resistors.map(_fmt).join(_connectSymbol(r.method)),
                                     _fmt(r.total),
-                                    r.method,
+                                    _methodLabel(s, r.method),
                                     (r.error * 100).toStringAsFixed(3),
                                   ];
                                 }(),
@@ -400,8 +406,17 @@ class _DisassemblePageState extends State<DisassemblePage> {
     );
   }
 
+  /// 算法层 method 字段（中文标识）→ 当前语言显示名
+  String _methodLabel(S s, String method) => switch (method) {
+        '并联' => s.methodParallel,
+        '串联' => s.methodSeries,
+        '单个电阻' => s.methodSingleLong,
+        _ => method,
+      };
+
   /// 绘制直观的等效串并联电路看板
   Widget _buildVisualEquivalent(double? target, DisassembleResult? sel) {
+    final s = context.l10n;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
       child: Container(
@@ -420,7 +435,7 @@ class _DisassemblePageState extends State<DisassemblePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('目标阻值', style: DcdcTheme.labelStyle),
+                Text(s.disTargetCol, style: DcdcTheme.labelStyle),
                 const SizedBox(height: 4),
                 Text(
                   target == null ? '--' : '${_fmt(target)} kΩ',
@@ -440,19 +455,22 @@ class _DisassemblePageState extends State<DisassemblePage> {
             // 中：电路拓扑示意
             Expanded(
               child: sel == null
-                  ? Text('暂无拆解组合', style: DcdcTheme.labelStyle)
+                  ? Text(s.disNoResult, style: DcdcTheme.labelStyle)
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Row(
                           children: [
-                            Text(
-                              '等效连接: ${sel.method}',
+                            Flexible(
+                              child: Text(
+                              s.disEqMethod(_methodLabel(s, sel.method)),
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: DcdcTheme.text,
+                              ),
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -463,7 +481,7 @@ class _DisassemblePageState extends State<DisassemblePage> {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                '误差: ${(sel.error * 100).toStringAsFixed(2)}%',
+                                s.disErrLabel((sel.error * 100).toStringAsFixed(2)),
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -539,7 +557,7 @@ class _DisassemblePageState extends State<DisassemblePage> {
               ElevatedButton.icon(
                 onPressed: _copyCurrentRecipe,
                 icon: const Icon(Icons.copy_rounded, size: 15),
-                label: const Text('复制拆解配方'),
+                label: Text(s.disCopyBtn),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   textStyle: const TextStyle(fontSize: 13),
@@ -695,7 +713,8 @@ class _DisassemblePageState extends State<DisassemblePage> {
             ),
           ),
           const SizedBox(width: 8),
-          Text(label, style: DcdcTheme.valueStyle),
+          Expanded(child: Text(label, style: DcdcTheme.valueStyle,
+              maxLines: 1, overflow: TextOverflow.ellipsis)),
         ],
       ),
     );

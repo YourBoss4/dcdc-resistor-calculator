@@ -3,7 +3,7 @@
 <head data-page-node-id="e3EpUuIkXU8hJHNGQLFibE">
     <meta charset="UTF-8" data-page-node-id="9NAMBrY24MsryloYFPol0g">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" data-page-node-id="cxbfbqOBbeZFJ0YiRfrwJR">
-    <title>DCDC电阻计算器 V4.0 - 移动版</title>
+        <title data-i18n="app.title">DCDC电阻计算器 V4.0 - 移动版</title>
     <style>
         :root {
             --accent: #6366f1;
@@ -90,6 +90,22 @@
             margin-top: 2px;
             padding-left: 44px;
         }
+        .lang-btn {
+            margin-left: auto;
+            flex-shrink: 0;
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.45);
+            background: rgba(255,255,255,0.18);
+            color: #fff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .18s, transform .12s;
+        }
+        .lang-btn:active { transform: scale(0.95); background: rgba(255,255,255,0.32); }
 
         /* ===== Content (single scroll) ===== */
         .app-content {
@@ -491,10 +507,11 @@
             <div class="brand" data-page-node-id="Nyx7izenmpkOMwuAZiuOjx">
                 <div class="brand-mark" data-page-node-id="BoRb4IPJ33N0u5PwRXFpWL">D</div>
                 <div data-page-node-id="4ZXAoKoA7bTjPQQ90nXARX">
-                    <h1 id="screen-title" data-page-node-id="M8BkFQygNZxTKwwmb5KvEC">DCDC分压计算</h1>
+                    <h1 id="screen-title" data-page-node-id="M8BkFQygNZxTKwwmb5KvEC" data-i18n="title.dcdc">DCDC分压计算</h1>
                 </div>
+                <button class="lang-btn" id="lang-btn" type="button" onclick="toggleLanguage()">EN</button>
             </div>
-            <p class="subtitle" data-page-node-id="7HV2VZlY1sS7ZVQ9XVc0oX">分压电阻计算 · 元器件拆解 · 纯前端</p>
+            <p class="subtitle" data-page-node-id="7HV2VZlY1sS7ZVQ9XVc0oX" data-i18n="app.subtitle">分压电阻计算 · 元器件拆解 · 纯前端</p>
         </header>
 
         <!-- Content -->
@@ -502,16 +519,16 @@
             <!-- ===== DCDC 分压计算 ===== -->
             <section id="screen-dcdc" class="screen active" data-page-node-id="ZYA4dhb6uGMWAyrfggPdYV">
                 <div class="card" data-page-node-id="8B65Zmk1vXKz539adxnJhB">
-                    <div class="card-title" data-page-node-id="1sYklA3hpKjofB6e1BAD2D">计算参数设置</div>
+                    <div class="card-title" data-page-node-id="1sYklA3hpKjofB6e1BAD2D" data-i18n="dcdc.params">计算参数设置</div>
                     <div class="info-box" data-page-node-id="2IS0EKrOUzmQelweAD3Dxi">
-                        <h4 data-page-node-id="t2yODGhXLuwAEwReWiPnPk">计算公式</h4>
+                        <h4 data-page-node-id="t2yODGhXLuwAEwReWiPnPk" data-i18n="formula.title">计算公式</h4>
                         <div class="formula" data-page-node-id="YXigKCJL1m1eTrazwksmnH">Vout = (1 + RT/RB) × VFB</div>
-                        <p data-page-node-id="uP7gbkdNbC7g2Ki3CLnGiC">RT 为上偏置电阻，RB 为下偏置电阻，VFB 为芯片反馈参考电压</p>
+                        <p data-page-node-id="uP7gbkdNbC7g2Ki3CLnGiC" data-i18n="dcdc.formulaDesc">RT 为上偏置电阻，RB 为下偏置电阻，VFB 为芯片反馈参考电压</p>
                     </div>
 
                     <div class="field" data-page-node-id="FrHRm75jk7vdnzfATetGq3">
-                        <label data-page-node-id="2vkK67ZLYf1bYmWDXGFXwl">输出电压 Vout (V)</label>
-                        <input type="number" id="vout" step="0.1" value="3.3" placeholder="如: 3.3, 5.0, 1.2" data-page-node-id="R1Ovx703kfN4oD0tqkHCCe">
+                        <label data-page-node-id="2vkK67ZLYf1bYmWDXGFXwl" data-i18n="dcdc.vout">输出电压 Vout (V)</label>
+                        <input type="number" id="vout" step="0.1" value="3.3" placeholder="如: 3.3, 5.0, 1.2" data-i18n-placeholder="dcdc.vout.ph" data-page-node-id="R1Ovx703kfN4oD0tqkHCCe">
                         <div class="chips" data-page-node-id="mYM1YKtIx4e2UF3Sck4kEs">
                             <button class="chip" onclick="setVout('1.2')" data-page-node-id="XyAu3IQjduWSAllKkQeVPw">1.2V</button>
                             <button class="chip" onclick="setVout('1.8')" data-page-node-id="fLDtIdobq7q2Hi22PoY2DM">1.8V</button>
@@ -521,8 +538,8 @@
                     </div>
 
                     <div class="field" data-page-node-id="tFhHP5v25bKDAyODYkOJeG">
-                        <label data-page-node-id="MNBHJNs7EVJAgKBREfEy2F">反馈电压 VFB (V)</label>
-                        <input type="number" id="vfb" step="0.1" value="0.6" placeholder="如: 0.6, 0.8, 1.0" data-page-node-id="oHrxDJncIF5TZN8oBslZTW">
+                        <label data-page-node-id="MNBHJNs7EVJAgKBREfEy2F" data-i18n="dcdc.vfb">反馈电压 VFB (V)</label>
+                        <input type="number" id="vfb" step="0.1" value="0.6" placeholder="如: 0.6, 0.8, 1.0" data-i18n-placeholder="dcdc.vfb.ph" data-page-node-id="oHrxDJncIF5TZN8oBslZTW">
                         <div class="chips" data-page-node-id="7OWRSekwuxtaG1Fdsbm8UX">
                             <button class="chip" onclick="setVfb('0.6')" data-page-node-id="e5wWdgqKDfswpZwBvp4S0H">0.6V</button>
                             <button class="chip" onclick="setVfb('0.8')" data-page-node-id="SfyPy47Bz755XGDoeBbs00">0.8V</button>
@@ -531,8 +548,8 @@
                     </div>
 
                     <div class="field" data-page-node-id="4oYCpPtu9qQOavdMexRraj">
-                        <label data-page-node-id="hUq01MIWR0W71HwrGnX7SD">误差范围 (%)</label>
-                        <input type="number" id="tolerance" step="0.1" value="3" placeholder="默认3%" data-page-node-id="tIt9PMTw3iLpnLY6aJtwxQ">
+                        <label data-page-node-id="hUq01MIWR0W71HwrGnX7SD" data-i18n="dcdc.tolerance">误差范围 (%)</label>
+                        <input type="number" id="tolerance" step="0.1" value="3" placeholder="默认3%" data-i18n-placeholder="dcdc.tolerance.ph" data-page-node-id="tIt9PMTw3iLpnLY6aJtwxQ">
                         <div class="chips" data-page-node-id="6lmX6pWAIjnRZ5QhcELlHg">
                             <button class="chip" onclick="setTolerance('1')" data-page-node-id="3mV1krx9UEoYBpRe0fUoqO">1%</button>
                             <button class="chip" onclick="setTolerance('3')" data-page-node-id="GEEFBBVgb1AdRZ67XtfboM">3%</button>
@@ -541,37 +558,37 @@
                     </div>
 
                     <div class="field" data-page-node-id="hYinyfQLYV7dfZxFj6p73s">
-                        <label data-page-node-id="pmFbCGGuxhWl1JXLFyAG2a">自定义电阻 (可选, 逗号分隔)</label>
-                        <input type="text" id="custom-e6" placeholder="如: 10, 47, 100" data-page-node-id="7DLMKfjZB3BGydvM9Fxw7b">
+                        <label data-page-node-id="pmFbCGGuxhWl1JXLFyAG2a" data-i18n="dcdc.custom">自定义电阻 (可选, 逗号分隔)</label>
+                        <input type="text" id="custom-e6" placeholder="如: 10, 47, 100" data-i18n-placeholder="dcdc.custom.ph" data-page-node-id="7DLMKfjZB3BGydvM9Fxw7b">
                     </div>
 
                     <div class="field">
-                        <label>RB 取值模式</label>
+                        <label data-i18n="dcdc.rbMode">RB 取值模式</label>
                         <select id="rb-mode">
-                            <option value="common" selected>常用5值 (4.7/10/22/47/100)</option>
-                            <option value="extended">扩展E系列 (4~100kΩ)</option>
-                            <option value="inventory">库存库 (R50W_E24_plus)</option>
+                            <option value="common" selected data-i18n="dcdc.rbMode.common">常用5值 (4.7/10/22/47/100)</option>
+                            <option value="extended" data-i18n="dcdc.rbMode.extended">扩展E系列 (4~100kΩ)</option>
+                            <option value="inventory" data-i18n="dcdc.rbMode.inventory">库存库 (R50W_E24_plus)</option>
                         </select>
-                        <p class="hint">库存/扩展模式下，RT 候选池同样并入所选电阻库</p>
+                        <p class="hint" data-i18n="dcdc.rbMode.hint">库存/扩展模式下，RT 候选池同样并入所选电阻库</p>
                     </div>
                 </div>
 
                 <div class="card" data-page-node-id="bF67aS9l98VWMmi8AlJhLF">
-                    <div class="card-title" data-page-node-id="9q21hZTAU6lPbd6GFUaTOh">电阻系列选择</div>
+                    <div class="card-title" data-page-node-id="9q21hZTAU6lPbd6GFUaTOh" data-i18n="dcdc.series">电阻系列选择</div>
                     <div class="check-list" data-page-node-id="boZuCwbnb1RUPoF78WgymX">
                         <label class="check-item" data-page-node-id="AbslSwQY7E9uchstA4Im6F">
                             <input type="checkbox" id="e6" checked data-page-node-id="f7Fb9CM2ztvWNeo6uNLnJT">
                             <span class="check-box" data-page-node-id="bPQleVD2JYwwx1FQgDRhfs">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="KaN5MtUfwFlAxvbLCThiun"><path d="M5 12l5 5L20 6" data-page-node-id="T5oxw6xrFsTWWXpTXCxGAy"/></svg>
                             </span>
-                            <span data-page-node-id="GAPL6xIvI88RaHcvljERXV">E6系列 (基础)</span>
+                            <span data-page-node-id="GAPL6xIvI88RaHcvljERXV" data-i18n="dcdc.e6">E6系列 (基础)</span>
                         </label>
                     </div>
-                    <p class="hint" data-page-node-id="Zb7HqD4LErCl8GLD2mQNiW">注：DCDC计算模式仅使用通用电阻，降低成本</p>
+                    <p class="hint" data-page-node-id="Zb7HqD4LErCl8GLD2mQNiW" data-i18n="dcdc.seriesHint">注：DCDC计算模式仅使用通用电阻，降低成本</p>
                 </div>
 
                 <div class="diagram" data-page-node-id="NIkJHXTqdFJIgnRwJPOVPK">
-                    <div class="card-title" data-page-node-id="49k2i3YG0RpkWSBaEp4HEd">电路示意图</div>
+                    <div class="card-title" data-page-node-id="49k2i3YG0RpkWSBaEp4HEd" data-i18n="dcdc.diagram">电路示意图</div>
                     <svg class="circuit-svg" viewBox="0 0 400 250" data-page-node-id="IihW1LJXE0Q76q2aAxcrcT">
                         <text x="200" y="25" text-anchor="middle" font-size="16" fill="#333" data-page-node-id="QHh0AAB7TlANgFdz7JeZN9">Vout</text>
                         <line x1="180" y1="35" x2="220" y2="35" stroke="#333" stroke-width="2" data-page-node-id="tQHbJp9ERq9b72fh9vSlOt"/>
@@ -589,43 +606,42 @@
                         <line x1="190" y1="250" x2="210" y2="250" stroke="#333" stroke-width="2" data-page-node-id="jptttAzeGVGzN4UAcMrYEN"/>
                         <text x="250" y="240" text-anchor="middle" font-size="12" fill="#333" data-page-node-id="yX6VG6hw0bWzhEAisjdnea">GND</text>
                         <line x1="200" y1="230" x2="200" y2="240" stroke="#333" stroke-width="2" data-page-node-id="w1WJohnLimvcIxWt1WKyHy"/>
-                        <text x="240" y="95" font-size="12" fill="#666" data-page-node-id="897xqcpxW0ypopmyFPXRru">上偏置电阻</text>
-                        <text x="240" y="195" font-size="12" fill="#666" data-page-node-id="A5GW19nHzIDDno1gOues5l">下偏置电阻</text>
+                        <text x="240" y="95" font-size="12" fill="#666" data-page-node-id="897xqcpxW0ypopmyFPXRru" data-i18n="dcdc.topRes">上偏置电阻</text>
+                        <text x="240" y="195" font-size="12" fill="#666" data-page-node-id="A5GW19nHzIDDno1gOues5l" data-i18n="dcdc.bottomRes">下偏置电阻</text>
                     </svg>
                 </div>
 
                 <div class="btn-row" data-page-node-id="QRKE4z9bzxdgoBDrYRtTRW">
-                    <button class="btn btn-primary" onclick="calculateDCDC()" data-page-node-id="RpA58acCpf5DcNq4rFY1qL">开始计算</button>
-                    <button class="btn btn-ghost" onclick="clearDCDCResults()" data-page-node-id="5ZX28FpGcqBjccmqpBqSrE">清空</button>
+                    <button class="btn btn-primary" onclick="calculateDCDC()" data-page-node-id="RpA58acCpf5DcNq4rFY1qL" data-i18n="dcdc.calc">开始计算</button>
+                    <button class="btn btn-ghost" onclick="clearDCDCResults()" data-page-node-id="5ZX28FpGcqBjccmqpBqSrE" data-i18n="common.clear">清空</button>
                 </div>
 
                 <div id="dcdc-results" class="results" data-page-node-id="ib2tUwSjepHOMsRimS95VL">
                     <div class="results-head" data-page-node-id="mWvRxednQ8FNyLILCMHC3f">
-                        <span class="results-title" data-page-node-id="yVnUPLVEqFbxBFh89XQQuZ">计算结果</span>
-                        <span class="results-count" id="dcdc-count" data-page-node-id="7UPAWXZInM3Iwu7b7Xvapq">0 组结果</span>
+                        <span class="results-title" data-page-node-id="yVnUPLVEqFbxBFh89XQQuZ" data-i18n="dcdc.results">计算结果</span>
+                        <span class="results-count" id="dcdc-count" data-page-node-id="7UPAWXZInM3Iwu7b7Xvapq" data-i18n="dcdc.count0">0 组结果</span>
                     </div>
                     <div id="dcdc-results-body" data-page-node-id="GGYHEtwMveRX5eGN2eOoZX"></div>
-                    <button class="btn btn-primary" style="margin-top:14px; height:46px; font-size:14px;" onclick="exportDCDCResults()" data-page-node-id="tfEskPFKHUmCGyEVhhk6At">导出结果到 TXT</button>
-                </div>
+                    <button class="btn btn-primary" style="margin-top:14px; height:46px; font-size:14px;" onclick="exportDCDCResults()" data-page-node-id="tfEskPFKHUmCGyEVhhk6At" data-i18n="dcdc.export">导出结果到 TXT</button>
             </section>
 
             <!-- ===== 元器件拆解 ===== -->
             <section id="screen-disassemble" class="screen" data-page-node-id="0UI4eMIKFdUXnB6Inb19mK">
                 <div class="card" data-page-node-id="z6PdNBZYrmoxf0aUUvdxFS">
-                    <div class="card-title" data-page-node-id="roseIcQM0y0GVwnrAIX3bV">拆解参数设置</div>
+                    <div class="card-title" data-page-node-id="roseIcQM0y0GVwnrAIX3bV" data-i18n="dis.params">拆解参数设置</div>
                     <div class="info-box" data-page-node-id="jrpU5O03tbOFwCA6ipnPeW">
-                        <h4 data-page-node-id="0J3WGCQixViAQByCsFiAtb">功能说明</h4>
-                        <p data-page-node-id="7U4DW4xlWF0Ayw2C12apsW">将非标准电阻值拆解为标准电阻的串联或并联组合。适用于需要特定阻值但库存中没有的情况，或用于BOM成本优化。</p>
+                        <h4 data-page-node-id="0J3WGCQixViAQByCsFiAtb" data-i18n="dis.desc.title">功能说明</h4>
+                        <p data-page-node-id="7U4DW4xlWF0Ayw2C12apsW" data-i18n="dis.desc">将非标准电阻值拆解为标准电阻的串联或并联组合。适用于需要特定阻值但库存中没有的情况，或用于BOM成本优化。</p>
                     </div>
 
                     <div class="field" data-page-node-id="6bayiketvVQYLmjKjmp5YX">
-                        <label data-page-node-id="VHcVJGDeHqOLTcTZtM2vjv">目标电阻值 (kΩ)</label>
-                        <input type="number" id="target-resistor" step="0.1" value="12.5" placeholder="如: 12.5, 33.3" data-page-node-id="hJzYJu6Ov79gFFFIdjgVP2">
+                        <label data-page-node-id="VHcVJGDeHqOLTcTZtM2vjv" data-i18n="dis.target">目标电阻值 (kΩ)</label>
+                        <input type="number" id="target-resistor" step="0.1" value="12.5" placeholder="如: 12.5, 33.3" data-i18n-placeholder="dis.target.ph" data-page-node-id="hJzYJu6Ov79gFFFIdjgVP2">
                     </div>
 
                     <div class="field" data-page-node-id="xlqDw0WaXrcCmavBkjCW0r">
-                        <label data-page-node-id="JauSPEJqAh7nHrqf6ddEoP">允许误差 (%)</label>
-                        <input type="number" id="dis-tolerance" step="0.1" value="1" placeholder="默认1%" data-page-node-id="RGg1bJKwPvRmQUz6ao7Wqe">
+                        <label data-page-node-id="JauSPEJqAh7nHrqf6ddEoP" data-i18n="dis.tolerance">允许误差 (%)</label>
+                        <input type="number" id="dis-tolerance" step="0.1" value="1" placeholder="默认1%" data-i18n-placeholder="dis.tolerance.ph" data-page-node-id="RGg1bJKwPvRmQUz6ao7Wqe">
                         <div class="chips" data-page-node-id="BRWNFZt2wNZEmkzKQe66EQ">
                             <button class="chip" onclick="setDisTolerance('0.1')" data-page-node-id="OcRFFn1mlTBvXrThjO6wvd">0.1%</button>
                             <button class="chip" onclick="setDisTolerance('1')" data-page-node-id="AFZpSFWEwUNmdlH9fSayXf">1%</button>
@@ -635,51 +651,51 @@
                     </div>
 
                     <div class="field" data-page-node-id="tXIEH0pqAFyGTAh0w1B6q9">
-                        <label data-page-node-id="ADMcP4y8QMuGqKJDgagDa4">自定义电阻 (可选, 逗号分隔, 单位kΩ)</label>
-                        <input type="text" id="custom-resistors" placeholder="如: 10, 47, 100, 220" data-page-node-id="5bAggt57fHVujGXGslqEzk">
+                        <label data-page-node-id="ADMcP4y8QMuGqKJDgagDa4" data-i18n="dis.custom">自定义电阻 (可选, 逗号分隔, 单位kΩ)</label>
+                        <input type="text" id="custom-resistors" placeholder="如: 10, 47, 100, 220" data-i18n-placeholder="dis.custom.ph" data-page-node-id="5bAggt57fHVujGXGslqEzk">
                     </div>
                 </div>
 
                 <div class="card" data-page-node-id="0XNL2WkqmC45TkGecqsRRA">
-                    <div class="card-title" data-page-node-id="07aJItyUf2dShDEHLDP89l">启用的电阻系列</div>
+                    <div class="card-title" data-page-node-id="07aJItyUf2dShDEHLDP89l" data-i18n="dis.series">启用的电阻系列</div>
                     <div class="check-list" data-page-node-id="n9Ntcvo3aelP4faA9u36rF">
                         <label class="check-item" data-page-node-id="EUMLxkHZ6XH112gIBCYxHH">
                             <input type="checkbox" id="dis-e6" checked data-page-node-id="a61IYWVsJMiRKvx0wEYDnR">
                             <span class="check-box" data-page-node-id="45emPR0dVjdVwFZAAUQk6a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="0jIx4XF1YXpCA0ndFreUCb"><path d="M5 12l5 5L20 6" data-page-node-id="ivGCBrtIS3cBJlx1bm96hO"/></svg></span>
-                            <span data-page-node-id="HdHvC9YNYbvjDkJqxGJyEa">E6系列 [1.0,1.5,2.2,3.3,4.7,6.8]</span>
+                            <span data-page-node-id="HdHvC9YNYbvjDkJqxGJyEa" data-i18n="dis.e6">E6系列 [1.0,1.5,2.2,3.3,4.7,6.8]</span>
                         </label>
                         <label class="check-item" data-page-node-id="rzanOScD3AsBEj7oc6dhbh">
                             <input type="checkbox" id="dis-e12" data-page-node-id="5uMHP5p5gEtjzPDWetlJuk">
                             <span class="check-box" data-page-node-id="C5CUXcKD53Zmrio9TDUMig"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="QLOkeriDlZAdnwg8YFFATL"><path d="M5 12l5 5L20 6" data-page-node-id="gBAltSiIT4pa6sZsJPvdMC"/></svg></span>
-                            <span data-page-node-id="Db0sbIHfD7J2Da4RqxBDvR">E12系列</span>
+                            <span data-page-node-id="Db0sbIHfD7J2Da4RqxBDvR" data-i18n="dis.e12">E12系列</span>
                         </label>
                         <label class="check-item" data-page-node-id="fl2g7fo2FToGP3NQgPdQQb">
                             <input type="checkbox" id="dis-e24" data-page-node-id="zXLkZw6ejZEqehx7Gn9q4G">
                             <span class="check-box" data-page-node-id="CwTxCAbhMDOMRvD0TNfcNu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="4Q71spumMEoO8RuCmMn6U7"><path d="M5 12l5 5L20 6" data-page-node-id="DBw8u4nkvRperfDFd2xhYW"/></svg></span>
-                            <span data-page-node-id="VDD1dtQisq7rz9uMkMQMMV">E24系列</span>
+                            <span data-page-node-id="VDD1dtQisq7rz9uMkMQMMV" data-i18n="dis.e24">E24系列</span>
                         </label>
                         <label class="check-item" data-page-node-id="cpmgKz56nMDKyyAE2Xs4Ps">
                             <input type="checkbox" id="dis-e96" data-page-node-id="8abSRTNzRyEM3IK5LYAz4C">
                             <span class="check-box" data-page-node-id="t1I36vtVLrhFzz5BZT6aAL"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="xsktCH1MYhf5EIQMISFjrv"><path d="M5 12l5 5L20 6" data-page-node-id="46pz3E1SwBp3n53lpMJXHB"/></svg></span>
-                            <span data-page-node-id="h5UqVUgZJtDRoW7Own3Dww">E96系列</span>
+                            <span data-page-node-id="h5UqVUgZJtDRoW7Own3Dww" data-i18n="dis.e96">E96系列</span>
                         </label>
                         <label class="check-item" data-page-node-id="hZGU59zHHZM2i5cVnxOwkA">
                             <input type="checkbox" id="dis-user" checked data-page-node-id="ceSh02yFy9yDi1iGskYaxr">
                             <span class="check-box" data-page-node-id="CtPzt7niy9z49PA8HKKsy4"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="0vgk2EYfuHTkgSZBcYjRau"><path d="M5 12l5 5L20 6" data-page-node-id="145VtACHRmk0lq4UwhkgET"/></svg></span>
-                            <span data-page-node-id="NowizfW3H2kAsMVRrAKa4u">自定义电阻</span>
+                            <span data-page-node-id="NowizfW3H2kAsMVRrAKa4u" data-i18n="dis.customOnly">自定义电阻</span>
                         </label>
                     </div>
                 </div>
 
                 <div class="btn-row" data-page-node-id="7gWraBzZ4D7QIr3zTNUIBK">
-                    <button class="btn btn-primary" onclick="disassembleResistor()" data-page-node-id="IWUfSW1NeshTuMn0BjX7FU">开始拆解计算</button>
-                    <button class="btn btn-ghost" onclick="clearDisResults()" data-page-node-id="UnyHdLN2z9ZSy1sNIiDECx">清空</button>
+                    <button class="btn btn-primary" onclick="disassembleResistor()" data-page-node-id="IWUfSW1NeshTuMn0BjX7FU" data-i18n="dis.calc">开始拆解计算</button>
+                    <button class="btn btn-ghost" onclick="clearDisResults()" data-page-node-id="UnyHdLN2z9ZSy1sNIiDECx" data-i18n="common.clear">清空</button>
                 </div>
 
                 <div id="dis-results" class="results" data-page-node-id="XTD5CWiLMm0tWLWXiLDlfo">
                     <div class="results-head" data-page-node-id="6wER8cfMdBBCnxhpFtpTdh">
-                        <span class="results-title" data-page-node-id="NLZUgpWDs5nSdkpQQwmlic">拆解结果</span>
-                        <span class="results-count" id="dis-count" data-page-node-id="OX6TH6LqjUQHOwY42uqdc0">0 组方案</span>
+                        <span class="results-title" data-page-node-id="NLZUgpWDs5nSdkpQQwmlic" data-i18n="dis.results">拆解结果</span>
+                        <span class="results-count" id="dis-count" data-page-node-id="OX6TH6LqjUQHOwY42uqdc0" data-i18n="dis.count0">0 组方案</span>
                     </div>
                     <div id="dis-results-body" data-page-node-id="kcCHQBXCjElzCmZmEEzAD8"></div>
                 </div>
@@ -688,78 +704,78 @@
             <!-- ===== 使用帮助 ===== -->
             <section id="screen-help" class="screen" data-page-node-id="CEg0oiBSY3vuFxRaKZHOCA">
                 <div class="card" data-page-node-id="J9NWeLptVDITKSaZNUGbsi">
-                    <div class="card-title" data-page-node-id="ZGqTtaW3qfeOKRF3iMo75D">快速开始</div>
-                    <div class="section-label" data-page-node-id="NBBOAi3eUe619EgsYg4gX1">DCDC分压计算</div>
-                    <div class="help-step" data-page-node-id="EOVVGRz8EswU9o2lREz5JB"><div class="step-num" data-page-node-id="V8mB7HdcxzTExzzvI4v7LT">1</div><p data-page-node-id="N3HzYMDM0CoUuW3EkPH7HT">输入目标输出电压 Vout（如 3.3V）</p></div>
-                    <div class="help-step" data-page-node-id="MT79BZpKXgY8XP3APfn4un"><div class="step-num" data-page-node-id="W5h9AkdT3bNsxjT8xjxfrZ">2</div><p data-page-node-id="n9h6ApHP93jZoZICJucQnc">输入芯片反馈电压 VFB（如 0.6V）</p></div>
-                    <div class="help-step" data-page-node-id="4Xn6fofqXqK2g4BDEaKFiV"><div class="step-num" data-page-node-id="M3JPSPQJcaVMCx3X6n3Jgm">3</div><p data-page-node-id="ASWBep1vK3v4OnCRKvrp52">设置允许的误差范围（默认 3%）</p></div>
-                    <div class="help-step" data-page-node-id="2Spxx4J4uDXgfDeeYAGhHr"><div class="step-num" data-page-node-id="nhEu00TfCb4XdyMWANSlAO">4</div><p data-page-node-id="xDAqT4H94uAXiklo7mZXCb">点击「开始计算」按钮</p></div>
-                    <div class="help-step" data-page-node-id="zg3z1u3CPyltE1DgtNlDGF"><div class="step-num" data-page-node-id="WAB9fVBBW35ZOahYjuzRle">5</div><p data-page-node-id="hQ1YtPJdqCX3cQ7l53XKSh">查看结果卡片，可导出到 TXT 文件</p></div>
+                    <div class="card-title" data-page-node-id="ZGqTtaW3qfeOKRF3iMo75D" data-i18n="help.quickStart">快速开始</div>
+                    <div class="section-label" data-page-node-id="NBBOAi3eUe619EgsYg4gX1" data-i18n="help.dcdc">DCDC分压计算</div>
+                    <div class="help-step" data-page-node-id="EOVVGRz8EswU9o2lREz5JB"><div class="step-num" data-page-node-id="V8mB7HdcxzTExzzvI4v7LT">1</div><p data-page-node-id="N3HzYMDM0CoUuW3EkPH7HT" data-i18n="help.dcdc.1">输入目标输出电压 Vout（如 3.3V）</p></div>
+                    <div class="help-step" data-page-node-id="MT79BZpKXgY8XP3APfn4un"><div class="step-num" data-page-node-id="W5h9AkdT3bNsxjT8xjxfrZ">2</div><p data-page-node-id="n9h6ApHP93jZoZICJucQnc" data-i18n="help.dcdc.2">输入芯片反馈电压 VFB（如 0.6V）</p></div>
+                    <div class="help-step" data-page-node-id="4Xn6fofqXqK2g4BDEaKFiV"><div class="step-num" data-page-node-id="M3JPSPQJcaVMCx3X6n3Jgm">3</div><p data-page-node-id="ASWBep1vK3v4OnCRKvrp52" data-i18n="help.dcdc.3">设置允许的误差范围（默认 3%）</p></div>
+                    <div class="help-step" data-page-node-id="2Spxx4J4uDXgfDeeYAGhHr"><div class="step-num" data-page-node-id="nhEu00TfCb4XdyMWANSlAO">4</div><p data-page-node-id="xDAqT4H94uAXiklo7mZXCb" data-i18n="help.dcdc.4">点击「开始计算」按钮</p></div>
+                    <div class="help-step" data-page-node-id="zg3z1u3CPyltE1DgtNlDGF"><div class="step-num" data-page-node-id="WAB9fVBBW35ZOahYjuzRle">5</div><p data-page-node-id="hQ1YtPJdqCX3cQ7l53XKSh" data-i18n="help.dcdc.5">查看结果卡片，可导出到 TXT 文件</p></div>
 
-                    <div class="section-label" data-page-node-id="0lhsaSBUauKguW6RzGWA5r">元器件拆解</div>
-                    <div class="help-step" data-page-node-id="fmqPWG6R6ALgaB9Zg6BMKB"><div class="step-num" data-page-node-id="8mzpS8bT2Kxbo0SCn7HSGC">1</div><p data-page-node-id="DD2FvetaHs196tdWcWDWLG">输入目标电阻值（如 12.5kΩ）</p></div>
-                    <div class="help-step" data-page-node-id="baO3VGSSoxYRq4CYxhSBPO"><div class="step-num" data-page-node-id="lbEKEGQf2nsvBqREWG2XTN">2</div><p data-page-node-id="SiW8FnHCDJ0ULLyBcugzTY">设置允许的误差范围（默认 1%）</p></div>
-                    <div class="help-step" data-page-node-id="V6LWzlTsQG3gBmrlE0oWJ2"><div class="step-num" data-page-node-id="ZagDsS2tkM01Fh74HBYIBW">3</div><p data-page-node-id="GRvoHf24Ca7R9Cw7NV5MV7">选择启用的电阻系列（E6/E12/E24/E96）</p></div>
-                    <div class="help-step" data-page-node-id="ZqZgkoNcKi5It52OejX0Lm"><div class="step-num" data-page-node-id="vP7vSMI0nwEKHXRfUefgcJ">4</div><p data-page-node-id="QUg2nBNMFlwhfIgsVAnt5o">点击「开始拆解计算」按钮</p></div>
-                    <div class="help-step" data-page-node-id="lvgzmdocuS41gpKHex1rTQ"><div class="step-num" data-page-node-id="rXDTNJnS2FNn5C8iD4JdAv">5</div><p data-page-node-id="IR68xu9AjtGBrI9yG9kqX4">查看所有可能的串联/并联组合方案</p></div>
+                    <div class="section-label" data-page-node-id="0lhsaSBUauKguW6RzGWA5r" data-i18n="help.dis">元器件拆解</div>
+                    <div class="help-step" data-page-node-id="fmqPWG6R6ALgaB9Zg6BMKB"><div class="step-num" data-page-node-id="8mzpS8bT2Kxbo0SCn7HSGC">1</div><p data-page-node-id="DD2FvetaHs196tdWcWDWLG" data-i18n="help.dis.1">输入目标电阻值（如 12.5kΩ）</p></div>
+                    <div class="help-step" data-page-node-id="baO3VGSSoxYRq4CYxhSBPO"><div class="step-num" data-page-node-id="lbEKEGQf2nsvBqREWG2XTN">2</div><p data-page-node-id="SiW8FnHCDJ0ULLyBcugzTY" data-i18n="help.dis.2">设置允许的误差范围（默认 1%）</p></div>
+                    <div class="help-step" data-page-node-id="V6LWzlTsQG3gBmrlE0oWJ2"><div class="step-num" data-page-node-id="ZagDsS2tkM01Fh74HBYIBW">3</div><p data-page-node-id="GRvoHf24Ca7R9Cw7NV5MV7" data-i18n="help.dis.3">选择启用的电阻系列（E6/E12/E24/E96）</p></div>
+                    <div class="help-step" data-page-node-id="ZqZgkoNcKi5It52OejX0Lm"><div class="step-num" data-page-node-id="vP7vSMI0nwEKHXRfUefgcJ">4</div><p data-page-node-id="QUg2nBNMFlwhfIgsVAnt5o" data-i18n="help.dis.4">点击「开始拆解计算」按钮</p></div>
+                    <div class="help-step" data-page-node-id="lvgzmdocuS41gpKHex1rTQ"><div class="step-num" data-page-node-id="rXDTNJnS2FNn5C8iD4JdAv">5</div><p data-page-node-id="IR68xu9AjtGBrI9yG9kqX4" data-i18n="help.dis.5">查看所有可能的串联/并联组合方案</p></div>
                 </div>
 
                 <div class="card" data-page-node-id="wnDyr7vtTh8UpKlOth4pWA">
-                    <div class="card-title" data-page-node-id="kcQRu02zIZeEClZq34nT6o">电阻系列说明</div>
+                    <div class="card-title" data-page-node-id="kcQRu02zIZeEClZq34nT6o" data-i18n="help.series">电阻系列说明</div>
                     <div class="series-card" data-page-node-id="c8wPGZQn9K6sdOMdADAxCF">
                         <h4 data-page-node-id="E0g8E2HEKxEX7ypK5YtUBZ">E6</h4>
                         <div class="vals" data-page-node-id="lunmJGKru1GCZ35H0LmbtC">1.0, 1.5, 2.2, 3.3, 4.7, 6.8</div>
-                        <div class="meta" data-page-node-id="0f4tvfolkV8B1PXCsWE1rK">±20% · 最常用，DCDC计算默认使用</div>
+                        <div class="meta" data-page-node-id="0f4tvfolkV8B1PXCsWE1rK" data-i18n="help.e6.meta">±20% · 最常用，DCDC计算默认使用</div>
                     </div>
                     <div class="series-card" data-page-node-id="6K28b9iAbXtTqONAPHVPpj">
                         <h4 data-page-node-id="LAsP2q6EEm290IxEIEdq7B">E12</h4>
-                        <div class="vals" data-page-node-id="ILiyNypEzmVHBTFBMLd1TC">在E6基础上增加中间值</div>
-                        <div class="meta" data-page-node-id="qPF9meX0g0DLAMIlzcjuSB">±10% · 一般精度要求</div>
+                        <div class="vals" data-page-node-id="ILiyNypEzmVHBTFBMLd1TC" data-i18n="help.e12.vals">在E6基础上增加中间值</div>
+                        <div class="meta" data-page-node-id="qPF9meX0g0DLAMIlzcjuSB" data-i18n="help.e12.meta">±10% · 一般精度要求</div>
                     </div>
                     <div class="series-card" data-page-node-id="tGpM5G2CHfEyBe7L68pK0K">
                         <h4 data-page-node-id="8OKsSn85cJsU3WVlRXMypU">E24</h4>
-                        <div class="vals" data-page-node-id="9T5doWvlFzFUg8Zv4I8Hxx">24个基础值</div>
-                        <div class="meta" data-page-node-id="DsNICT1eGxMGeVDmD7H91D">±5% · 较高精度要求</div>
+                        <div class="vals" data-page-node-id="9T5doWvlFzFUg8Zv4I8Hxx" data-i18n="help.e24.vals">24个基础值</div>
+                        <div class="meta" data-page-node-id="DsNICT1eGxMGeVDmD7H91D" data-i18n="help.e24.meta">±5% · 较高精度要求</div>
                     </div>
                     <div class="series-card" data-page-node-id="H5XwKflFTuq8HjEaD6eQJt">
                         <h4 data-page-node-id="KrCiF3nQVb1o5aEVJBE9m7">E96</h4>
-                        <div class="vals" data-page-node-id="AFbwCsBOrD6esGlnJzpTIE">96个基础值</div>
-                        <div class="meta" data-page-node-id="o6pZe59wP5KDGi4jPbSDmf">±1% · 高精度要求</div>
+                        <div class="vals" data-page-node-id="AFbwCsBOrD6esGlnJzpTIE" data-i18n="help.e96.vals">96个基础值</div>
+                        <div class="meta" data-page-node-id="o6pZe59wP5KDGi4jPbSDmf" data-i18n="help.e96.meta">±1% · 高精度要求</div>
                     </div>
                 </div>
 
                 <div class="card" data-page-node-id="w1ADYfhntjbglSfS6HG168">
-                    <div class="card-title" data-page-node-id="kGS0ih3dOFfU4O9bgDItUK">计算公式</div>
+                    <div class="card-title" data-page-node-id="kGS0ih3dOFfU4O9bgDItUK" data-i18n="help.formulas">计算公式</div>
                     <div class="formula" data-page-node-id="FtV4zULLVwYHfnCdWfzDxH">Vout = VFB × (1 + RT/RB)</div>
                     <div class="bullet-list" data-page-node-id="nelHIUUMqA6R3i3dEWP1JH">
-                        <li data-page-node-id="UdZXM94f7EZD50sQ8cy5gm"><b data-page-node-id="a3QXkn3g3dvlsEU3jlKHDG">Vout</b>: 目标输出电压（V）</li>
-                        <li data-page-node-id="XRAyCwm2TLHd3l162pL7V2"><b data-page-node-id="JMyn3jjn7gkHjBItPYKWwm">VFB</b>: 芯片反馈参考电压（V）</li>
-                        <li data-page-node-id="GjvQ7KbsnxvGAJ8R5YBmfC"><b data-page-node-id="lCjLbyDqWXLvdfes7gkraG">RT</b>: 上偏置电阻，连接Vout和VFB（kΩ）</li>
-                        <li data-page-node-id="62rAjdJjtzUA6y6jfdEUOa"><b data-page-node-id="OIldZQ4zfbJnQxuFpA98mp">RB</b>: 下偏置电阻，连接VFB和GND（kΩ）</li>
+                        <li data-page-node-id="UdZXM94f7EZD50sQ8cy5gm"><b data-page-node-id="a3QXkn3g3dvlsEU3jlKHDG">Vout</b><span data-i18n="help.f.vout">: 目标输出电压（V）</span></li>
+                        <li data-page-node-id="XRAyCwm2TLHd3l162pL7V2"><b data-page-node-id="JMyn3jjn7gkHjBItPYKWwm">VFB</b><span data-i18n="help.f.vfb">: 芯片反馈参考电压（V）</span></li>
+                        <li data-page-node-id="GjvQ7KbsnxvGAJ8R5YBmfC"><b data-page-node-id="lCjLbyDqWXLvdfes7gkraG">RT</b><span data-i18n="help.f.rt">: 上偏置电阻，连接Vout和VFB（kΩ）</span></li>
+                        <li data-page-node-id="62rAjdJjtzUA6y6jfdEUOa"><b data-page-node-id="OIldZQ4zfbJnQxuFpA98mp">RB</b><span data-i18n="help.f.rb">: 下偏置电阻，连接VFB和GND（kΩ）</span></li>
                     </div>
-                    <div class="formula" style="margin-top:14px;" data-page-node-id="Z2i3pUiEM4i3aPmaBc9hsA">串联: R = R1 + R2</div>
-                    <div class="formula" data-page-node-id="b22GW63RGW5HZYjRVf5XdX">并联: R = (R1 × R2) / (R1 + R2)</div>
+                    <div class="formula" style="margin-top:14px;" data-page-node-id="Z2i3pUiEM4i3aPmaBc9hsA" data-i18n="help.seriesFormula">串联: R = R1 + R2</div>
+                    <div class="formula" data-page-node-id="b22GW63RGW5HZYjRVf5XdX" data-i18n="help.parallelFormula">并联: R = (R1 × R2) / (R1 + R2)</div>
                 </div>
 
                 <div class="card" data-page-node-id="P0xBM5h534ZTHYcRvKlD2t">
-                    <div class="card-title" data-page-node-id="aKnhuy41AEzjtVgATANedQ">结果排序规则</div>
+                    <div class="card-title" data-page-node-id="aKnhuy41AEzjtVgATANedQ" data-i18n="help.sorting">结果排序规则</div>
                     <ul class="bullet-list" data-page-node-id="sUsT3Rozsks4mYzCpsDefH">
-                        <li data-page-node-id="EHAyfo7ug3MSm8XImyCaJf"><b data-page-node-id="5bbRJKDi8J9bIV8kHpDpK3">RT使用电阻数量少</b>：单颗电阻优先于两颗组合</li>
-                        <li data-page-node-id="3xeBSr3mH76rNsVlc8VAqq"><b data-page-node-id="TTm0yD18QakH32VU8jrYnb">并联优先于串联</b>：RT 位置预留了并联电容位，换成第二颗电阻即可，无需改 PCB</li>
-                        <li data-page-node-id="BrksvcIvClSk3NS1ay6BjC"><b data-page-node-id="WiSjC3bkv8j0gLraQvgtv4">Vout误差类型</b>：零误差 &gt; 正误差 &gt; 负误差</li>
-                        <li data-page-node-id="yva0RUm3vg92UovglLZH9x"><b data-page-node-id="IWUFksM0z001m5PI568MAK">Vout误差绝对值</b>：越小越好</li>
-                        <li data-page-node-id="AkQ5QyF8ry3rgNzqMKR8Lj"><b data-page-node-id="E5S0UGV35HyQuG34yWfHvx">RT使用电阻种类少</b>：种类越少越好</li>
-                        <li><b>常用电阻值</b>：10kΩ、47kΩ、100kΩ优先</li>
+                        <li data-page-node-id="EHAyfo7ug3MSm8XImyCaJf"><b data-page-node-id="5bbRJKDi8J9bIV8kHpDpK3" data-i18n="help.sort.count">RT使用电阻数量少</b><span data-i18n="help.sort.count.desc">：单颗电阻优先于两颗组合</span></li>
+                        <li data-page-node-id="3xeBSr3mH76rNsVlc8VAqq"><b data-page-node-id="TTm0yD18QakH32VU8jrYnb" data-i18n="help.sort.parallel">并联优先于串联</b><span data-i18n="help.sort.parallel.desc">：RT 位置预留了并联电容位，换成第二颗电阻即可，无需改 PCB</span></li>
+                        <li data-page-node-id="BrksvcIvClSk3NS1ay6BjC"><b data-page-node-id="WiSjC3bkv8j0gLraQvgtv4" data-i18n="help.sort.type">Vout误差类型</b><span data-i18n="help.sort.type.desc">：零误差 &gt; 正误差 &gt; 负误差</span></li>
+                        <li data-page-node-id="yva0RUm3vg92UovglLZH9x"><b data-page-node-id="IWUFksM0z001m5PI568MAK" data-i18n="help.sort.mag">Vout误差绝对值</b><span data-i18n="help.sort.mag.desc">：越小越好</span></li>
+                        <li data-page-node-id="AkQ5QyF8ry3rgNzqMKR8Lj"><b data-page-node-id="E5S0UGV35HyQuG34yWfHvx" data-i18n="help.sort.types">RT使用电阻种类少</b><span data-i18n="help.sort.types.desc">：种类越少越好</span></li>
+                        <li><b data-i18n="help.sort.common">常用电阻值</b><span data-i18n="help.sort.common.desc">：10kΩ、47kΩ、100kΩ优先</span></li>
                     </ul>
                 </div>
 
                 <div class="card" data-page-node-id="0ZnmPox7oH9aiDvYGfnS9u">
-                    <div class="card-title" data-page-node-id="11fzWCWMt5C4H0yn9mRrTJ">关于本工具</div>
-                    <div class="about-row" data-page-node-id="3TRVu9Kpxu5KE0cLB6ARJi"><b data-page-node-id="xlOgcV8sjrSnYDuAFnzp98">版本</b><span data-page-node-id="4ktENbIMkZFFoeXjGWvoum">V4.0 移动版</span></div>
-                    <div class="about-row" data-page-node-id="aSVUqPdBef7dURJUf3v8ED"><b data-page-node-id="EzRJwjvtXoQcyeJLHAXeBc">作者</b><span data-page-node-id="kmlBE2AzszRJ9qIoJAH5Vw">谭树杰</span></div>
-                    <div class="about-row" data-page-node-id="RniMMDWWjPBgXkwTh534L7"><b data-page-node-id="4SclDzSnbuCTBj6e0Dxo2z">功能</b><span data-page-node-id="VqDraFrcCxbrWCR0VvkL7N">DCDC分压电阻计算 + 元器件拆解</span></div>
-                    <div class="about-row" data-page-node-id="sL3sAdNcYcaFxePK5R10A1"><b data-page-node-id="Z3SF9oGZdBCOPiavfrOGo0">特点</b><span data-page-node-id="JAJhGGHLqsQMyQQGFgaPgb">纯前端实现，无需服务器，打开即用</span></div>
-                    <p class="hint" style="margin-top:12px;" data-page-node-id="PwzhczpsuCUKueZn3IOA5v">本工具完全在浏览器中运行，不会上传任何数据到服务器。</p>
+                    <div class="card-title" data-page-node-id="11fzWCWMt5C4H0yn9mRrTJ" data-i18n="about.title">关于本工具</div>
+                    <div class="about-row" data-page-node-id="3TRVu9Kpxu5KE0cLB6ARJi"><b data-page-node-id="xlOgcV8sjrSnYDuAFnzp98" data-i18n="about.version">版本</b><span data-page-node-id="4ktENbIMkZFFoeXjGWvoum" data-i18n="about.versionVal">V4.0 移动版</span></div>
+                    <div class="about-row" data-page-node-id="aSVUqPdBef7dURJUf3v8ED"><b data-page-node-id="EzRJwjvtXoQcyeJLHAXeBc" data-i18n="about.author">作者</b><span data-page-node-id="kmlBE2AzszRJ9qIoJAH5Vw">谭树杰</span></div>
+                    <div class="about-row" data-page-node-id="RniMMDWWjPBgXkwTh534L7"><b data-page-node-id="4SclDzSnbuCTBj6e0Dxo2z" data-i18n="about.features">功能</b><span data-page-node-id="VqDraFrcCxbrWCR0VvkL7N" data-i18n="about.featuresVal">DCDC分压电阻计算 + 元器件拆解</span></div>
+                    <div class="about-row" data-page-node-id="sL3sAdNcYcaFxePK5R10A1"><b data-page-node-id="Z3SF9oGZdBCOPiavfrOGo0" data-i18n="about.highlights">特点</b><span data-page-node-id="JAJhGGHLqsQMyQQGFgaPgb" data-i18n="about.highlightsVal">纯前端实现，无需服务器，打开即用</span></div>
+                    <p class="hint" style="margin-top:12px;" data-page-node-id="PwzhczpsuCUKueZn3IOA5v" data-i18n="about.privacy">本工具完全在浏览器中运行，不会上传任何数据到服务器。</p>
                 </div>
             </section>
         </main>
@@ -773,11 +789,11 @@
                 </button>
                 <button class="tab-item" data-tab="disassemble" onclick="switchScreen('disassemble')" data-page-node-id="pJV0BMIUvsUzNjlIBZBg8J">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="Cmq0v5dAz3sYAp4xLeuJXe"><rect x="6" y="6" width="12" height="12" rx="2" data-page-node-id="ojF7FhdrMPnVgXkDK8z3IU"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" data-page-node-id="eOflp9j4weAmEcCioTzOir"/></svg>
-                    <span data-page-node-id="1KJr7TBjsXnDnGCJOYmCl6">拆解</span>
+                    <span data-page-node-id="1KJr7TBjsXnDnGCJOYmCl6" data-i18n="tab.disassemble">拆解</span>
                 </button>
                 <button class="tab-item" data-tab="help" onclick="switchScreen('help')" data-page-node-id="EDziF8SFPkAj6OXFYPQVJS">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="9NukqMxHsO6vAvHvaAaEva"><circle cx="12" cy="12" r="9" data-page-node-id="6m6mzyE0xtSCECHUAUjxRv"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7" data-page-node-id="xLEEpKhiSfDI1UlF3eaPua"/><circle cx="12" cy="17" r="0.6" fill="currentColor" data-page-node-id="px2BlFQdpTWIegH6tIUEKs"/></svg>
-                    <span data-page-node-id="PXuFXBfccv5JTpyAXPdV0Q">帮助</span>
+                    <span data-page-node-id="PXuFXBfccv5JTpyAXPdV0Q" data-i18n="tab.help">帮助</span>
                 </button>
             </div>
         </nav>
@@ -1077,15 +1093,341 @@
             return results;
         }
 
+        // ========== 中英双语 (I18N) ==========
+        // 算法内部的 method 字面量 (单颗/串联/并联/单个电阻) 保持原样, 仅在展示层经 methodLabel 映射。
+        // 默认语言跟随 navigator.language (zh 开头用中文), 用户手动切换后存入 localStorage。
+        const I18N = {
+            zh: {
+                'app.title': 'DCDC电阻计算器 V4.0 - 移动版',
+                'app.subtitle': '分压电阻计算 · 元器件拆解 · 纯前端',
+                'title.dcdc': 'DCDC分压计算',
+                'title.disassemble': '元器件拆解',
+                'title.help': '使用帮助',
+                'lang.switch': '切换语言',
+                'tab.disassemble': '拆解',
+                'tab.help': '帮助',
+                'common.clear': '清空',
+
+                'dcdc.params': '计算参数设置',
+                'formula.title': '计算公式',
+                'dcdc.formulaDesc': 'RT 为上偏置电阻，RB 为下偏置电阻，VFB 为芯片反馈参考电压',
+                'dcdc.vout': '输出电压 Vout (V)',
+                'dcdc.vout.ph': '如: 3.3, 5.0, 1.2',
+                'dcdc.vfb': '反馈电压 VFB (V)',
+                'dcdc.vfb.ph': '如: 0.6, 0.8, 1.0',
+                'dcdc.tolerance': '误差范围 (%)',
+                'dcdc.tolerance.ph': '默认3%',
+                'dcdc.custom': '自定义电阻 (可选, 逗号分隔)',
+                'dcdc.custom.ph': '如: 10, 47, 100',
+                'dcdc.rbMode': 'RB 取值模式',
+                'dcdc.rbMode.common': '常用5值 (4.7/10/22/47/100)',
+                'dcdc.rbMode.extended': '扩展E系列 (4~100kΩ)',
+                'dcdc.rbMode.inventory': '库存库 (R50W_E24_plus)',
+                'dcdc.rbMode.hint': '库存/扩展模式下，RT 候选池同样并入所选电阻库',
+                'dcdc.series': '电阻系列选择',
+                'dcdc.e6': 'E6系列 (基础)',
+                'dcdc.seriesHint': '注：DCDC计算模式仅使用通用电阻，降低成本',
+                'dcdc.diagram': '电路示意图',
+                'dcdc.topRes': '上偏置电阻',
+                'dcdc.bottomRes': '下偏置电阻',
+                'dcdc.calc': '开始计算',
+                'dcdc.results': '计算结果',
+                'dcdc.count0': '0 组结果',
+                'dcdc.export': '导出结果到 TXT',
+                'dcdc.alert.invalid': '请输入有效的Vout和VFB值',
+                'dcdc.alert.vfb': '输出电压必须大于基准电压 VFB',
+                'dcdc.empty': '未找到符合要求的结果',
+                'dcdc.empty.hint': '请尝试放宽误差范围或检查输入参数',
+                'dcdc.count': '{n} 组结果',
+                'dcdc.count.one': '1 组结果',
+                'dcdc.resistors': '使用电阻: ',
+                'dcdc.rt': 'RT(kΩ)',
+                'dcdc.rb': 'RB(kΩ)',
+                'dcdc.err': '误差%',
+                'dcdc.noExport': '没有可导出的结果',
+                'dcdc.exp.head': 'DCDC分压电阻计算结果 (Vout={vout}V, VFB={vfb}V)',
+                'dcdc.exp.sort': '排序规则：Vout零误差 > 正误差 > 负误差',
+                'dcdc.exp.priority': '优先标准：RT使用电阻数量少(单颗优先) > Vout误差最小 > RT使用电阻种类少 > 常用电阻值',
+                'dcdc.exp.columns': '序号 | 实际Vout | 误差(mV) | 误差(%) | RT(kΩ) | 使用电阻 | 组合 | RB(kΩ)',
+                'dcdc.exp.detailTitle': '详细结果:',
+                'dcdc.exp.line': '第[{i}]组: 输出{v}V, 精度{e}%, RT={rt}kΩ, RT由{res}{m}得到, RB={rb}kΩ',
+
+                'method.single': '单颗',
+                'method.series': '串联',
+                'method.parallel': '并联',
+
+                'dis.params': '拆解参数设置',
+                'dis.desc.title': '功能说明',
+                'dis.desc': '将非标准电阻值拆解为标准电阻的串联或并联组合。适用于需要特定阻值但库存中没有的情况，或用于BOM成本优化。',
+                'dis.target': '目标电阻值 (kΩ)',
+                'dis.target.ph': '如: 12.5, 33.3',
+                'dis.tolerance': '允许误差 (%)',
+                'dis.tolerance.ph': '默认1%',
+                'dis.custom': '自定义电阻 (可选, 逗号分隔, 单位kΩ)',
+                'dis.custom.ph': '如: 10, 47, 100, 220',
+                'dis.series': '启用的电阻系列',
+                'dis.e6': 'E6系列 [1.0,1.5,2.2,3.3,4.7,6.8]',
+                'dis.e12': 'E12系列',
+                'dis.e24': 'E24系列',
+                'dis.e96': 'E96系列',
+                'dis.customOnly': '自定义电阻',
+                'dis.calc': '开始拆解计算',
+                'dis.results': '拆解结果',
+                'dis.count0': '0 组方案',
+                'dis.alert.invalid': '请输入有效的目标电阻值',
+                'dis.empty': '未找到符合条件的电阻组合',
+                'dis.empty.hint': '请尝试放宽精度要求或启用更多电阻系列',
+                'dis.count': '{n} 组方案',
+                'dis.count.one': '1 组方案',
+                'dis.resistors': '使用电阻',
+                'dis.combo': '组合方式',
+                'dis.join': ' 和 ',
+
+                'help.quickStart': '快速开始',
+                'help.dcdc': 'DCDC分压计算',
+                'help.dcdc.1': '输入目标输出电压 Vout（如 3.3V）',
+                'help.dcdc.2': '输入芯片反馈电压 VFB（如 0.6V）',
+                'help.dcdc.3': '设置允许的误差范围（默认 3%）',
+                'help.dcdc.4': '点击「开始计算」按钮',
+                'help.dcdc.5': '查看结果卡片，可导出到 TXT 文件',
+                'help.dis': '元器件拆解',
+                'help.dis.1': '输入目标电阻值（如 12.5kΩ）',
+                'help.dis.2': '设置允许的误差范围（默认 1%）',
+                'help.dis.3': '选择启用的电阻系列（E6/E12/E24/E96）',
+                'help.dis.4': '点击「开始拆解计算」按钮',
+                'help.dis.5': '查看所有可能的串联/并联组合方案',
+                'help.series': '电阻系列说明',
+                'help.e6.meta': '±20% · 最常用，DCDC计算默认使用',
+                'help.e12.vals': '在E6基础上增加中间值',
+                'help.e12.meta': '±10% · 一般精度要求',
+                'help.e24.vals': '24个基础值',
+                'help.e24.meta': '±5% · 较高精度要求',
+                'help.e96.vals': '96个基础值',
+                'help.e96.meta': '±1% · 高精度要求',
+                'help.formulas': '计算公式',
+                'help.f.vout': '目标输出电压（V）',
+                'help.f.vfb': '芯片反馈参考电压（V）',
+                'help.f.rt': '上偏置电阻，连接Vout和VFB（kΩ）',
+                'help.f.rb': '下偏置电阻，连接VFB和GND（kΩ）',
+                'help.seriesFormula': '串联: R = R1 + R2',
+                'help.parallelFormula': '并联: R = (R1 × R2) / (R1 + R2)',
+                'help.sorting': '结果排序规则',
+                'help.sort.count': 'RT使用电阻数量少',
+                'help.sort.count.desc': '：单颗电阻优先于两颗组合',
+                'help.sort.parallel': '并联优先于串联',
+                'help.sort.parallel.desc': '：RT 位置预留了并联电容位，换成第二颗电阻即可，无需改 PCB',
+                'help.sort.type': 'Vout误差类型',
+                'help.sort.type.desc': '：零误差 > 正误差 > 负误差',
+                'help.sort.mag': 'Vout误差绝对值',
+                'help.sort.mag.desc': '：越小越好',
+                'help.sort.types': 'RT使用电阻种类少',
+                'help.sort.types.desc': '：种类越少越好',
+                'help.sort.common': '常用电阻值',
+                'help.sort.common.desc': '：10kΩ、47kΩ、100kΩ优先',
+                'about.title': '关于本工具',
+                'about.version': '版本',
+                'about.versionVal': 'V4.0 移动版',
+                'about.author': '作者',
+                'about.features': '功能',
+                'about.featuresVal': 'DCDC分压电阻计算 + 元器件拆解',
+                'about.highlights': '特点',
+                'about.highlightsVal': '纯前端实现，无需服务器，打开即用',
+                'about.privacy': '本工具完全在浏览器中运行，不会上传任何数据到服务器。'
+            },
+            en: {
+                'app.title': 'DCDC Resistor Calculator V4.0 - Mobile',
+                'app.subtitle': 'Divider resistors · Resistor split · Front-end only',
+                'title.dcdc': 'DCDC Divider',
+                'title.disassemble': 'Resistor Split',
+                'title.help': 'Help',
+                'lang.switch': 'Switch language',
+                'tab.disassemble': 'Split',
+                'tab.help': 'Help',
+                'common.clear': 'Clear',
+
+                'dcdc.params': 'Parameters',
+                'formula.title': 'Formula',
+                'dcdc.formulaDesc': 'RT is the top resistor, RB the bottom resistor, and VFB the feedback reference voltage of the chip',
+                'dcdc.vout': 'Output voltage Vout (V)',
+                'dcdc.vout.ph': 'e.g. 3.3, 5.0, 1.2',
+                'dcdc.vfb': 'Feedback voltage VFB (V)',
+                'dcdc.vfb.ph': 'e.g. 0.6, 0.8, 1.0',
+                'dcdc.tolerance': 'Tolerance (%)',
+                'dcdc.tolerance.ph': 'default 3%',
+                'dcdc.custom': 'Custom resistors (optional, comma separated)',
+                'dcdc.custom.ph': 'e.g. 10, 47, 100',
+                'dcdc.rbMode': 'RB value mode',
+                'dcdc.rbMode.common': '5 common values (4.7/10/22/47/100)',
+                'dcdc.rbMode.extended': 'Extended E series (4 to 100kΩ)',
+                'dcdc.rbMode.inventory': 'Inventory (R50W_E24_plus)',
+                'dcdc.rbMode.hint': 'In inventory/extended mode, the RT candidate pool also includes the selected resistor library',
+                'dcdc.series': 'Resistor series',
+                'dcdc.e6': 'E6 series (basic)',
+                'dcdc.seriesHint': 'Note: DCDC mode uses common resistors only to reduce cost',
+                'dcdc.diagram': 'Circuit diagram',
+                'dcdc.topRes': 'Top resistor',
+                'dcdc.bottomRes': 'Bottom resistor',
+                'dcdc.calc': 'Calculate',
+                'dcdc.results': 'Results',
+                'dcdc.count0': '0 results',
+                'dcdc.export': 'Export to TXT',
+                'dcdc.alert.invalid': 'Enter valid Vout and VFB values',
+                'dcdc.alert.vfb': 'Vout must be greater than the feedback voltage VFB',
+                'dcdc.empty': 'No matching results',
+                'dcdc.empty.hint': 'Try a wider tolerance or check the inputs',
+                'dcdc.count': '{n} results',
+                'dcdc.count.one': '1 result',
+                'dcdc.resistors': 'Resistors: ',
+                'dcdc.rt': 'RT(kΩ)',
+                'dcdc.rb': 'RB(kΩ)',
+                'dcdc.err': 'Err%',
+                'dcdc.noExport': 'Nothing to export',
+                'dcdc.exp.head': 'DCDC divider resistor results (Vout={vout}V, VFB={vfb}V)',
+                'dcdc.exp.sort': 'Sort order: zero Vout error > positive error > negative error',
+                'dcdc.exp.priority': 'Priority: fewer RT resistors (single first) > smallest Vout error > fewer RT resistor types > common values',
+                'dcdc.exp.columns': 'No. | Actual Vout | Error (mV) | Error (%) | RT(kΩ) | Resistors | Type | RB(kΩ)',
+                'dcdc.exp.detailTitle': 'Detailed results:',
+                'dcdc.exp.line': '[{i}] output {v}V, accuracy {e}%, RT={rt}kΩ, RT built from {res} in {m}, RB={rb}kΩ',
+
+                'method.single': 'Single',
+                'method.series': 'Series',
+                'method.parallel': 'Parallel',
+
+                'dis.params': 'Split parameters',
+                'dis.desc.title': 'What it does',
+                'dis.desc': 'Splits a non-standard resistance into a series or parallel combination of standard resistors. Use it when the exact value is not in stock, or to optimize BOM cost.',
+                'dis.target': 'Target resistance (kΩ)',
+                'dis.target.ph': 'e.g. 12.5, 33.3',
+                'dis.tolerance': 'Allowed error (%)',
+                'dis.tolerance.ph': 'default 1%',
+                'dis.custom': 'Custom resistors (optional, comma separated, kΩ)',
+                'dis.custom.ph': 'e.g. 10, 47, 100, 220',
+                'dis.series': 'Enabled series',
+                'dis.e6': 'E6 series [1.0,1.5,2.2,3.3,4.7,6.8]',
+                'dis.e12': 'E12 series',
+                'dis.e24': 'E24 series',
+                'dis.e96': 'E96 series',
+                'dis.customOnly': 'Custom resistors',
+                'dis.calc': 'Calculate',
+                'dis.results': 'Split results',
+                'dis.count0': '0 solutions',
+                'dis.alert.invalid': 'Enter a valid target resistance',
+                'dis.empty': 'No matching resistor combination',
+                'dis.empty.hint': 'Try a wider error allowance or enable more series',
+                'dis.count': '{n} solutions',
+                'dis.count.one': '1 solution',
+                'dis.resistors': 'Resistors',
+                'dis.combo': 'Combination',
+                'dis.join': ' + ',
+
+                'help.quickStart': 'Quick start',
+                'help.dcdc': 'DCDC voltage divider',
+                'help.dcdc.1': 'Enter the target output voltage Vout (e.g. 3.3V)',
+                'help.dcdc.2': 'Enter the chip feedback voltage VFB (e.g. 0.6V)',
+                'help.dcdc.3': 'Set the allowed tolerance (default 3%)',
+                'help.dcdc.4': 'Tap Calculate',
+                'help.dcdc.5': 'Browse the result cards, or export them to a TXT file',
+                'help.dis': 'Resistor split',
+                'help.dis.1': 'Enter the target resistance (e.g. 12.5kΩ)',
+                'help.dis.2': 'Set the allowed error (default 1%)',
+                'help.dis.3': 'Pick the resistor series to enable (E6/E12/E24/E96)',
+                'help.dis.4': 'Tap Calculate',
+                'help.dis.5': 'Browse every possible series/parallel combination',
+                'help.series': 'Resistor series',
+                'help.e6.meta': '±20% · most common, default for DCDC',
+                'help.e12.vals': 'Adds in-between values to E6',
+                'help.e12.meta': '±10% · general accuracy',
+                'help.e24.vals': '24 base values',
+                'help.e24.meta': '±5% · higher accuracy',
+                'help.e96.vals': '96 base values',
+                'help.e96.meta': '±1% · high precision',
+                'help.formulas': 'Formulas',
+                'help.f.vout': 'target output voltage (V)',
+                'help.f.vfb': 'chip feedback reference voltage (V)',
+                'help.f.rt': 'top resistor, between Vout and VFB (kΩ)',
+                'help.f.rb': 'bottom resistor, between VFB and GND (kΩ)',
+                'help.seriesFormula': 'Series: R = R1 + R2',
+                'help.parallelFormula': 'Parallel: R = (R1 × R2) / (R1 + R2)',
+                'help.sorting': 'Sorting rules',
+                'help.sort.count': 'Fewer RT resistors',
+                'help.sort.count.desc': ': a single resistor before a two-resistor combo',
+                'help.sort.parallel': 'Parallel before series',
+                'help.sort.parallel.desc': ': the RT footprint reserves a parallel cap slot, so a second resistor drops in with no PCB change',
+                'help.sort.type': 'Vout error type',
+                'help.sort.type.desc': ': zero error > positive > negative',
+                'help.sort.mag': 'Vout error magnitude',
+                'help.sort.mag.desc': ': smaller is better',
+                'help.sort.types': 'Fewer RT resistor types',
+                'help.sort.types.desc': ': fewer is better',
+                'help.sort.common': 'Common values',
+                'help.sort.common.desc': ': 10kΩ, 47kΩ and 100kΩ first',
+                'about.title': 'About',
+                'about.version': 'Version',
+                'about.versionVal': 'V4.0 Mobile',
+                'about.author': 'Author',
+                'about.features': 'Features',
+                'about.featuresVal': 'DCDC divider resistor calculator + resistor split',
+                'about.highlights': 'Highlights',
+                'about.highlightsVal': 'Pure front-end, no server needed, works on open',
+                'about.privacy': 'This tool runs entirely in your browser. No data is sent to any server.'
+            }
+        };
+
+        const LANG_KEY = 'hwcalc-lang';
+        const METHOD_KEYS = { '单颗': 'method.single', '单个电阻': 'method.single', '串联': 'method.series', '并联': 'method.parallel' };
+
+        function detectLanguage() {
+            let saved = null;
+            try { saved = localStorage.getItem(LANG_KEY); } catch (e) { /* 隐私模式下 localStorage 不可用, 回退到浏览器语言 */ }
+            if (saved === 'zh' || saved === 'en') return saved;
+            return String(navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+        }
+
+        let LANG = detectLanguage();
+
+        function t(key, params) {
+            let text = (I18N[LANG] && I18N[LANG][key]) !== undefined ? I18N[LANG][key] : I18N.zh[key];
+            if (text === undefined) return key;
+            if (params) text = text.replace(/\{(\w+)\}/g, (m, name) => (params[name] !== undefined ? params[name] : m));
+            return text;
+        }
+
+        function methodLabel(method) {
+            return METHOD_KEYS[method] ? t(METHOD_KEYS[method]) : method;
+        }
+
+        function currentScreen() {
+            const active = document.querySelector('.tab-item.active');
+            return active ? active.getAttribute('data-tab') : 'dcdc';
+        }
+
+        // 扫描 data-i18n / data-i18n-placeholder 统一替换; 结果区按当前语言重绘, 输入框不受影响
+        function applyLanguage() {
+            document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder'))); });
+            const langBtn = document.getElementById('lang-btn');
+            langBtn.textContent = LANG === 'zh' ? 'EN' : '中文';
+            langBtn.title = t('lang.switch');
+            document.getElementById('screen-title').textContent = t('title.' + currentScreen());
+            if (dcdcShown) displayDCDCResults(false);
+            if (disShown) displayDisResults(false);
+        }
+
+        function toggleLanguage() {
+            LANG = LANG === 'zh' ? 'en' : 'zh';
+            try { localStorage.setItem(LANG_KEY, LANG); } catch (e) { /* 存不下则仅本次会话生效 */ }
+            applyLanguage();
+        }
+
         // ========== UI交互 ==========
-        const SCREEN_TITLES = { dcdc: 'DCDC分压计算', disassemble: '元器件拆解', help: '使用帮助' };
 
         function switchScreen(tabName) {
             document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
             document.querySelector(`.tab-item[data-tab="${tabName}"]`).classList.add('active');
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(`screen-${tabName}`).classList.add('active');
-            document.getElementById('screen-title').textContent = SCREEN_TITLES[tabName];
+            document.getElementById('screen-title').textContent = t('title.' + tabName);
             document.querySelector('.app-content').scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -1095,15 +1437,16 @@
         function setDisTolerance(val) { document.getElementById('dis-tolerance').value = val; }
 
         let currentDCDCResults = [];
+        let dcdcShown = false;
 
         function calculateDCDC() {
             const vout = parseFloat(document.getElementById('vout').value);
             const vfb = parseFloat(document.getElementById('vfb').value);
             const tolerance = parseFloat(document.getElementById('tolerance').value) || 3;
             const customE6Str = document.getElementById('custom-e6').value;
-            if (!vout || !vfb || vout <= 0 || vfb <= 0) { alert('请输入有效的Vout和VFB值'); return; }
+            if (!vout || !vfb || vout <= 0 || vfb <= 0) { alert(t('dcdc.alert.invalid')); return; }
             // DC-03 守卫 (与小程序对齐): 物理不可达直接提示返回, 不产生负阻值/NaN
-            if (vfb >= vout) { alert('输出电压必须大于基准电压 VFB'); return; }
+            if (vfb >= vout) { alert(t('dcdc.alert.vfb')); return; }
             // 自定义电阻统一解析 (规格 3.4): 支持纯数字/后缀/丝印简写
             let customE6 = null;
             const parsedCustom = parseCustomResistors(customE6Str);
@@ -1116,13 +1459,15 @@
             displayDCDCResults();
         }
 
-        function displayDCDCResults() {
+        // scrollTo=true 仅在用户点击计算时滚动, 语言切换重绘时不滚动
+        function displayDCDCResults(scrollTo = true) {
             const resultsDiv = document.getElementById('dcdc-results');
             const body = document.getElementById('dcdc-results-body');
             const countSpan = document.getElementById('dcdc-count');
+            dcdcShown = resultsDiv.classList.contains('show');
             body.innerHTML = '';
             if (currentDCDCResults.length === 0) {
-                body.innerHTML = `<div class="empty"><div class="icon">🔍</div><p>未找到符合要求的结果</p><p style="font-size:12px;margin-top:8px;">请尝试放宽误差范围或检查输入参数</p></div>`;
+                body.innerHTML = `<div class="empty"><div class="icon">🔍</div><p>${t('dcdc.empty')}</p><p style="font-size:12px;margin-top:8px;">${t('dcdc.empty.hint')}</p></div>`;
             } else {
                 currentDCDCResults.forEach((result, index) => {
                     const errType = Math.abs(result.errorMV) < 0.001 ? 'zero' : (result.errorMV > 0 ? 'pos' : 'neg');
@@ -1137,52 +1482,63 @@
                             <span class="err ${errType}">${errTxt}</span>
                         </div>
                         <div class="rc-grid">
-                            <div class="kv"><span>RT(kΩ)</span><b>${formatNumber(result.rt, 3)}</b></div>
-                            <div class="kv"><span>RB(kΩ)</span><b>${formatNumber(result.rb, 1)}</b></div>
-                            <div class="kv"><span>误差%</span><b class="err ${errType}">${result.errorPercent > 0 ? '+' : ''}${formatNumber(result.errorPercent, 2)}</b></div>
+                            <div class="kv"><span>${t('dcdc.rt')}</span><b>${formatNumber(result.rt, 3)}</b></div>
+                            <div class="kv"><span>${t('dcdc.rb')}</span><b>${formatNumber(result.rb, 1)}</b></div>
+                            <div class="kv"><span>${t('dcdc.err')}</span><b class="err ${errType}">${result.errorPercent > 0 ? '+' : ''}${formatNumber(result.errorPercent, 2)}</b></div>
                             <div class="rc-method">
-                                <span style="font-size:12px;color:#5a5f70;">使用电阻: ${result.resistors.map(r => formatNumber(r, 1)).join(', ')}</span>
-                                <span class="method-badge ${methodClass}">${result.method}</span>
+                                <span style="font-size:12px;color:#5a5f70;">${t('dcdc.resistors')}${result.resistors.map(r => formatNumber(r, 1)).join(', ')}</span>
+                                <span class="method-badge ${methodClass}">${methodLabel(result.method)}</span>
                             </div>
                         </div>`;
                     body.appendChild(card);
                 });
             }
-            countSpan.textContent = `${currentDCDCResults.length} 组结果`;
+            countSpan.textContent = currentDCDCResults.length === 1 ? t('dcdc.count.one') : t('dcdc.count', { n: currentDCDCResults.length });
             resultsDiv.classList.add('show');
-            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            dcdcShown = true;
+            if (scrollTo) resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
         function clearDCDCResults() {
             document.getElementById('dcdc-results').classList.remove('show');
             currentDCDCResults = [];
+            dcdcShown = false;
         }
 
         function exportDCDCResults() {
-            if (currentDCDCResults.length === 0) { alert('没有可导出的结果'); return; }
+            if (currentDCDCResults.length === 0) { alert(t('dcdc.noExport')); return; }
             const vout = document.getElementById('vout').value;
             const vfb = document.getElementById('vfb').value;
-            let content = `DCDC分压电阻计算结果 (Vout=${vout}V, VFB=${vfb}V)\n`;
+            let content = `${t('dcdc.exp.head', { vout, vfb })}\n`;
             content += '='.repeat(80) + '\n';
-            content += '排序规则：Vout零误差 > 正误差 > 负误差\n';
-            content += '优先标准：RT使用电阻数量少(单颗优先) > Vout误差最小 > RT使用电阻种类少 > 常用电阻值\n';
+            content += t('dcdc.exp.sort') + '\n';
+            content += t('dcdc.exp.priority') + '\n';
             content += '-'.repeat(80) + '\n\n';
-            content += '序号 | 实际Vout | 误差(mV) | 误差(%) | RT(kΩ) | 使用电阻 | 组合 | RB(kΩ)\n';
+            content += t('dcdc.exp.columns') + '\n';
             content += '-'.repeat(80) + '\n';
             currentDCDCResults.forEach((result, index) => {
+                const method = methodLabel(result.method);
                 content += `${String(index + 1).padStart(3)} | `;
                 content += `${formatNumber(result.actualVout, 3).padStart(8)} | `;
                 content += `${(result.errorMV > 0 ? '+' : '') + formatNumber(result.errorMV, 1).padStart(7)} | `;
                 content += `${(result.errorPercent > 0 ? '+' : '') + formatNumber(result.errorPercent, 2).padStart(6)} | `;
                 content += `${formatNumber(result.rt, 3).padStart(7)} | `;
                 content += `${result.resistors.map(r => formatNumber(r, 1)).join(', ').padStart(12)} | `;
-                content += `${result.method.padStart(4)} | `;
+                content += `${method.padStart(8)} | `;
                 content += `${formatNumber(result.rb, 1).padStart(6)}\n`;
             });
-            content += '\n' + '='.repeat(80) + '\n详细结果:\n' + '-'.repeat(80) + '\n';
+            content += '\n' + '='.repeat(80) + '\n' + t('dcdc.exp.detailTitle') + '\n' + '-'.repeat(80) + '\n';
             currentDCDCResults.forEach((result, index) => {
-                const resistorsStr = result.resistors.map(r => formatNumber(r, 1) + 'kΩ').join(' 和 ');
-                content += `第[${String(index + 1).padStart(2)}]组: 输出${formatNumber(result.actualVout, 3)}V, 精度${formatNumber(Math.abs(result.errorPercent), 1)}%, RT=${formatNumber(result.rt, 3)}kΩ, RT由${resistorsStr}${result.method}得到, RB=${formatNumber(result.rb, 1)}kΩ\n`;
+                const resistorsStr = result.resistors.map(r => formatNumber(r, 1) + 'kΩ').join(t('dis.join'));
+                content += t('dcdc.exp.line', {
+                    i: String(index + 1).padStart(2),
+                    v: formatNumber(result.actualVout, 3),
+                    e: formatNumber(Math.abs(result.errorPercent), 1),
+                    rt: formatNumber(result.rt, 3),
+                    res: resistorsStr,
+                    m: methodLabel(result.method),
+                    rb: formatNumber(result.rb, 1)
+                }) + '\n';
             });
             const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
@@ -1196,24 +1552,26 @@
         }
 
         let currentDisResults = [];
+        let disShown = false;
 
         function disassembleResistor() {
             const target = parseFloat(document.getElementById('target-resistor').value);
             const precision = (parseFloat(document.getElementById('dis-tolerance').value) || 1) / 100;
             const customResistorsStr = document.getElementById('custom-resistors').value;
-            if (!target || target <= 0) { alert('请输入有效的目标电阻值'); return; }
+            if (!target || target <= 0) { alert(t('dis.alert.invalid')); return; }
             // 自定义电阻统一解析 (规格 3.4): 支持纯数字/后缀/丝印简写
             currentDisResults = disassembleResistorCalc(target, precision, parseCustomResistors(customResistorsStr));
             displayDisResults();
         }
 
-        function displayDisResults() {
+        function displayDisResults(scrollTo = true) {
             const resultsDiv = document.getElementById('dis-results');
             const body = document.getElementById('dis-results-body');
             const countSpan = document.getElementById('dis-count');
+            disShown = resultsDiv.classList.contains('show');
             body.innerHTML = '';
             if (currentDisResults.length === 0) {
-                body.innerHTML = `<div class="empty"><div class="icon">🔍</div><p>未找到符合条件的电阻组合</p><p style="font-size:12px;margin-top:8px;">请尝试放宽精度要求或启用更多电阻系列</p></div>`;
+                body.innerHTML = `<div class="empty"><div class="icon">🔍</div><p>${t('dis.empty')}</p><p style="font-size:12px;margin-top:8px;">${t('dis.empty.hint')}</p></div>`;
             } else {
                 currentDisResults.forEach((result, index) => {
                     const methodClass = result.method === '单个电阻' ? 'method-single' : (result.method === '串联' ? 'method-series' : 'method-parallel');
@@ -1227,27 +1585,29 @@
                             <span class="err ${errType}">${(result.error * 100).toFixed(2)}%</span>
                         </div>
                         <div class="rc-grid">
-                            <div class="kv" style="grid-column:1/-1;"><span>使用电阻</span><b>${result.resistors.map(r => formatNumber(r, 1)).join(' 和 ')}</b></div>
+                            <div class="kv" style="grid-column:1/-1;"><span>${t('dis.resistors')}</span><b>${result.resistors.map(r => formatNumber(r, 1)).join(t('dis.join'))}</b></div>
                             <div class="rc-method">
-                                <span style="font-size:12px;color:#5a5f70;">组合方式</span>
-                                <span class="method-badge ${methodClass}">${result.method}</span>
+                                <span style="font-size:12px;color:#5a5f70;">${t('dis.combo')}</span>
+                                <span class="method-badge ${methodClass}">${methodLabel(result.method)}</span>
                             </div>
                         </div>`;
                     body.appendChild(card);
                 });
             }
-            countSpan.textContent = `${currentDisResults.length} 组方案`;
+            countSpan.textContent = currentDisResults.length === 1 ? t('dis.count.one') : t('dis.count', { n: currentDisResults.length });
             resultsDiv.classList.add('show');
-            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            disShown = true;
+            if (scrollTo) resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
         function clearDisResults() {
             document.getElementById('dis-results').classList.remove('show');
             currentDisResults = [];
+            disShown = false;
         }
 
         document.addEventListener('DOMContentLoaded', function () {
-            console.log('DCDC电阻计算器 V4.0 移动版已加载');
+            applyLanguage();
         });
     </script>
 </body>

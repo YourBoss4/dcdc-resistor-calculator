@@ -74,7 +74,7 @@ List<KRatioResult> findKRatioResistors(
   List<double>? r1Grid,
 }) {
   if (k <= 0 || !k.isFinite) {
-    throw ArgumentError.value(k, 'k', '必须为正有限数');
+    throw ArgumentError.value(k, 'k', 'must be a positive finite number');
   }
   // 严格对齐用户原始"分压比例计算工具.html"的 find_k_resistors：
   // R2 从原始 ARRAY24 展开表取值（不是 E24_BASE 自行展开，避免多出 11/13/16 等值）
@@ -214,10 +214,10 @@ ReverseOutcome reverseResistor(
   String series = 'E6',
 }) {
   if (target <= 0 || !target.isFinite) {
-    throw ArgumentError.value(target, 'target', '必须为正有限数');
+    throw ArgumentError.value(target, 'target', 'must be a positive finite number');
   }
   if (precision < 0 || !precision.isFinite) {
-    throw ArgumentError.value(precision, 'precision', '必须为非负有限数');
+    throw ArgumentError.value(precision, 'precision', 'must be a non-negative finite number');
   }
 
   // 手动勾选系列解析（QUIRK-015：不自动升级）
@@ -232,11 +232,11 @@ ReverseOutcome reverseResistor(
       .where((s) => s.isNotEmpty)
       .toList();
   if (requested.isEmpty) {
-    throw ArgumentError.value(series, 'series', '请至少勾选一个系列（E6/E12/E24）');
+    throw ArgumentError.value(series, 'series', 'enable at least one series (E6/E12/E24)');
   }
   final unknown = requested.where((s) => !seriesBases.containsKey(s)).toList();
   if (unknown.isNotEmpty) {
-    throw ArgumentError.value(series, 'series', '未知系列: ${unknown.join(',')}');
+    throw ArgumentError.value(series, 'series', 'unknown series: ${unknown.join(',')}');
   }
 
   // 合并勾选系列生成候选池（每颗带来源标签）。
@@ -575,13 +575,13 @@ List<KAdvancedResult> solveKRatioAdvanced(
   int maxResults = 200,
 }) {
   if (targetK <= 0 || !targetK.isFinite) {
-    throw ArgumentError.value(targetK, 'targetK', '必须为正有限数');
+    throw ArgumentError.value(targetK, 'targetK', 'must be a positive finite number');
   }
   if (tolerance < 0 || !tolerance.isFinite) {
-    throw ArgumentError.value(tolerance, 'tolerance', '必须为非负有限数');
+    throw ArgumentError.value(tolerance, 'tolerance', 'must be a non-negative finite number');
   }
   if (maxParts != 1 && maxParts != 2 && maxParts != 3) {
-    throw ArgumentError.value(maxParts, 'maxParts', '只能是 1/2/3');
+    throw ArgumentError.value(maxParts, 'maxParts', 'must be 1/2/3');
   }
   final r1Min = r1Bounds == null ? 5.0 : r1Bounds[0];
   final r1Max = r1Bounds == null ? 1500.0 : r1Bounds[1];

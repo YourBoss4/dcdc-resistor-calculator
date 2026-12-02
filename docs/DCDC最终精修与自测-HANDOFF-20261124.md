@@ -238,3 +238,29 @@ bash tests/gate_log.sh         # 门禁落盘执行体（手动，不配 cron）
 - 方案卡改极简窄列（15.3% 宽），KV 行 + 误差条 + 复制按钮。
 - 坑：窄定位盒内容易 RenderFlex 溢出（方案卡标题/KV/推导卡/容差 chip），分别用 ellipsis、FittedBox、Wrap、浮层定位解决；`ClipRect` 防止越界绘制。
 - 验收：40 项测试全绿，golden 渲染确认布局与画板一致。
+
+
+## Flutter 中英双语版（2026-12-02）
+
+### 已落地
+
+- Flutter 主程序完整双语：桌面四页、移动端四页、调谐器、电路示意图、结果表、帮助文档、异常提示共 359 条文案，全部走 `context.l10n`。
+- 语言三态：跟随系统 / 简体中文 / English，持久化到 `SharedPreferences` 键 `app.locale`。入口在桌面侧栏底部与移动端标题栏。
+- 中文基线 40 项测试保留，新增英文冒烟 3 项，共 43 项；`dart analyze` 无 error/warning；`tests/gate.sh --flutter` 四级全绿。
+- 文档：根目录 README 增加英文入口 `README_EN.md`，`docs/发布说明.md` 增加 4.4 双语版条目。
+
+### 关键坑与解法
+
+1. **ARB 文案管线**：不要手写 or 直接改 `app_zh.arb` / `app_en.arb`（曾连续四次退化成重复 key/乱码）。正确流程是维护临时批次 JSON（`{key: [zh, en]}`），用脚本合并生成 ARB，再 `flutter gen-l10n`。占位符必须在 `placeholders` 元数据中声明，全部 `String` 类型。
+2. **PopupMenuButton 空值**：`value == null` 的菜单项不会触发 `onSelected`，导致「跟随系统」永远点不动。改用空字符串 `''` 作哨兵值，回调里 `v.isEmpty ? null : v`。
+3. **测试默认 locale**：flutter test 宿主 locale 为 en_US，中文断言必须**在 pumpWidget 之前** `SharedPreferences.setMockInitialValues({kLocalePrefKey: 'zh'})`。统一封装到 `test/test_helpers.dart`，避免插错位置。
+4. **ListView 懒构建**：移动端结果卡在视口外不 build，断言前先用 `scrollUntilVisible` / `scrollToTop`；滚动目标 finder 用 `.hitTestable().first` 避开 IndexedStack 隐藏页。
+5. **英文长文案溢出**：拆解页/K 比例页结果计数行（`Text + Spacer + Button`）给 Text 包 `Flexible` 并 `ellipsis`；`VintageKey` 标签也用 `Flexible` + `maxLines: 1`。
+6. **英文残留检查**：冒烟测试排除 `docs/` 下的中文文件名（真实路径，不是 UI 残留）。算法层 method 中文标识仅在显示处映射为英文，不参与比较。
+7. **切换后断言**：语言菜单文案随当前 locale 变化；切到中文后「跟随系统」显示为 `跟随系统`，恢复跟随系统后侧栏回到宿主 locale（测试宿主为 en_US）。
+
+### 未完成 / 下轮可选
+
+- 网页版 `web/index.html` 已加入字典式语言切换，默认按浏览器语言选择，算法 method 中文标识只在展示层映射。
+- miniprogram / py_client UI 仍为中文，本轮只加英文 README 说明；如需这两端 UI 双语，应按各自字典结构单独排期，不触碰 `miniprogram/utils/calc.js` 算法真源。
+- 尚未在 macOS 实机以英文模式截图验收；自动化测试已确认英文下无溢出与无中文残留。

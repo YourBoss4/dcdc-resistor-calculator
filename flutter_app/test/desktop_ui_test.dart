@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dcdc_designer/main.dart' as app;
 import 'package:dcdc_designer/theme.dart';
+import 'test_helpers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('桌面客户端：启动 → 计算 → 结果卡 → 切Tab', (tester) async {
     // 桌面视口（标准 1080p 桌面环境，避免误报视口外触碰）
-    tester.view.physicalSize = const Size(1440, 1080);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const app.DcdcApp());
-    await tester.pumpAndSettle();
+    await pumpAppInZh(tester);
 
     // slogan 与 4 个导航项（逆推已合并进拆解页的成本优先视角）
     expect(find.textContaining('让天下没有'), findsOneWidget);

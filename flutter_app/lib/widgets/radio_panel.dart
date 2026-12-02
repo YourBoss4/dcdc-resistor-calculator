@@ -404,14 +404,19 @@ class _VintageKeyState extends State<VintageKey> {
               ),
             ),
             const SizedBox(width: 7),
-            Text(
+            // 英文标签更长，Flexible 防止在窄盒里溢出
+            Flexible(
+              child: Text(
               widget.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w500,
                 color: widget.selected ? ac : DcdcTheme.text,
                 letterSpacing: 0.2,
               ),
+            ),
             ),
           ],
         ),

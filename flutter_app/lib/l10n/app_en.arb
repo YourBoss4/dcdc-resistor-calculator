@@ -1,0 +1,1098 @@
+{
+  "@@locale": "en",
+  "appTitle": "DCDC Resistor Designer",
+  "appName": "No design\nis too hard",
+  "appNameOneLine": "No design is too hard",
+  "appTagline": "Engineer's pocket tool · Desktop",
+  "appLocalOnly": "Runs locally · No data upload",
+  "navDcdc": "DCDC Divider",
+  "navDisassemble": "Disassemble",
+  "navKRatio": "K Ratio",
+  "navHelp": "Help",
+  "langLabel": "Language",
+  "langAuto": "System",
+  "langZh": "简体中文",
+  "langEn": "English",
+  "mNavDcdc": "Divider",
+  "mNavDisassemble": "Split",
+  "mNavKRatio": "K Ratio",
+  "mNavHelp": "Help",
+  "dcdcPurpose": "Enter Vout and VFB to solve RT/RB divider pairs",
+  "dcdcVoutLabel": "Target output Vout (V)",
+  "dcdcVfbLabel": "Feedback reference VFB (V)",
+  "dcdcTolLabel": "Tolerance (%)",
+  "dcdcTolLabelMobile": "Allowed tolerance (%)",
+  "dcdcCalcBtn": "Calculate",
+  "dcdcCopyRecipeBtn": "Copy recipe",
+  "dcdcCopyCurrentBtn": "Copy current",
+  "dcdcCopyAllBtn": "Copy all",
+  "dcdcExportAllBtn": "Export all",
+  "dcdcResultCount": "{count} results",
+  "@dcdcResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcNoMatch": "No matching solution",
+  "dcdcSelectedTitle": "Selected #{index}",
+  "@dcdcSelectedTitle": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcColParts": "Parts",
+  "dcdcErrInvalid": "Enter valid voltages (Vout and VFB must be > 0)",
+  "dcdcErrInvalidMobile": "Enter valid Vout and VFB (both must be > 0)",
+  "dcdcErrBuck": "Buck topology: Vout ({vout}V) must be greater than VFB ({vfb}V)",
+  "@dcdcErrBuck": {
+    "placeholders": {
+      "vout": {
+        "type": "String"
+      },
+      "vfb": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcErrBuckMobile": "Vout must be greater than VFB (buck topology)",
+  "dcdcErrTol": "Tolerance must be a non-negative number",
+  "dcdcErrTolMobile": "Tolerance must be ≥ 0",
+  "dcdcErrEmpty": "No match at ±{tol}% tolerance; try a wider tolerance or clear the RB lock",
+  "@dcdcErrEmpty": {
+    "placeholders": {
+      "tol": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcErrEmptyMobile": "No match under current settings; widen tolerance or switch RB band",
+  "dcdcErrTruncated": "Over {max} matches; showing top {max} only (tighten tolerance to reduce)",
+  "@dcdcErrTruncated": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcErrCalc": "Calculation error: {error}",
+  "@dcdcErrCalc": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcNoCopy": "Nothing to copy",
+  "dcdcNoExport": "No results to export",
+  "dcdcCopiedCurrent": "✓ Recipe copied, ready to paste into schematic or BOM",
+  "dcdcCopiedCurrentMobile": "✓ Recipe copied",
+  "dcdcCopiedAll": "✓ Copied all {count} results",
+  "@dcdcCopiedAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcCopiedAllMobile": "✓ Copied {count} results",
+  "@dcdcCopiedAllMobile": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcPresetCommon": "3.3V (common)",
+  "dcdcPresetUsb": "5.0V (USB)",
+  "dcdcPresetLowPower": "1.8V (low power)",
+  "dcdcPresetCore": "1.2V (core)",
+  "dcdcPresetMps": "0.6V (MPS/TI common)",
+  "dcdcPresetClassic": "0.8V (classic)",
+  "dcdcPresetMp1584": "0.808V (MP1584)",
+  "dcdcPresetLm2596": "1.23V (LM2596)",
+  "dcdcTmplRecipeTitle": "[DCDC Divider Resistor Recipe]",
+  "dcdcTmplTarget": "• Target Vout: {vout} V (VFB: {vfb} V)",
+  "@dcdcTmplTarget": {
+    "placeholders": {
+      "vout": {
+        "type": "String"
+      },
+      "vfb": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplK": "• Divider ratio K (RT/RB): target {target} | actual {actual}",
+  "@dcdcTmplK": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplRt": "• Upper RT: {rt} kΩ  [{method}: {parts} kΩ]",
+  "@dcdcTmplRt": {
+    "placeholders": {
+      "rt": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplRb": "• Lower RB: {rb} kΩ  [single standard part]",
+  "@dcdcTmplRb": {
+    "placeholders": {
+      "rb": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplVout": "• Actual Vout: {vout} V",
+  "@dcdcTmplVout": {
+    "placeholders": {
+      "vout": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplErr": "• Output error: {err}% ({mv} mV)",
+  "@dcdcTmplErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      },
+      "mv": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplIdiv": "• Divider current: {idiv}",
+  "@dcdcTmplIdiv": {
+    "placeholders": {
+      "idiv": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplSummaryTitle": "[DCDC Divider Results Summary]",
+  "dcdcTmplSummaryInput": "Input: Vout={vout}V, VFB={vfb}V, tolerance={tol}%",
+  "@dcdcTmplSummaryInput": {
+    "placeholders": {
+      "vout": {
+        "type": "String"
+      },
+      "vfb": {
+        "type": "String"
+      },
+      "tol": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplSummaryTotal": "Total: {count} solutions",
+  "@dcdcTmplSummaryTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcRowSummary": "#{i} | Vout={vout}V | RT={rt}k ({parts}) | RB={rb}k | err={err}% | I={idiv} | {method}",
+  "@dcdcRowSummary": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "vout": {
+        "type": "String"
+      },
+      "rt": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      },
+      "rb": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      },
+      "idiv": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcRowSummaryMobile": "#{i} | Vout={vout}V | RT={rt}k ({parts}) | RB={rb}k | err={err}% | {method}",
+  "@dcdcRowSummaryMobile": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "vout": {
+        "type": "String"
+      },
+      "rt": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      },
+      "rb": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplDash": "--------------------------------------------------------",
+  "methodParallel": "parallel",
+  "methodSeries": "series",
+  "methodSingle": "single",
+  "methodSingleLong": "single resistor",
+  "methodTriple": "3-in-parallel",
+  "dcdcKDeriveTitle": "Engineering: target ratio K = {k}",
+  "@dcdcKDeriveTitle": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcKDeriveFixed": "RB fixed at {rb} kΩ  →  target RT = {rt} kΩ\nSolving RT as [single / parallel / series] in standard or user series",
+  "@dcdcKDeriveFixed": {
+    "placeholders": {
+      "rb": {
+        "type": "String"
+      },
+      "rt": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcKDeriveHint": "Formula: Vout = VFB × (1 + K). Pick a common RB above (e.g. 10k/22k) to focus on a single RT target",
+  "dcdcHeaders": "#|RT (kΩ)|RB (kΩ)|Vout (V)|Err (mV)|Err (%)|Current|Method|Parts",
+  "mDcdcTitle": "Divider Resistors",
+  "mDcdcSubtitle": "Enter target voltage to solve RT / RB SMD recipe",
+  "mDcdcCard1": "① Target voltage (VFB from datasheet)",
+  "mDcdcCard2": "② Lower RB band (stock value, optional)",
+  "mDcdcCard3": "③ Assembly guide (selected)",
+  "mDcdcCard4": "④ All solutions (tap to switch guide above)",
+  "mDcdcAuto": "Auto",
+  "mDcdcTapNode": "{vfb}V sense node",
+  "@mDcdcTapNode": {
+    "placeholders": {
+      "vfb": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcComposition": "RT = {parts} in {method}",
+  "@mDcdcComposition": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcRtLine": "RT: {rt} kΩ ({combo})",
+  "@mDcdcRtLine": {
+    "placeholders": {
+      "rt": {
+        "type": "String"
+      },
+      "combo": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcRbLine": "RB: {rb} kΩ  →  actual Vout {vout} V",
+  "@mDcdcRbLine": {
+    "placeholders": {
+      "rb": {
+        "type": "String"
+      },
+      "vout": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcErrLine": "Error {err}% · K = {k}",
+  "@mDcdcErrLine": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcTileTitle": "#{i}  RT {rt}k / RB {rb}k",
+  "@mDcdcTileTitle": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "rt": {
+        "type": "String"
+      },
+      "rb": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcTileSub": "{parts}  {method} · {vout}V",
+  "@mDcdcTileSub": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "vout": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcFormula": "Vout = VFB × (1 + RT/RB)",
+  "tunerAll": "All bands",
+  "tunerAllDesc": "Auto-search all bands",
+  "tunerBandPrefix": "BAND · {code}  ·  K<1 low-V pick",
+  "@tunerBandPrefix": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "tunerGear1": "Low-V, wide dynamic range",
+  "tunerGear2": "Classic, most common part",
+  "tunerGear3": "Industrial standard value",
+  "tunerGear4": "Low quiescent current",
+  "tunerGear5": "Small Vout / K<1, high-R saving",
+  "tunerGear6": "1% precision standard part",
+  "tunerGear7": "Micro-power, ultra-low leakage",
+  "cirTapNode": "sense node",
+  "cirRtImpl": "RT impl: {method}",
+  "@cirRtImpl": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "cirParallelShort": "par",
+  "cirSeriesSuffix": "{label} (series)",
+  "@cirSeriesSuffix": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "disPurpose": "No odd value in stock? Auto-split into the fewest, most common standard resistors",
+  "disCardTitle": "Target",
+  "disTargetLabel": "Target resistance (kΩ)",
+  "disTargetHint": "e.g. 33 or 29.4",
+  "disPrecLabel": "Allowed precision (%)",
+  "disPrecHint": "Allowed deviation, e.g. 1 means ±1%",
+  "disCustomLabel": "Custom values (kΩ, optional)",
+  "disCustomHint": "e.g. 33, 47, 68",
+  "disCalcBtn": "Disassemble",
+  "disSeriesTitle": "Allowed series",
+  "disSeriesE6": "E6 (bulk stock)",
+  "disSeriesE12": "E12 (regular)",
+  "disSeriesE24": "E24 (standard precision)",
+  "disSeriesE96": "E96 (1% high precision)",
+  "disSortTitle": "Sort by",
+  "disSortError": "Error first (closest to target)",
+  "disSortCost": "Cost first (E6 bulk first · cost down)",
+  "disResultCount": "{count} results (click a row to view equivalent circuit above)",
+  "@disResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "disNoMatch": "No match; widen precision or enable more series",
+  "disNoMatchMobile": "No match; enable more series or widen tolerance",
+  "disNoResult": "No combinations",
+  "disHeaders": "#|Parts|Total (kΩ)|Method|Error (%)",
+  "disTargetCol": "Target",
+  "disEqMethod": "Equivalent: {method}",
+  "@disEqMethod": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "disErrLabel": "Error: {err}%",
+  "@disErrLabel": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "disCopyBtn": "Copy recipe",
+  "disCopyAllBtn": "Copy all recipes",
+  "disErrInvalid": "Enter a valid target (> 0, in kΩ)",
+  "disErrPrec": "Precision must be a non-negative number (%)",
+  "disErrTruncated": "Over {max} matches; showing top {max} (tighten precision to reduce)",
+  "@disErrTruncated": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "disErrTruncatedMobile": "Over {max} matches; showing the {max} closest",
+  "@disErrTruncatedMobile": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "disErrCalc": "Disassembly failed: {error}",
+  "@disErrCalc": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "disCopiedCurrent": "✓ Recipe copied",
+  "disCopiedAll": "✓ Copied all {count} recipes",
+  "@disCopiedAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "disCopiedAllMobile": "✓ Copied {count} recipes",
+  "@disCopiedAllMobile": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplRecipeTitle": "[Component Disassembly Recipe]",
+  "disTmplTarget": "• Target: {target} kΩ",
+  "@disTmplTarget": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplMethod": "• Solution: {parts} ({method})",
+  "@disTmplMethod": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplTotal": "• Equivalent total: {total} kΩ",
+  "@disTmplTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplErr": "• Deviation: {err}%",
+  "@disTmplErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplSummaryTitle": "[Disassembly of {target}kΩ ({count} results)]",
+  "@disTmplSummaryTitle": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "disRowSummary": "#{i} | {parts} ({method}) | total={total}kΩ | err={err}%",
+  "@disRowSummary": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mDisTitle": "Disassemble",
+  "mDisSubtitle": "Odd value not in stock? Split into series/parallel SMD parts",
+  "mDisCard1": "① Target and precision",
+  "mDisCard2": "② All recipes (by error)",
+  "mDisE6": "E6 bulk",
+  "mDisE24": "E24 precision",
+  "mDisErrLine": "{method} · error {err}%",
+  "@mDisErrLine": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mKTitle": "K Ratio Design",
+  "mKSubtitle": "Given R1÷R2 ratio, find standard resistor pairs (ADC sensing / EN threshold)",
+  "mKCard1": "① Target ratio k = R1 ÷ R2",
+  "mKCard2": "② Resistor pairs (R1 upper / R2 lower)",
+  "mKLabel": "Divider ratio k = R1 ÷ R2",
+  "mKCalcBtn": "Find pairs",
+  "mKCopyAllBtn": "Copy all pairs",
+  "mKNoMatch": "No match; widen tolerance",
+  "mKTruncated": "Over {max} matches; showing top {max} (tighten tolerance to reduce)",
+  "@mKTruncated": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "mKTopLabel": "Input · target k={k}",
+  "@mKTopLabel": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "mKTapLabel": "Tap k={k}",
+  "@mKTapLabel": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "mKFormula": "k = R1 / R2  →  Vsense = Vin × 1/(1 + k)",
+  "mKPairLine": "R1 = {r1} kΩ   R2 = {r2} kΩ",
+  "@mKPairLine": {
+    "placeholders": {
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      }
+    }
+  },
+  "mKPairSub": "Actual k = {k} · error {err}%",
+  "@mKPairSub": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mKCopiedAll": "✓ Copied {count} pairs",
+  "@mKCopiedAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mKTmplTitle": "[k={k} resistor pairs ({count})]",
+  "@mKTmplTitle": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mKRowSummary": "#{i} | R1={r1}k | R2={r2}k | k={k} | err={err}%",
+  "@mKRowSummary": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mKErrLine": "Error {err}%",
+  "@mKErrLine": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mHelpTitle": "Help",
+  "mHelpSubtitle": "No design is too hard",
+  "mHelpCard1": "Three steps",
+  "mHelpCard2": "Reading error colors",
+  "mHelpStep1Title": "Divider",
+  "mHelpStep1": "Enter Vout and VFB (from datasheet), tap Calculate to get an RT / RB SMD recipe.",
+  "mHelpStep2Title": "Disassemble",
+  "mHelpStep2": "When the target value is unavailable, split it into E6/E24 series/parallel parts.",
+  "mHelpStep3Title": "K Ratio",
+  "mHelpStep3": "For ADC sensing or EN UVLO, just give the R1÷R2 ratio.",
+  "mHelpLegend1": "Emerald = zero error / excellent, copy straight to schematic",
+  "mHelpLegend2": "Orange to red = over-voltage (usable as IR-drop margin)",
+  "mHelpLegend3": "Blue to deep blue = under-voltage (lowest priority)",
+  "mHelpFooter": "Runs locally · No data upload · All resistances in kΩ",
+  "kSc1Title": "MCU / ADC divider sensing",
+  "kSc1Short": "ADC sensing",
+  "kSc1Formula": "V_ADC = VIN / (1 + k)   [attenuation 1 + k = VIN / V_ADC, k = R1 / R2]",
+  "kSc1Top": "Measured VIN",
+  "kSc1Tap": "ADC input",
+  "kSc1Bottom": "AGND",
+  "kSc1Circuit": "V_ADC = VIN × R2/(R1+R2)",
+  "kSc1Derive": "At VIN=12V → V_ADC = {vadc}V ({util}% of 3.3V range)",
+  "@kSc1Derive": {
+    "placeholders": {
+      "vadc": {
+        "type": "String"
+      },
+      "util": {
+        "type": "String"
+      }
+    }
+  },
+  "kSc2Title": "Regulator EN / under-voltage lockout (UVLO)",
+  "kSc2Short": "EN / UVLO",
+  "kSc2Formula": "VIN(start) = VEN(th) × (1 + k)   [bus start threshold = VEN(th) × (1 + R1 / R2)]",
+  "kSc2Top": "Bus supply VIN",
+  "kSc2Tap": "Chip enable EN",
+  "kSc2Bottom": "GND",
+  "kSc2Circuit": "VEN = VIN × R2/(R1+R2)",
+  "kSc2Derive": "With VEN(th)=1.2V → bus start threshold VIN(start) = {vin}V",
+  "@kSc2Derive": {
+    "placeholders": {
+      "vin": {
+        "type": "String"
+      }
+    }
+  },
+  "kP12to33": "12V to 3.3V",
+  "kP12to33D": "Automotive / 12V bus",
+  "kP24to33": "24V to 3.3V",
+  "kP24to33D": "Industrial / PLC bus",
+  "kP5to33": "5V to 3.3V",
+  "kP5to33D": "USB 5V sensing",
+  "kP48to33": "48V to 3.3V",
+  "kP48to33D": "PoE / telecom supply",
+  "kP36to33": "36V to 3.3V",
+  "kP36to33D": "E-bike / PV",
+  "kP100to33": "100V to 3.3V",
+  "kP100to33D": "PV inverter / battery pack",
+  "kP74to33": "7.4V 2S Li-ion to 3.3V",
+  "kP74to33D": "Drone / RC model",
+  "kP12to25": "12V to 2.5V",
+  "kP12to25D": "12-bit, VREF=2.5V",
+  "kP24to25": "24V to 2.5V",
+  "kP24to25D": "PLC analog front end",
+  "kP5to25": "5V to 2.5V",
+  "kP5to25D": "Classic half divider",
+  "kP12to2048": "12V to 2.048V",
+  "kP12to2048D": "ADS1115 front end",
+  "kP24to2048": "24V to 2.048V",
+  "kP24to2048D": "Instrumentation amp stage",
+  "kP42to18": "4.2V Li-ion to 1.8V",
+  "kP42to18D": "Wearable, micro-power",
+  "kP12to18": "12V to 1.8V",
+  "kP12to18D": "1.8V ADC sensing 12V",
+  "kP37to18": "3.7V Li-ion to 1.8V",
+  "kP37to18D": "TWS battery gauge",
+  "kP15to30": "15V to 3.0V",
+  "kP15to30D": "Automotive light strip",
+  "kPEn12": "Start 12V (EN=1.2V)",
+  "kPEn12D": "Prevent 12V under-V backfeed",
+  "kPEn9": "Start 9V (EN=1.2V)",
+  "kPEn9D": "9V min operating voltage",
+  "kPEn45": "Start 4.5V (EN=1.2V)",
+  "kPEn45D": "5V supply under-V protection",
+  "kPEn18": "Start 18V (EN=1.2V)",
+  "kPEn18D": "24V system UVLO",
+  "kPEn105": "Start 10.5V (1.25V)",
+  "kPEn105D": "Lead-acid / 12V deep-discharge guard",
+  "kPEn6": "Start 6V (EN=0.8V)",
+  "kPEn6D": "0.8V low-V enable",
+  "kPEn24": "Start 24V (EN=1.2V)",
+  "kPEn24D": "Industrial 24V bus lockout",
+  "kParamCardTitle": "Divider ratio (k = R1 / R2)",
+  "kInputLabel": "Target ratio k = R1 / R2",
+  "kInputHint": "e.g. 4.5 or 2.636",
+  "kRefreshTip": "Recalculate with current input",
+  "kPrecLabel": "Allowed tolerance (%)",
+  "kPrecQuick": "Quick tolerance",
+  "kAdvancedTitle": "Advanced solver",
+  "kAdvancedSub": "Series/parallel, preferred parts, value limits",
+  "kAdvCardTitle": "Advanced constraints",
+  "kUserValuesLabel": "Preferred parts (kΩ)",
+  "kUserValuesHint": "e.g. 4.7, 10, 22, 47",
+  "kForbiddenLabel": "Forbidden values (kΩ)",
+  "kForbiddenHint": "e.g. 0, 1000",
+  "kR1BoundsLabel": "R1 range (kΩ)",
+  "kR2BoundsLabel": "R2 range (kΩ)",
+  "kUseE24": "E24 series",
+  "kUseE96": "E96 series",
+  "kUseE6": "E6 bulk",
+  "kR1Series": "R1 series",
+  "kR1Parallel": "R1 parallel",
+  "kR2Series": "R2 series",
+  "kR2Parallel": "R2 parallel",
+  "kMaxParts": "Max parts",
+  "kParts1": "1 (simplest)",
+  "kParts2": "Up to 2",
+  "kParts3": "Up to 3",
+  "kSelectedTitle": "Selected assembly #{index}",
+  "@kSelectedTitle": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "kErrBadge": "Error {err}%",
+  "@kErrBadge": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kAssemblyLine": "Assembly: R1 = {r1}, R2 = {r2}  →  actual k = {k}",
+  "@kAssemblyLine": {
+    "placeholders": {
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "kDeriveLine": "Scenario: {note}",
+  "@kDeriveLine": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "kResultCount": "{count} K results (click a row to refresh circuit and recipe above)",
+  "@kResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "kCopyAllBtn": "Copy all",
+  "kNoMatch": "No match; adjust target k or widen tolerance",
+  "kHeadersAdv": "#|R1 (assembly)|R2 (assembly)|Actual k|Error (%)|Parts",
+  "kHeadersBasic": "#|R1 (kΩ)|R2 (kΩ)|Actual k|Target|Error (%)",
+  "kErrInvalid": "Enter a valid target k (> 0)",
+  "kErrPrec": "Tolerance must be between 0 and 100",
+  "kErrBounds": "Invalid R1/R2 range; use \"min,max\" with both > 0",
+  "kErrNoSeries": "Enable at least one of E24 / E96 / E6 (or provide preferred parts)",
+  "kErrNoUser": "Provide preferred parts or enable E24 / E96",
+  "kErrCalc": "Calculation error: {error}",
+  "@kErrCalc": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "kNoCopy": "Nothing to copy",
+  "kCopiedCurrent": "✓ Assembly plan and derivation copied",
+  "kCopiedAll": "✓ Exported {count} solutions",
+  "@kCopiedAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplTitle": "[K Ratio assembly - {scenario}]",
+  "@kTmplTitle": {
+    "placeholders": {
+      "scenario": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplScenario": "• Scenario: {title}",
+  "@kTmplScenario": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplFormula": "• Relation: {formula}",
+  "@kTmplFormula": {
+    "placeholders": {
+      "formula": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplTarget": "• Target k: {k}",
+  "@kTmplTarget": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplTargetApprox": "• Target k: {k} (nearest tier: {approx})",
+  "@kTmplTargetApprox": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      },
+      "approx": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplAssembly": "• Assembly: R1 = {r1}, R2 = {r2}",
+  "@kTmplAssembly": {
+    "placeholders": {
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplAssemblyBasic": "• Assembly: R1 = {r1} kΩ (single E24), R2 = {r2} kΩ (single E24)",
+  "@kTmplAssemblyBasic": {
+    "placeholders": {
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplActual": "• Actual k: {k} (error: {err}%)",
+  "@kTmplActual": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplDerive": "• Scenario: {note}",
+  "@kTmplDerive": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplParts": "• Part count: {n}",
+  "@kTmplParts": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "kRowAdv": "#{i} | R1={r1} | R2={r2} | k={k} | err={err}%",
+  "@kRowAdv": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kRowBasic": "#{i} | R1={r1}k | R2={r2}k | k={k} | err={err}%",
+  "@kRowBasic": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kImplSingle": "{value} (single)",
+  "@kImplSingle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "kImplCombo": "{value} ({parts} {method})",
+  "@kImplCombo": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "kSeriesDefault": "Default (R2=E24)",
+  "kSeriesDefaultHint": "Cross-platform baseline; R1 computed",
+  "kSeriesE24": "All E24",
+  "kSeriesE24Hint": "R1/R2 both 1% precision",
+  "kSeriesE12": "All E12",
+  "kSeriesE12Hint": "Regular stock only",
+  "kSeriesE6": "E6 bulk only",
+  "kSeriesE6Hint": "5% bulk · lowest cost",
+  "kDiagTopDefault": "Input IN",
+  "kDiagTapDefault": "Divider tap",
+  "helpCh1": "DCDC Divider Calculation",
+  "helpCh1Para": "Given Vout and VFB, solve RT (upper) and RB (lower) resistor pairs, ranked by priority.",
+  "helpCh1Item1": "Three RB modes",
+  "helpCh1Item1Body": "Common: 5 common RB values covering most designs; Extended: wider RB array; Inventory: pick from stock parts.",
+  "helpCh1Item2": "Inventory",
+  "helpCh1Item2Body": "Matches real stock; 6 verified solutions such as 100||82 / 27+27, ready for production with on-hand parts.",
+  "helpCh2": "Deliberate design (not bugs)",
+  "helpCh2Item1": "① Error preference",
+  "helpCh2Item1Body": "Exact > slight over-voltage > higher over-voltage > under-voltage. Traces have IR drop: design for 5.05V to get 5V at the load, so positive error is allowed up to +tolerance while negative error is limited to -1%.",
+  "helpCh2Item2": "② Single RT + single RB ranked first",
+  "helpCh2Item2Body": "Fewest parts; no schematic or PCB change; simplest BOM.",
+  "helpCh2Item3": "③ Parallel strongly preferred",
+  "helpCh2Item3Body": "The RT footprint has a parallel cap slot; swap the cap for a resistor to optimize without a board change, so parallel ranks above series.",
+  "helpCh2Item4": "④ E6 divider excludes 1.5 (disassembly includes it)",
+  "helpCh2Item4Body": "Deliberate: divider and disassembly use different value sets; nothing is missing.",
+  "helpCh3": "Disassembly / K Ratio",
+  "helpCh3Item1": "Disassembly",
+  "helpCh3Item1Body": "Given a target value, list every single / series / parallel implementation. Cost-first view prefers E6 bulk parts (reverse cost-down merged here).",
+  "helpCh3Item2": "K Ratio",
+  "helpCh3Item2Body": "Ratio k = R1/R2 (R1 upper / R2 lower). Given a target k, find matching resistor pairs. Basic mode expands k into multiple tiers with standard E24 R2; enable advanced mode for custom parts or constraints.",
+  "helpCh4": "Data sources",
+  "helpCh4Item1": "Algorithm source of truth",
+  "helpCh4Item1Body": "Mini-program calc.js.",
+  "helpCh4Item2": "Consistency",
+  "helpCh4Item2Body": "Web / mini-program / Flutter / Python cross-checked with zero differences.",
+  "helpCh4Item3": "Units",
+  "helpCh4Item3Body": "All resistances in kΩ.",
+  "helpCh5": "Quick reference and test sequences (web tables, printable)",
+  "helpCh5Item1": "Golden solution table",
+  "helpCh5Item1Body": "Covers 17 VFB references × 17 output voltages (172 scenarios, 344 gold/silver/bronze solutions). See docs/黄金解速查表.html with multi-dimensional filtering and A4 printing.",
+  "helpCh5Item2": "Derived RT test sequence",
+  "helpCh5Item2Body": "Covers 17 VFB × 22 Vout × 4 RB bands (971 unique RT values). See docs/DCDC衍生RT测试序列.html; 100% coverage within the disassemblable domain.",
+  "helpCh5Item3": "Print-friendly design",
+  "helpCh5Item3Body": "Built-in @media print rules hide controls, repeat table headers across pages and prevent row splits.",
+  "resultEmpty": "No results",
+  "logicErrNonNegFinite": "Must be a non-negative finite number",
+  "logicErrPosFinite": "Must be a positive finite number",
+  "logicErrNoSeries": "Enable at least one series (E6/E12/E24)",
+  "logicErrUnknownSeries": "Unknown series: {list}",
+  "@logicErrUnknownSeries": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "logicErrParts": "Must be 1/2/3",
+  "inventoryZeroErr": "0 error"
+}

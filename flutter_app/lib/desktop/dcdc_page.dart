@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n_x.dart';
 import '../logic/dcdc_core.dart';
 import '../logic/inventory.dart';
 import '../theme.dart';
@@ -97,6 +98,7 @@ class _DcdcPageState extends State<DcdcPage> {
   }
 
   void _calculate() {
+    final s = context.l10n;
     final vout = double.tryParse(_voutCtrl.text.trim());
     final vfb = double.tryParse(_vfbCtrl.text.trim());
 
@@ -106,20 +108,20 @@ class _DcdcPageState extends State<DcdcPage> {
 
     if (vout == null || vfb == null || vout <= 0 || vfb <= 0) {
       setState(() {
-        _validationWarning = '请输入有效的电压数值（Vout 与 VFB 均需大于 0）';
+        _validationWarning = s.dcdcErrInvalid;
       });
       return;
     }
     if (vfb >= vout) {
       setState(() {
-        _validationWarning = '降压特性要求：输出电压 Vout (${vout}V) 必须大于芯片基准 VFB (${vfb}V)';
+        _validationWarning = s.dcdcErrBuck(vout.toString(), vfb.toString());
       });
       return;
     }
     final tol = double.tryParse(_tolCtrl.text.trim()) ?? 3;
     if (tol < 0 || !tol.isFinite) {
       setState(() {
-        _validationWarning = '容差必须为非负数字';
+        _validationWarning = s.dcdcErrTol;
       });
       return;
     }
@@ -148,13 +150,13 @@ class _DcdcPageState extends State<DcdcPage> {
         _results = results;
         _selectedIndex = 0; // 默认选中首选
         if (results.isEmpty) {
-          _validationWarning = '当前容差(±$tol%)下未搜寻到合适组合，可尝试放宽容差或取消指定RB';
+          _validationWarning = s.dcdcErrEmpty(tol.toString());
         } else if (truncated) {
-          _validationWarning = '匹配方案超过 $maxResults 组，仅展示排序最前的 $maxResults 组（收紧容差可减少结果）';
+          _validationWarning = s.dcdcErrTruncated('$maxResults');
         }
       });
     } catch (e) {
-      _snack('计算出错：$e');
+      _snack(s.dcdcErrCalc('$e'));
     }
   }
 
@@ -172,7 +174,9 @@ class _DcdcPageState extends State<DcdcPage> {
 
 
   /// 当前选中方案卡（窄列布局，适配画板 15% 宽定位）
-  Widget _buildRecipeCard(DcdcResult sel) => Container(
+  Widget _buildRecipeCard(DcdcResult sel) {
+    final s = context.l10n;
+    return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
           color: DcdcTheme.panel,
@@ -189,7 +193,7 @@ class _DcdcPageState extends State<DcdcPage> {
                 const PilotLamp(color: DcdcTheme.signal, size: 7),
                 const SizedBox(width: 5),
                 Expanded(
-                  child: Text('当前选中方案 #${_selectedIndex + 1}',
+                  child: Text(s.dcdcSelectedTitle('${_selectedIndex + 1}'),
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                           color: DcdcTheme.accent),
                       maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -199,7 +203,7 @@ class _DcdcPageState extends State<DcdcPage> {
               _kv('VOUT', '${sel.actualVout.toStringAsFixed(4)} V', DcdcTheme.text),
               _kv('RT', '${_fmt(sel.rt)} kΩ', DcdcTheme.accent),
               _kv('RB', '${_fmt(sel.rb)} kΩ', DcdcTheme.accent),
-              _kv('用料', sel.resistors.map(_fmt).join(sel.method == '并联' ? '‖' : '+'), DcdcTheme.text),
+              _kv(s.dcdcColParts, sel.resistors.map(_fmt).join(sel.method == '并联' ? '‖' : '+'), DcdcTheme.text),
               _kv('K', (sel.rt / sel.rb).toStringAsFixed(3), DcdcTheme.muted),
               const SizedBox(height: 6),
               Container(
@@ -221,7 +225,7 @@ class _DcdcPageState extends State<DcdcPage> {
               ElevatedButton.icon(
                 onPressed: _copyCurrentRecipe,
                 icon: const Icon(Icons.copy_rounded, size: 13),
-                label: const Text('复制方案配方', style: TextStyle(fontSize: 11)),
+                label: Text(s.dcdcCopyRecipeBtn, style: const TextStyle(fontSize: 11)),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   minimumSize: const Size(0, 0),
@@ -232,6 +236,7 @@ class _DcdcPageState extends State<DcdcPage> {
           ),
         ),
       );
+  }
 
   /// 紧凑 KV 读数行（label 左、value 右，等宽数值）
   Widget _kv(String label, String value, Color valueColor) => Padding(
@@ -258,8 +263,9 @@ class _DcdcPageState extends State<DcdcPage> {
 
   /// 复制当前选中的具体方案配方（真实写入剪贴板）
   void _copyCurrentRecipe() {
+    final s = context.l10n;
     if (_results.isEmpty) {
-      _snack('暂无方案可复制');
+      _snack(s.dcdcNoCopy);
       return;
     }
     final sel = _results[_selectedIndex.clamp(0, _results.length - 1)];
@@ -272,24 +278,30 @@ class _DcdcPageState extends State<DcdcPage> {
         ? (voutVal / vfbVal - 1.0)
         : null;
 
+    final methodZh = sel.method == '并联' ? s.methodParallel : s.methodSeries;
     final text = StringBuffer()
-      ..writeln('【DCDC 分压电阻配方】')
-      ..writeln('• 目标电压: ${_voutCtrl.text} V (芯片基准 VFB: ${_vfbCtrl.text} V)')
-      ..writeln('• 分压比 K (RT/RB): 目标 ${targetK != null ? targetK.toStringAsFixed(4) : '--'} | 实际 ${(sel.rt / sel.rb).toStringAsFixed(4)}')
-      ..writeln('• 上偏置 RT: ${_fmt(sel.rt)} kΩ  [${sel.method}: $partsStr kΩ]')
-      ..writeln('• 下偏置 RB: ${_fmt(sel.rb)} kΩ  [单颗标准料]')
-      ..writeln('• 实际输出: ${sel.actualVout.toStringAsFixed(4)} V')
-      ..writeln('• 输出误差: ${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(3)}% (${sel.errorMv.toStringAsFixed(1)} mV)')
-      ..writeln('• 分压回路电流: $idiv');
+      ..writeln(s.dcdcTmplRecipeTitle)
+      ..writeln(s.dcdcTmplTarget(_voutCtrl.text, _vfbCtrl.text))
+      ..writeln(s.dcdcTmplK(
+          targetK != null ? targetK.toStringAsFixed(4) : '--',
+          (sel.rt / sel.rb).toStringAsFixed(4)))
+      ..writeln(s.dcdcTmplRt(_fmt(sel.rt), methodZh, partsStr))
+      ..writeln(s.dcdcTmplRb(_fmt(sel.rb)))
+      ..writeln(s.dcdcTmplVout(sel.actualVout.toStringAsFixed(4)))
+      ..writeln(s.dcdcTmplErr(
+          '${sel.errorPercent >= 0 ? '+' : ''}${sel.errorPercent.toStringAsFixed(3)}',
+          sel.errorMv.toStringAsFixed(1)))
+      ..writeln(s.dcdcTmplIdiv(idiv));
 
     Clipboard.setData(ClipboardData(text: text.toString()));
-    _snack('✓ 已复制当前方案配方，可直接粘贴进原理图或BOM', isSuccess: true);
+    _snack(s.dcdcCopiedCurrent, isSuccess: true);
   }
 
   /// 批量导出全部计算结果为标准文本（真实写入剪贴板）
   void _exportAll() {
+    final s = context.l10n;
     if (_results.isEmpty) {
-      _snack('暂无结果可导出');
+      _snack(s.dcdcNoExport);
       return;
     }
     final lines = _results.asMap().entries.map((e) {
@@ -297,21 +309,25 @@ class _DcdcPageState extends State<DcdcPage> {
       final r = e.value;
       final parts = r.resistors.map(_fmt).join(r.method == '并联' ? '||' : '+');
       final idiv = _calcCurrent(r.actualVout, r.rt, r.rb);
-      return '#$i | Vout=${r.actualVout.toStringAsFixed(4)}V | RT=${_fmt(r.rt)}k ($parts) | RB=${_fmt(r.rb)}k | 误差=${r.errorPercent >= 0 ? '+' : ''}${r.errorPercent.toStringAsFixed(2)}% | 电流=$idiv | ${r.method}';
+      final method = r.method == '并联' ? s.methodParallel : s.methodSeries;
+      return s.dcdcRowSummary('$i', r.actualVout.toStringAsFixed(4), _fmt(r.rt), parts,
+          _fmt(r.rb), '${r.errorPercent >= 0 ? '+' : ''}${r.errorPercent.toStringAsFixed(2)}',
+          idiv, method);
     }).toList();
 
-    final text = '【DCDC 分压计算结果汇总】\n'
-        '输入目标: Vout=${_voutCtrl.text}V, VFB=${_vfbCtrl.text}V, 容差=${_tolCtrl.text}%\n'
-        '方案总计: ${_results.length} 组\n'
-        '--------------------------------------------------------\n'
+    final text = '${s.dcdcTmplSummaryTitle}\n'
+        '${s.dcdcTmplSummaryInput(_voutCtrl.text, _vfbCtrl.text, _tolCtrl.text)}\n'
+        '${s.dcdcTmplSummaryTotal('${_results.length}')}\n'
+        '${s.dcdcTmplDash}\n'
         '${lines.join('\n')}';
 
     Clipboard.setData(ClipboardData(text: text));
-    _snack('✓ 已复制全部 ${_results.length} 组结果至剪贴板', isSuccess: true);
+    _snack(s.dcdcCopiedAll('${_results.length}'), isSuccess: true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = context.l10n;
     final selectedResult = _results.isEmpty
         ? null
         : _results[_selectedIndex.clamp(0, _results.length - 1)];
@@ -336,7 +352,7 @@ class _DcdcPageState extends State<DcdcPage> {
           TextField(controller: _voutCtrl, inputFormatters: numberInput,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: DcdcTheme.valueStyle,
-              decoration: const InputDecoration(labelText: '目标输出电压 Vout (V)', isDense: true),
+              decoration: InputDecoration(labelText: s.dcdcVoutLabel, isDense: true),
               onSubmitted: (_) => _calculate()),
           const SizedBox(height: 6),
           _voutPresets(),
@@ -348,7 +364,7 @@ class _DcdcPageState extends State<DcdcPage> {
           TextField(controller: _vfbCtrl, inputFormatters: numberInput,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: DcdcTheme.valueStyle,
-              decoration: const InputDecoration(labelText: '芯片反馈基准 VFB (V)', isDense: true),
+              decoration: InputDecoration(labelText: s.dcdcVfbLabel, isDense: true),
               onSubmitted: (_) => _calculate()),
           const SizedBox(height: 6),
           _vfbPresets(),
@@ -383,7 +399,7 @@ class _DcdcPageState extends State<DcdcPage> {
           TextField(controller: _tolCtrl, inputFormatters: numberInput,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: DcdcTheme.valueStyle,
-              decoration: const InputDecoration(labelText: '容差 (%)', isDense: true),
+              decoration: InputDecoration(labelText: s.dcdcTolLabel, isDense: true),
               onSubmitted: (_) => _calculate()),
           const SizedBox(height: 4),
           Wrap(spacing: 3, children: [
@@ -397,7 +413,7 @@ class _DcdcPageState extends State<DcdcPage> {
           child: ElevatedButton.icon(
               onPressed: _calculate,
               icon: const Icon(Icons.calculate_outlined, size: 18),
-              label: const Text('开始计算')),
+              label: Text(s.dcdcCalcBtn)),
         ),
       );
       final tunerBox = CardBox(
@@ -424,13 +440,13 @@ class _DcdcPageState extends State<DcdcPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
             child: Row(children: [
-              Expanded(child: Text('计算结果 ${_results.length} 组',
+              Expanded(child: Text(s.dcdcResultCount('${_results.length}'),
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
                       color: DcdcTheme.muted))),
               OutlinedButton.icon(
                 onPressed: _exportAll,
                 icon: const Icon(Icons.ios_share_outlined, size: 14),
-                label: const Text('导出全部结果', style: TextStyle(fontSize: 12)),
+                label: Text(s.dcdcExportAllBtn, style: const TextStyle(fontSize: 12)),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 0),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
               ),
@@ -438,12 +454,9 @@ class _DcdcPageState extends State<DcdcPage> {
           ),
           Expanded(
             child: _results.isEmpty
-                ? const Center(child: Text('暂无匹配方案', style: TextStyle(color: DcdcTheme.muted)))
+                ? Center(child: Text(s.dcdcNoMatch, style: const TextStyle(color: DcdcTheme.muted)))
                 : ResultTable(
-                    headers: const [
-                      '#', 'RT (kΩ)', 'RB (kΩ)', '实际Vout (V)',
-                      '误差 (mV)', '误差 (%)', '回路电流', '方式', '用料'
-                    ],
+                    headers: s.dcdcHeaders.split('|'),
                     selectedIndex: _selectedIndex,
                     onRowSelected: (idx) => setState(() => _selectedIndex = idx),
                     rows: [
@@ -458,7 +471,7 @@ class _DcdcPageState extends State<DcdcPage> {
                             r.errorMv.toStringAsFixed(1),
                             '${r.errorPercent >= 0 ? '+' : ''}${r.errorPercent.toStringAsFixed(3)}%',
                             _calcCurrent(r.actualVout, r.rt, r.rb),
-                            r.method,
+                            r.method == '并联' ? s.methodParallel : s.methodSeries,
                             r.resistors.map(_fmt).join(r.method == '并联' ? '||' : '+'),
                           ];
                         }(),
@@ -491,7 +504,7 @@ class _DcdcPageState extends State<DcdcPage> {
         at(0.508, 0.34, 0.476, 0.56, resultBox),
         // 行4：RB 调谐器（左）
         at(0.007, 0.55, 0.486, 0.30, tunerBox),
-        at(0.01, 0.86, 0.48, 0.08, const _PurposeNote(Icons.tune, '输入 Vout 与 VFB，自动求解 RT/RB 分压组合')),
+        at(0.01, 0.86, 0.48, 0.08, _PurposeNote(Icons.tune, s.dcdcPurpose)),
         at(0.50, 0.55, 0.22, 0.22, deriveBox),
         // 防呆提示浮层
         if (_validationWarning != null)
@@ -507,11 +520,12 @@ class _DcdcPageState extends State<DcdcPage> {
 
   /// Vout 常用电压胶囊（带小白场景说明）
   Widget _voutPresets() {
+    final s = context.l10n;
     final presets = [
-      (3.3, '3.3V (常用)'),
-      (5.0, '5.0V (USB)'),
-      (1.8, '1.8V (低功耗)'),
-      (1.2, '1.2V (内核)'),
+      (3.3, s.dcdcPresetCommon),
+      (5.0, s.dcdcPresetUsb),
+      (1.8, s.dcdcPresetLowPower),
+      (1.2, s.dcdcPresetCore),
       (1.0, '1.0V'),
       (0.9, '0.9V'),
     ];
@@ -531,11 +545,12 @@ class _DcdcPageState extends State<DcdcPage> {
 
   /// VFB 真实芯片基准胶囊（带原厂代表芯片标注）
   Widget _vfbPresets() {
+    final s = context.l10n;
     final presets = [
-      (0.6, '0.6V (主流MPS/TI)'),
-      (0.8, '0.8V (经典通用)'),
-      (0.808, '0.808V (MP1584)'),
-      (1.23, '1.23V (LM2596)'),
+      (0.6, s.dcdcPresetMps),
+      (0.8, s.dcdcPresetClassic),
+      (0.808, s.dcdcPresetMp1584),
+      (1.23, s.dcdcPresetLm2596),
     ];
     return Wrap(
       spacing: 6,
@@ -589,6 +604,7 @@ class _DcdcPageState extends State<DcdcPage> {
     if (vout == null || vfb == null || vout <= 0 || vfb <= 0 || vfb >= vout) {
       return const SizedBox.shrink();
     }
+    final s = context.l10n;
     final k = vout / vfb - 1.0;
     final fixedRb = _fixedRb;
     final targetRt = fixedRb != null ? k * fixedRb : null;
@@ -609,7 +625,7 @@ class _DcdcPageState extends State<DcdcPage> {
               const Icon(Icons.flash_on_rounded, size: 14, color: DcdcTheme.accent),
               const SizedBox(width: 4),
               Flexible(child: Text(
-                '工程推导：目标比例 K = ${_fmt(k)}',
+                s.dcdcKDeriveTitle(_fmt(k)),
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -622,8 +638,8 @@ class _DcdcPageState extends State<DcdcPage> {
           const SizedBox(height: 4),
           Text(
             fixedRb != null
-                ? '已固定常见 RB = ${_fmt(fixedRb)} kΩ  →  目标 RT = ${_fmt(targetRt!)} kΩ\n正在标准系列/用户序列中求解 RT 的【单颗 / 并联 / 串联】构成'
-                : '公式：Vout = VFB × (1 + K)。建议点选上方常用 RB（如 10k/22k），即可聚焦为单目标 RT 构成求解',
+                ? s.dcdcKDeriveFixed(_fmt(fixedRb), _fmt(targetRt!))
+                : s.dcdcKDeriveHint,
             style: const TextStyle(
               fontSize: 11,
               color: DcdcTheme.muted,

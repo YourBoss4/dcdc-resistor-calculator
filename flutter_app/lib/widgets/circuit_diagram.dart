@@ -7,6 +7,7 @@
 ///   - 并联（method 含"并"）：多颗小矩形横向并排，上下横线相连
 /// 视觉保持深色仪器风：琥珀金走线、信号绿节点发光、冷白等宽文字。
 import 'package:flutter/material.dart';
+import '../l10n/l10n_x.dart';
 import '../theme.dart';
 
 class CircuitDiagram extends StatelessWidget {
@@ -66,6 +67,10 @@ class CircuitDiagram extends StatelessWidget {
               rbParts: rbParts,
               rtMethod: rtMethod,
               rbMethod: rbMethod,
+              // 文案由父级按当前语言解析后传入（painter 无 context）
+              tapLabel: context.l10n.cirTapNode,
+              rtImplLabel: context.l10n.cirRtImpl(''),
+              seriesSuffix: context.l10n.cirSeriesSuffix(''),
             ),
           ),
         ),
@@ -79,6 +84,10 @@ class _CircuitPainter extends CustomPainter {
   final String? method;
   final List<double>? rtParts, rbParts;
   final String? rtMethod, rbMethod;
+  /// 由父级按语言解析后的文案
+  final String tapLabel;
+  final String rtImplLabel;
+  final String seriesSuffix;
   _CircuitPainter({
     this.rt,
     this.rb,
@@ -89,6 +98,9 @@ class _CircuitPainter extends CustomPainter {
     this.rbParts,
     this.rtMethod,
     this.rbMethod,
+    required this.tapLabel,
+    required this.rtImplLabel,
+    required this.seriesSuffix,
   });
 
   static const vw = 400.0, vh = 250.0;
@@ -160,7 +172,7 @@ class _CircuitPainter extends CustomPainter {
     _text(canvas, 'VFB${vfb != null ? ' ${_fmt(vfb!)} V' : ''}',
         const Offset(leadLeft - 6, fbY - 18), DcdcTheme.text, 12,
         align: TextAlign.center);
-    _text(canvas, '采样节点', const Offset(leadLeft - 6, fbY + 12),
+    _text(canvas, tapLabel, const Offset(leadLeft - 6, fbY + 12),
         DcdcTheme.muted, 10, align: TextAlign.center);
 
     // ── RB（下偏置）：从 VFB 下方 y=146 到 GND 上方 ──
@@ -189,7 +201,8 @@ class _CircuitPainter extends CustomPainter {
     _text(canvas, 'Vout = VFB × (1 + RT/RB)', const Offset(vw - 12, 16),
         DcdcTheme.muted, 11, align: TextAlign.right);
     if (method != null) {
-      _text(canvas, 'RT 实现: $method', const Offset(vw - 12, vh - 10),
+      final m = method == '并联' ? '||' : (method == '串联' ? '+' : method!);
+      _text(canvas, rtImplLabel.replaceFirst('{method}', m), const Offset(vw - 12, vh - 10),
           DcdcTheme.accent, 11, align: TextAlign.right);
     }
     canvas.restore();
@@ -300,7 +313,7 @@ class _CircuitPainter extends CustomPainter {
         _text(canvas, _fmt(list[i]), Offset(cx + boxW / 2 + 8, by + boxH / 2),
             DcdcTheme.text, 9);
         if (i == 0) {
-          _text(canvas, '$label (串)', Offset(cx, topY - 4),
+          _text(canvas, seriesSuffix.replaceFirst('{label}', label), Offset(cx, topY - 4),
               DcdcTheme.accent, 10, center: true);
         }
       }
@@ -359,6 +372,9 @@ class _CircuitPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CircuitPainter old) =>
+      old.tapLabel != tapLabel ||
+      old.rtImplLabel != rtImplLabel ||
+      old.seriesSuffix != seriesSuffix ||
       old.rt != rt ||
       old.rb != rb ||
       old.vout != vout ||

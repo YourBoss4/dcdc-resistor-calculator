@@ -1,0 +1,1098 @@
+{
+  "@@locale": "zh",
+  "appTitle": "DCDC 电阻设计器",
+  "appName": "让天下没有\n难做的设计",
+  "appNameOneLine": "让天下没有难做的设计",
+  "appTagline": "工程师随身工具 · 桌面版",
+  "appLocalOnly": "纯本地运行 · 不上传数据",
+  "navDcdc": "DCDC 分压",
+  "navDisassemble": "元器件拆解",
+  "navKRatio": "K 比例设计",
+  "navHelp": "使用说明",
+  "langLabel": "语言",
+  "langAuto": "跟随系统",
+  "langZh": "简体中文",
+  "langEn": "English",
+  "mNavDcdc": "分压",
+  "mNavDisassemble": "拆解",
+  "mNavKRatio": "K比例",
+  "mNavHelp": "说明",
+  "dcdcPurpose": "输入 Vout 与 VFB，自动求解 RT/RB 分压组合",
+  "dcdcVoutLabel": "目标输出电压 Vout (V)",
+  "dcdcVfbLabel": "芯片反馈基准 VFB (V)",
+  "dcdcTolLabel": "容差 (%)",
+  "dcdcTolLabelMobile": "允许误差容差 (%)",
+  "dcdcCalcBtn": "开始计算",
+  "dcdcCopyRecipeBtn": "复制方案配方",
+  "dcdcCopyCurrentBtn": "复制当前",
+  "dcdcCopyAllBtn": "复制全部",
+  "dcdcExportAllBtn": "导出全部结果",
+  "dcdcResultCount": "计算结果 {count} 组",
+  "@dcdcResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcNoMatch": "暂无匹配方案",
+  "dcdcSelectedTitle": "当前选中方案 #{index}",
+  "@dcdcSelectedTitle": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcColParts": "用料",
+  "dcdcErrInvalid": "请输入有效的电压数值（Vout 与 VFB 均需大于 0）",
+  "dcdcErrInvalidMobile": "请填写有效的输出电压与基准电压（均需大于 0）",
+  "dcdcErrBuck": "降压特性要求：输出电压 Vout ({vout}V) 必须大于芯片基准 VFB ({vfb}V)",
+  "@dcdcErrBuck": {
+    "placeholders": {
+      "vout": {
+        "type": "String"
+      },
+      "vfb": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcErrBuckMobile": "输出电压必须大于芯片基准 VFB（降压电路特性）",
+  "dcdcErrTol": "容差必须为非负数字",
+  "dcdcErrTolMobile": "容差需为不小于 0 的数字",
+  "dcdcErrEmpty": "当前容差(±{tol}%)下未搜寻到合适组合，可尝试放宽容差或取消指定RB",
+  "@dcdcErrEmpty": {
+    "placeholders": {
+      "tol": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcErrEmptyMobile": "当前条件下未找到合适组合，可放宽容差或切换 RB 档位",
+  "dcdcErrTruncated": "匹配方案超过 {max} 组，仅展示排序最前的 {max} 组（收紧容差可减少结果）",
+  "@dcdcErrTruncated": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcErrCalc": "计算出错：{error}",
+  "@dcdcErrCalc": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcNoCopy": "暂无方案可复制",
+  "dcdcNoExport": "暂无结果可导出",
+  "dcdcCopiedCurrent": "✓ 已复制当前方案配方，可直接粘贴进原理图或BOM",
+  "dcdcCopiedCurrentMobile": "✓ 已复制当前方案配方",
+  "dcdcCopiedAll": "✓ 已复制全部 {count} 组结果至剪贴板",
+  "@dcdcCopiedAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcCopiedAllMobile": "✓ 已复制全部 {count} 组结果",
+  "@dcdcCopiedAllMobile": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcPresetCommon": "3.3V (常用)",
+  "dcdcPresetUsb": "5.0V (USB)",
+  "dcdcPresetLowPower": "1.8V (低功耗)",
+  "dcdcPresetCore": "1.2V (内核)",
+  "dcdcPresetMps": "0.6V (主流MPS/TI)",
+  "dcdcPresetClassic": "0.8V (经典通用)",
+  "dcdcPresetMp1584": "0.808V (MP1584)",
+  "dcdcPresetLm2596": "1.23V (LM2596)",
+  "dcdcTmplRecipeTitle": "【DCDC 分压电阻配方】",
+  "dcdcTmplTarget": "• 目标电压: {vout} V (芯片基准 VFB: {vfb} V)",
+  "@dcdcTmplTarget": {
+    "placeholders": {
+      "vout": {
+        "type": "String"
+      },
+      "vfb": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplK": "• 分压比 K (RT/RB): 目标 {target} | 实际 {actual}",
+  "@dcdcTmplK": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplRt": "• 上偏置 RT: {rt} kΩ  [{method}: {parts} kΩ]",
+  "@dcdcTmplRt": {
+    "placeholders": {
+      "rt": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplRb": "• 下偏置 RB: {rb} kΩ  [单颗标准料]",
+  "@dcdcTmplRb": {
+    "placeholders": {
+      "rb": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplVout": "• 实际输出: {vout} V",
+  "@dcdcTmplVout": {
+    "placeholders": {
+      "vout": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplErr": "• 输出误差: {err}% ({mv} mV)",
+  "@dcdcTmplErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      },
+      "mv": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplIdiv": "• 分压回路电流: {idiv}",
+  "@dcdcTmplIdiv": {
+    "placeholders": {
+      "idiv": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplSummaryTitle": "【DCDC 分压计算结果汇总】",
+  "dcdcTmplSummaryInput": "输入目标: Vout={vout}V, VFB={vfb}V, 容差={tol}%",
+  "@dcdcTmplSummaryInput": {
+    "placeholders": {
+      "vout": {
+        "type": "String"
+      },
+      "vfb": {
+        "type": "String"
+      },
+      "tol": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplSummaryTotal": "方案总计: {count} 组",
+  "@dcdcTmplSummaryTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcRowSummary": "#{i} | Vout={vout}V | RT={rt}k ({parts}) | RB={rb}k | 误差={err}% | 电流={idiv} | {method}",
+  "@dcdcRowSummary": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "vout": {
+        "type": "String"
+      },
+      "rt": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      },
+      "rb": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      },
+      "idiv": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcRowSummaryMobile": "#{i} | Vout={vout}V | RT={rt}k ({parts}) | RB={rb}k | 误差={err}% | {method}",
+  "@dcdcRowSummaryMobile": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "vout": {
+        "type": "String"
+      },
+      "rt": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      },
+      "rb": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcTmplDash": "--------------------------------------------------------",
+  "methodParallel": "并联",
+  "methodSeries": "串联",
+  "methodSingle": "单颗",
+  "methodSingleLong": "单个电阻",
+  "methodTriple": "三并",
+  "dcdcKDeriveTitle": "工程推导：目标比例 K = {k}",
+  "@dcdcKDeriveTitle": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcKDeriveFixed": "已固定常见 RB = {rb} kΩ  →  目标 RT = {rt} kΩ\n正在标准系列/用户序列中求解 RT 的【单颗 / 并联 / 串联】构成",
+  "@dcdcKDeriveFixed": {
+    "placeholders": {
+      "rb": {
+        "type": "String"
+      },
+      "rt": {
+        "type": "String"
+      }
+    }
+  },
+  "dcdcKDeriveHint": "公式：Vout = VFB × (1 + K)。建议点选上方常用 RB（如 10k/22k），即可聚焦为单目标 RT 构成求解",
+  "dcdcHeaders": "#|RT (kΩ)|RB (kΩ)|实际Vout (V)|误差 (mV)|误差 (%)|回路电流|方式|用料",
+  "mDcdcTitle": "分压电阻计算",
+  "mDcdcSubtitle": "输入目标电压，自动求解 RT / RB 贴片配方",
+  "mDcdcCard1": "① 目标电压（芯片手册可查 VFB）",
+  "mDcdcCard2": "② 下偏置 RB 档位（现成阻值，可选）",
+  "mDcdcCard3": "③ 贴装指导（当前选中方案）",
+  "mDcdcCard4": "④ 全部方案（点选切换上方指导）",
+  "mDcdcAuto": "自动推荐",
+  "mDcdcTapNode": "{vfb}V 采样节点",
+  "@mDcdcTapNode": {
+    "placeholders": {
+      "vfb": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcComposition": "RT 由 {parts} {method}实现",
+  "@mDcdcComposition": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcRtLine": "RT 贴 {rt} kΩ（{combo}）",
+  "@mDcdcRtLine": {
+    "placeholders": {
+      "rt": {
+        "type": "String"
+      },
+      "combo": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcRbLine": "RB 贴 {rb} kΩ  →  实际输出 {vout} V",
+  "@mDcdcRbLine": {
+    "placeholders": {
+      "rb": {
+        "type": "String"
+      },
+      "vout": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcErrLine": "误差 {err}% · 分压比 K={k}",
+  "@mDcdcErrLine": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcTileTitle": "#{i}  RT {rt}k / RB {rb}k",
+  "@mDcdcTileTitle": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "rt": {
+        "type": "String"
+      },
+      "rb": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcTileSub": "{parts}  {method} · {vout}V",
+  "@mDcdcTileSub": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "vout": {
+        "type": "String"
+      }
+    }
+  },
+  "mDcdcFormula": "Vout = VFB × (1 + RT/RB)",
+  "tunerAll": "全部推荐",
+  "tunerAllDesc": "全系列自动搜寻最优解",
+  "tunerBandPrefix": "BAND · {code}  ·  K<1 低压优选",
+  "@tunerBandPrefix": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "tunerGear1": "低压大动态·抗噪佳",
+  "tunerGear2": "经典通用·最常用料",
+  "tunerGear3": "工业标准阻值",
+  "tunerGear4": "低静态电流·省电",
+  "tunerGear5": "小Vout/K<1·高阻省电",
+  "tunerGear6": "1%精密标准料",
+  "tunerGear7": "微功耗·超低漏电",
+  "cirTapNode": "采样节点",
+  "cirRtImpl": "RT 实现: {method}",
+  "@cirRtImpl": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "cirParallelShort": "并",
+  "cirSeriesSuffix": "{label} (串)",
+  "@cirSeriesSuffix": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "disPurpose": "手头没有非标阻值？自动拆解为最少颗数、最通用的标准电阻串并联方案",
+  "disCardTitle": "拆解目标",
+  "disTargetLabel": "目标阻值 (kΩ)",
+  "disTargetHint": "例：33 或 29.4",
+  "disPrecLabel": "允许精度 (%)",
+  "disPrecHint": "允许偏离目标阻值的百分比，例 1 表示 ±1%",
+  "disCustomLabel": "补充私有阻值 (kΩ, 可选)",
+  "disCustomHint": "例：33, 47, 68",
+  "disCalcBtn": "开始拆解",
+  "disSeriesTitle": "允许阻值系列",
+  "disSeriesE6": "E6 (超通用大宗料)",
+  "disSeriesE12": "E12 (常规料)",
+  "disSeriesE24": "E24 (标准精密料)",
+  "disSeriesE96": "E96 (1% 高精料)",
+  "disSortTitle": "排序视角",
+  "disSortError": "误差优先（最逼近目标阻值）",
+  "disSortCost": "成本优先（E6 大宗料优先 · 降本）",
+  "disResultCount": "拆解结果 {count} 组 (点击任意行可在上方查看等效电路)",
+  "@disResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "disNoMatch": "暂无匹配拆解组合，可放宽精度或勾选更多系列",
+  "disNoMatchMobile": "暂无匹配组合，可勾选更多系列或放宽容差",
+  "disNoResult": "暂无拆解组合",
+  "disHeaders": "#|推荐用料|等效总阻值(kΩ)|连接方式|误差(%)",
+  "disTargetCol": "目标阻值",
+  "disEqMethod": "等效连接: {method}",
+  "@disEqMethod": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "disErrLabel": "误差: {err}%",
+  "@disErrLabel": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "disCopyBtn": "复制拆解配方",
+  "disCopyAllBtn": "复制全部配方",
+  "disErrInvalid": "请输入有效的目标阻值（> 0，单位 kΩ）",
+  "disErrPrec": "精度必须为非负数字（%）",
+  "disErrTruncated": "匹配配方超过 {max} 组，仅展示排序最前的 {max} 组（收紧精度可减少结果）",
+  "@disErrTruncated": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "disErrTruncatedMobile": "匹配配方超过 {max} 组，仅展示误差最小的前 {max} 组",
+  "@disErrTruncatedMobile": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "disErrCalc": "拆解失败：{error}",
+  "@disErrCalc": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "disCopiedCurrent": "✓ 已复制当前拆解配方到剪贴板",
+  "disCopiedAll": "✓ 已复制全部 {count} 组拆解方案至剪贴板",
+  "@disCopiedAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "disCopiedAllMobile": "✓ 已复制全部 {count} 组拆解配方",
+  "@disCopiedAllMobile": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplRecipeTitle": "【元器件拆解配方】",
+  "disTmplTarget": "• 目标阻值: {target} kΩ",
+  "@disTmplTarget": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplMethod": "• 拆解方案: {parts} ({method})",
+  "@disTmplMethod": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplTotal": "• 等效总阻值: {total} kΩ",
+  "@disTmplTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplErr": "• 偏离误差: {err}%",
+  "@disTmplErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "disTmplSummaryTitle": "【目标阻值 {target}kΩ 拆解结果汇总 (共 {count} 组)】",
+  "@disTmplSummaryTitle": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "disRowSummary": "#{i} | {parts} ({method}) | 总计={total}kΩ | 误差={err}%",
+  "@disRowSummary": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mDisTitle": "元器件拆解",
+  "mDisSubtitle": "目标阻值买不到单颗？拆成串并联贴片组合",
+  "mDisCard1": "① 目标阻值与精度",
+  "mDisCard2": "② 全部拆解配方（误差升序）",
+  "mDisE6": "E6 大宗料",
+  "mDisE24": "E24 精密料",
+  "mDisErrLine": "{method} · 误差 {err}%",
+  "@mDisErrLine": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mKTitle": "K 比例设计",
+  "mKSubtitle": "给定 R1÷R2 比例，反推标准电阻对（ADC 采集 / EN 门限）",
+  "mKCard1": "① 目标比例 k = R1 ÷ R2",
+  "mKCard2": "② 可用电阻对（R1 上偏置 / R2 下偏置）",
+  "mKLabel": "分压比 k = R1 ÷ R2",
+  "mKCalcBtn": "计算电阻对",
+  "mKCopyAllBtn": "复制全部电阻对",
+  "mKNoMatch": "暂无匹配，可放宽容差",
+  "mKTruncated": "匹配电阻对超过 {max} 组，仅展示排序最前的 {max} 组（收紧容差可减少结果）",
+  "@mKTruncated": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "mKTopLabel": "输入端 · 目标比例 k={k}",
+  "@mKTopLabel": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "mKTapLabel": "分压抽头 k={k}",
+  "@mKTapLabel": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "mKFormula": "k = R1 / R2  →  V采样 = Vin × 1/(1 + k)",
+  "mKPairLine": "R1 = {r1} kΩ   R2 = {r2} kΩ",
+  "@mKPairLine": {
+    "placeholders": {
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      }
+    }
+  },
+  "mKPairSub": "实际比例 {k} · 误差 {err}%",
+  "@mKPairSub": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mKCopiedAll": "✓ 已复制全部 {count} 组电阻对",
+  "@mKCopiedAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mKTmplTitle": "【目标比例 k={k} 电阻对汇总 (共 {count} 组)】",
+  "@mKTmplTitle": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mKRowSummary": "#{i} | R1={r1}k | R2={r2}k | k={k} | 误差={err}%",
+  "@mKRowSummary": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mKErrLine": "误差 {err}%",
+  "@mKErrLine": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mHelpTitle": "使用说明",
+  "mHelpSubtitle": "让天下没有难做的设计",
+  "mHelpCard1": "三步上手",
+  "mHelpCard2": "误差颜色怎么看",
+  "mHelpStep1Title": "分压",
+  "mHelpStep1": "填 Vout 与 VFB（查芯片手册），点开始计算，得到 RT / RB 贴片配方。",
+  "mHelpStep2Title": "拆解",
+  "mHelpStep2": "目标阻值买不到单颗时，把它拆成 E6/E24 的串并联组合。",
+  "mHelpStep3Title": "K 比例",
+  "mHelpStep3": "ADC 采样、芯片 EN 欠压锁定等场景只需给定 R1÷R2 比例。",
+  "mHelpLegend1": "翡翠绿 = 零误差 / 极优，可直接抄进原理图",
+  "mHelpLegend2": "暖橙到红 = 超压，输出偏高（可作 IR 压降裕量）",
+  "mHelpLegend3": "冷蓝到深蓝 = 欠压，输出偏低（优先级最低）",
+  "mHelpFooter": "纯本地运行 · 不上传数据 · 电阻单位统一为 kΩ",
+  "kSc1Title": "MCU / ADC 采集分压采样",
+  "kSc1Short": "ADC 采样",
+  "kSc1Formula": "V_ADC = VIN / (1 + k)   [衰减比 1 + k = VIN / V_ADC, k = R1 / R2]",
+  "kSc1Top": "待测高压 VIN",
+  "kSc1Tap": "ADC 采样脚",
+  "kSc1Bottom": "AGND",
+  "kSc1Circuit": "V_ADC = VIN × R2/(R1+R2)",
+  "kSc1Derive": "若待测高压 VIN=12V → 采集脚电压 V_ADC = {vadc}V (3.3V量程利用率 {util}%)",
+  "@kSc1Derive": {
+    "placeholders": {
+      "vadc": {
+        "type": "String"
+      },
+      "util": {
+        "type": "String"
+      }
+    }
+  },
+  "kSc2Title": "电源芯片 EN 启振 / 欠压锁定 (UVLO)",
+  "kSc2Short": "芯片 EN / UVLO",
+  "kSc2Formula": "VIN(start) = VEN(th) × (1 + k)   [母线启动门限 = VEN(th) × (1 + R1 / R2)]",
+  "kSc2Top": "母线电源 VIN",
+  "kSc2Tap": "芯片使能 EN",
+  "kSc2Bottom": "GND",
+  "kSc2Circuit": "VEN = VIN × R2/(R1+R2)",
+  "kSc2Derive": "若芯片 EN 内部阈值 VEN(th)=1.2V → 母线启振启动门限 VIN(start) = {vin}V",
+  "@kSc2Derive": {
+    "placeholders": {
+      "vin": {
+        "type": "String"
+      }
+    }
+  },
+  "kP12to33": "12V 采入 3.3V",
+  "kP12to33D": "车载/12V母线",
+  "kP24to33": "24V 采入 3.3V",
+  "kP24to33D": "工控/PLC总线",
+  "kP5to33": "5V 采入 3.3V",
+  "kP5to33D": "USB 5V 测压",
+  "kP48to33": "48V 采入 3.3V",
+  "kP48to33D": "PoE/通信电源",
+  "kP36to33": "36V 采入 3.3V",
+  "kP36to33D": "电动两轮/光伏",
+  "kP100to33": "100V 采入 3.3V",
+  "kP100to33D": "光伏逆变/电池组",
+  "kP74to33": "7.4V双锂 采 3.3V",
+  "kP74to33D": "无人机/航模",
+  "kP12to25": "12V 采入 2.5V",
+  "kP12to25D": "12bit VREF=2.5V",
+  "kP24to25": "24V 采入 2.5V",
+  "kP24to25D": "PLC 模拟前端",
+  "kP5to25": "5V 采入 2.5V",
+  "kP5to25D": "半分压经典",
+  "kP12to2048": "12V 采入 2.048V",
+  "kP12to2048D": "ADS1115 前端",
+  "kP24to2048": "24V 采入 2.048V",
+  "kP24to2048D": "仪表放大前级",
+  "kP42to18": "4.2V锂电采入1.8V",
+  "kP42to18D": "可穿戴微功耗",
+  "kP12to18": "12V 采入 1.8V",
+  "kP12to18D": "1.8V ADC 采 12V",
+  "kP37to18": "3.7V单锂 采 1.8V",
+  "kP37to18D": "TWS 耳机电量计",
+  "kP15to30": "15V 采入 3.0V",
+  "kP15to30D": "车载装饰灯条",
+  "kPEn12": "12V启 (EN=1.2V)",
+  "kPEn12D": "防 12V 欠压倒灌",
+  "kPEn9": "9V启 (EN=1.2V)",
+  "kPEn9D": "9V 最低工作电压",
+  "kPEn45": "4.5V启 (EN=1.2V)",
+  "kPEn45D": "5V 电源欠压保护",
+  "kPEn18": "18V启 (EN=1.2V)",
+  "kPEn18D": "24V 系统欠压锁定",
+  "kPEn105": "10.5V启 (1.25V)",
+  "kPEn105D": "铅酸/12V防亏电",
+  "kPEn6": "6V启 (EN=0.8V)",
+  "kPEn6D": "0.8V 低压使能",
+  "kPEn24": "24V启 (EN=1.2V)",
+  "kPEn24D": "工控 24V 母线锁定",
+  "kParamCardTitle": "分压比参数 (k = R1 / R2)",
+  "kInputLabel": "目标比例 k = R1 / R2",
+  "kInputHint": "例：4.5 或 2.636",
+  "kRefreshTip": "按当前输入重新计算",
+  "kPrecLabel": "允许容差 (%)",
+  "kPrecQuick": "容差快捷",
+  "kAdvancedTitle": "高级求解模式",
+  "kAdvancedSub": "支持串并联、优先元件与阻值限制",
+  "kAdvCardTitle": "高级配方约束",
+  "kUserValuesLabel": "优先元件库 (kΩ)",
+  "kUserValuesHint": "例：4.7, 10, 22, 47",
+  "kForbiddenLabel": "禁用阻值 (kΩ)",
+  "kForbiddenHint": "例：0, 1000",
+  "kR1BoundsLabel": "R1 范围 (kΩ)",
+  "kR2BoundsLabel": "R2 范围 (kΩ)",
+  "kUseE24": "E24 系列",
+  "kUseE96": "E96 系列",
+  "kUseE6": "E6 大宗",
+  "kR1Series": "R1 串联",
+  "kR1Parallel": "R1 并联",
+  "kR2Series": "R2 串联",
+  "kR2Parallel": "R2 并联",
+  "kMaxParts": "最大元件颗数",
+  "kParts1": "单颗(最简)",
+  "kParts2": "最多2颗",
+  "kParts3": "最多3颗",
+  "kSelectedTitle": "当前选中贴装方案 #{index}",
+  "@kSelectedTitle": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "kErrBadge": "误差 {err}%",
+  "@kErrBadge": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kAssemblyLine": "贴装指导：R1 贴 {r1}，R2 贴 {r2}  →  实际分压比 k = {k}",
+  "@kAssemblyLine": {
+    "placeholders": {
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "kDeriveLine": "场景推算：{note}",
+  "@kDeriveLine": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "kResultCount": "K 结果 {count} 组 (点击任意行可在上方刷新电路与配方)",
+  "@kResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "kCopyAllBtn": "复制全部",
+  "kNoMatch": "暂无匹配方案，可调整目标 k 或放宽容差",
+  "kHeadersAdv": "#|R1 (贴片组合)|R2 (贴片组合)|实际 k|误差 (%)|颗数",
+  "kHeadersBasic": "#|R1 贴 (kΩ)|R2 贴 (kΩ)|实际 k|目标档位|误差 (%)",
+  "kErrInvalid": "请输入有效的目标比例 k（需 > 0）",
+  "kErrPrec": "容差必须为 0 ~ 100 之间的数字",
+  "kErrBounds": "R1/R2 范围格式非法，应为「最小值,最大值」且均 > 0",
+  "kErrNoSeries": "E24 / E96 / E6 至少勾选一项（或提供优先元件）",
+  "kErrNoUser": "请先提供优先元件或勾选 E24 / E96",
+  "kErrCalc": "计算出错: {error}",
+  "@kErrCalc": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "kNoCopy": "暂无方案可复制",
+  "kCopiedCurrent": "✓ 已复制贴片方案与工程推算到剪贴板",
+  "kCopiedAll": "✓ 已导出 {count} 组方案至剪贴板",
+  "@kCopiedAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplTitle": "【K 比例分压贴片方案 - {scenario}】",
+  "@kTmplTitle": {
+    "placeholders": {
+      "scenario": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplScenario": "• 应用场景: {title}",
+  "@kTmplScenario": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplFormula": "• 物理关系: {formula}",
+  "@kTmplFormula": {
+    "placeholders": {
+      "formula": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplTarget": "• 目标比例 k: {k}",
+  "@kTmplTarget": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplTargetApprox": "• 目标比例 k: {k} (逼近档位: {approx})",
+  "@kTmplTargetApprox": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      },
+      "approx": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplAssembly": "• 贴装指导: R1 贴 {r1}，R2 贴 {r2}",
+  "@kTmplAssembly": {
+    "placeholders": {
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplAssemblyBasic": "• 贴装指导: R1 贴 {r1} kΩ (单颗标准E24)，R2 贴 {r2} kΩ (单颗标准E24)",
+  "@kTmplAssemblyBasic": {
+    "placeholders": {
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplActual": "• 实际分压比: k = {k} (误差: {err}%)",
+  "@kTmplActual": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplDerive": "• 场景推算: {note}",
+  "@kTmplDerive": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "kTmplParts": "• 用料颗数: {n} 颗",
+  "@kTmplParts": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "kRowAdv": "#{i} | R1={r1} | R2={r2} | 实际k={k} | 误差={err}%",
+  "@kRowAdv": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kRowBasic": "#{i} | R1={r1}k | R2={r2}k | 实际k={k} | 误差={err}%",
+  "@kRowBasic": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "r1": {
+        "type": "String"
+      },
+      "r2": {
+        "type": "String"
+      },
+      "k": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kImplSingle": "{value} (单颗)",
+  "@kImplSingle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "kImplCombo": "{value} ({parts} {method})",
+  "@kImplCombo": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "kSeriesDefault": "默认 (R2=E24)",
+  "kSeriesDefaultHint": "跨端对拍口径，R1 为计算值",
+  "kSeriesE24": "全 E24",
+  "kSeriesE24Hint": "R1/R2 都用 1% 精密料",
+  "kSeriesE12": "全 E12",
+  "kSeriesE12Hint": "常规料收紧",
+  "kSeriesE6": "仅 E6 大宗",
+  "kSeriesE6Hint": "5% 大宗料·成本最低",
+  "kDiagTopDefault": "输入端 IN",
+  "kDiagTapDefault": "分压抽头",
+  "helpCh1": "DCDC 分压计算",
+  "helpCh1Para": "给定输出电压 Vout 与反馈电压 VFB，反推 RT（上拉）与 RB（下拉）的阻值组合，并按优先级给出用料建议。",
+  "helpCh1Item1": "RB 三模式",
+  "helpCh1Item1Body": "常用：5 个常用 RB 值，覆盖绝大多数设计；扩展：扩展 RB 取值数组，放宽范围；库存库：按现有物料选型。",
+  "helpCh1Item2": "库存库",
+  "helpCh1Item2Body": "命中真实库存方案，已验证 100||82 / 27+27 等 6 个方案，适合按手上现有物料直接投产。",
+  "helpCh2": "刻意设计（勿误解为 bug）",
+  "helpCh2Item1": "① 误差偏好",
+  "helpCh2Item1Body": "完全准确 > 轻微过压 > 较高过压 > 欠压。原因：走线存在压降 IR drop，需要 5V 时设计为 5.05V，到负载端正好 5V；因此正误差允许到 +容差，负误差只放到 -1%。",
+  "helpCh2Item2": "② 一颗 RT + 一颗 RB 排最前",
+  "helpCh2Item2Body": "用料最少，原理图 / PCB 都不用改，BOM 也最方便。",
+  "helpCh2Item3": "③ 并联强优先",
+  "helpCh2Item3Body": "RT 位预留并联电容位，把电容换成电阻即可不改板优化，因此并联方案优先级高于需要改板的串联。",
+  "helpCh2Item4": "④ E6 分压不含 1.5（拆解含）",
+  "helpCh2Item4Body": "这是刻意区分：分压与拆解使用不同档位口径，不是遗漏。",
+  "helpCh3": "元器件拆解 / K 比例",
+  "helpCh3Item1": "元器件拆解",
+  "helpCh3Item1Body": "给定目标阻值，列出单颗 / 串联 / 并联的全部实现方案。支持成本优先视角（优先 E6 大宗料，逆向降本已合并于此）。",
+  "helpCh3Item2": "K 比例",
+  "helpCh3Item2Body": "比例 k = R1/R2（R1 上偏置 / R2 下偏置）。给定目标 k，反推满足该比例的电阻对。基础模式会把 k 自动扩展为多档位、R2 取标准 E24 阻值；需要自定义物料/约束时再开启高级模式。",
+  "helpCh4": "数据来源",
+  "helpCh4Item1": "算法真源",
+  "helpCh4Item1Body": "小程序 calc.js。",
+  "helpCh4Item2": "一致性",
+  "helpCh4Item2Body": "Web / 小程序 / Flutter / Python 四端对拍 0 差异。",
+  "helpCh4Item3": "单位约定",
+  "helpCh4Item3Body": "电阻统一使用 kΩ。",
+  "helpCh5": "速查手册与测试序列（网页表格与打印）",
+  "helpCh5Item1": "黄金解速查表",
+  "helpCh5Item1Body": "覆盖 17 芯片基准 × 17 输出电压（共 172 场景 344 组金银铜奖牌解），见 docs/黄金解速查表.html，支持多维筛选、查询与 A4 打印。",
+  "helpCh5Item2": "衍生 RT 测试序列",
+  "helpCh5Item2Body": "覆盖 17 芯片基准 × 22 输出电压 × 4 档 RB（共 971 项唯一 RT），见 docs/DCDC衍生RT测试序列.html，可拆解域内覆盖率 100%。",
+  "helpCh5Item3": "打印友好设计",
+  "helpCh5Item3Body": "自带 @media print 打印专属优化，自动隐藏操作控件，跨页自动重复表头，防单行断裂。",
+  "resultEmpty": "暂无结果",
+  "logicErrNonNegFinite": "必须为非负有限数",
+  "logicErrPosFinite": "必须为正有限数",
+  "logicErrNoSeries": "请至少勾选一个系列（E6/E12/E24）",
+  "logicErrUnknownSeries": "未知系列: {list}",
+  "@logicErrUnknownSeries": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "logicErrParts": "只能是 1/2/3",
+  "inventoryZeroErr": "0误差"
+}

@@ -4,15 +4,15 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dcdc_designer/main.dart' as app;
 import 'package:dcdc_designer/mobile_shell.dart';
+import 'test_helpers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // 移动端输入持久化依赖 SharedPreferences，测试环境需注入 mock
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(mockZhLocale);
 
   Future<void> pumpPhone(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);

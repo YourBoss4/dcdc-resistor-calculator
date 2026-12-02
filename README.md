@@ -2,6 +2,8 @@
 
 多端合一的 DCDC 分压电阻 / 元器件拆解 / K 比例 / 电阻逆推设计工具。
 
+English overview: [README_EN.md](README_EN.md)
+
 本目录由原先分散的 `HW_clac`（Python 工具）与 `DCDC设计`（网页/小程序/安卓 App）**合并重构**而来（2026-11-18），统一了算法基准，修复了过时/错误版本。
 
 ---
@@ -9,14 +11,14 @@
 ## 一、快速开始
 
 ### ★ 主程序：Flutter 跨平台应用（`flutter_app/`）
-一套代码产出 **macOS 桌面版 + 安卓 APK**，功能最全（复古收音机 UI / 立体琴键 / 结果表单列排序 / 移动端输入持久化 / 40 项自动化测试）：
+一套代码产出 **macOS 桌面版 + 安卓 APK**，功能最全（复古收音机 UI / 立体琴键 / 结果表单列排序 / 移动端输入持久化 / 中英双语切换 / 43 项自动化测试）：
 ```bash
 cd flutter_app
 flutter run -d macos            # macOS 桌面版
 ./build_install.sh release      # 构建并安装安卓 APK
-flutter test                    # 40 项自动化测试（含全量点击巡检）
+flutter test                    # 43 项自动化测试（含全量点击巡检与英文冒烟）
 ```
-当前版本 `1.2.0+3`。**签名密钥**（`android/app/dcdc-release.jks` + `android/key.properties`）不进版本库，备份在 NAS `Backups/HW_clac_签名备份/`。
+当前版本 `1.2.0+3`（双语版）。语言入口：桌面侧栏底部 / 移动端标题栏的语言图标，三态：跟随系统、简体中文、English。**签名密钥**（`android/app/dcdc-release.jks` + `android/key.properties`）不进版本库，备份在 NAS `Backups/HW_clac_签名备份/`。
 
 ### 安装包与源码备份（2026-11-29）
 NAS `Backups/HW_clac_DCDC_1.2.0_20261129/`：
@@ -30,7 +32,7 @@ NAS `Backups/HW_clac_DCDC_1.2.0_20261129/`：
 ```bash
 /opt/homebrew/bin/python3.12 py_client/gui.py
 ```
-一个窗口 5 个选项卡：① DCDC 分压 ② 元器件拆解 ③ K 比例设计 ④ 电阻逆推降本 ⑤ 使用说明。
+一个窗口 5 个选项卡：① DCDC 分压 ② 元器件拆解 ③ K 比例设计 ④ 电阻逆推降本 ⑤ 使用说明。 该备用端 UI 目前为中文，双语版请用 Flutter 主程序或网页版。
 
 ### 命令行
 ```bash
@@ -43,8 +45,8 @@ python3 py_client/cli.py inventory
 ```
 
 ### 网页 / 小程序
-- 网页：双击 `web/index.html`（V4 65KB，含 4 处算法修复）。
-- 小程序：用微信开发者工具导入 `miniprogram/`。
+- 网页：双击 `web/index.html`（V4，含 4 处算法修复）。已加入中英切换，默认按浏览器语言选择，切换不丢输入与结果；算法 method 中文标识只在展示层映射为英文。
+- 小程序：用微信开发者工具导入 `miniprogram/`。UI 目前为中文。
 
 ---
 
@@ -54,7 +56,7 @@ python3 py_client/cli.py inventory
 HW_clac/
 ├── flutter_app/           ★ 主程序：Flutter 跨平台应用（macOS 桌面 + 安卓 APK）
 │   ├── lib/               #   Dart 源码（logic 算法 / desktop 页面 / widgets 组件）
-│   ├── test/              #   26 项自动化测试
+│   ├── test/              #   43 项自动化测试（40 中文基线 + 3 英文/切换冒烟）
 │   ├── android/  macos/   #   Flutter 标准双平台壳工程
 │   └── build_install.sh   #   一键构建 APK 脚本（内置 JDK 探测）
 ├── core/
@@ -150,7 +152,7 @@ DCDC 页提供三种 RB 模式：
 
 ```bash
 bash tests/gate.sh                 # 四级门禁一键：Python 31 单测 → 跨端对拍 → 四级对拍
-bash tests/gate.sh --flutter       # 追加 Flutter 40 项（交互巡检 + 全量点击 + 核心算法）
+bash tests/gate.sh --flutter       # 追加 Flutter 43 项（交互巡检 + 全量点击 + 核心算法 + 双语冒烟）
 bash tests/gate_log.sh             # 手动落盘执行体（不配 cron）
 ```
 

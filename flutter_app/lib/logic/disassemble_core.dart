@@ -49,10 +49,10 @@ List<DisassembleResult> disassembleResistor(
   List<double>? custom,
 }) {
   if (target <= 0 || !target.isFinite) {
-    throw ArgumentError.value(target, 'target', '必须为正有限数');
+    throw ArgumentError.value(target, 'target', 'must be a positive finite number');
   }
   if (precision < 0 || !precision.isFinite) {
-    throw ArgumentError.value(precision, 'precision', '必须为非负有限数');
+    throw ArgumentError.value(precision, 'precision', 'must be a non-negative finite number');
   }
 
   final pool = <double>{};

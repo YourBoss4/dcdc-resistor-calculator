@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'l10n/l10n_x.dart';
+
 /// 复古收音机风设计系统（Vintage Radio / 1960s Tabletop Receiver）
 ///
 /// 视觉语言：胡桃木机壳 + 金属面板 + 奶黄透光刻度窗 + 实体旋钮 + 琴键按钮。
@@ -433,8 +435,8 @@ class _ResultTableState extends State<ResultTable> {
   Widget build(BuildContext context) {
     final rows = widget.rows;
     if (rows.isEmpty) {
-      return const Center(
-        child: Text('暂无结果', style: TextStyle(color: DcdcTheme.muted)),
+      return Center(
+        child: Text(context.l10n.resultEmpty, style: const TextStyle(color: DcdcTheme.muted)),
       );
     }
     // 排序指示箭头

@@ -2,6 +2,8 @@
 /// 深色精密仪器风 · 4 功能页 · 侧边 NavigationRail（逆推降本已合并进拆解页成本优先视角）
 /// slogan：让天下没有难做的设计
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'l10n/l10n_x.dart';
 import 'theme.dart';
 import 'mobile_shell.dart';
 import 'widgets/radio_panel.dart';
@@ -9,6 +11,9 @@ import 'desktop/dcdc_page.dart';
 import 'desktop/disassemble_page.dart';
 import 'desktop/k_ratio_page.dart';
 import 'desktop/help_page.dart';
+
+/// 语言偏好存储键；null 表示跟随系统。
+const kLocalePrefKey = 'app.locale';
 
 void main() {
   ErrorWidget.builder = (FlutterErrorDetails details) => Container(
@@ -24,22 +29,131 @@ void main() {
   runApp(const DcdcApp());
 }
 
-class DcdcApp extends StatelessWidget {
+/// 应用根：持有语言偏好（跟随系统 / 简体中文 / English），持久化到 SharedPreferences。
+class DcdcApp extends StatefulWidget {
   const DcdcApp({super.key});
+  @override
+  State<DcdcApp> createState() => _DcdcAppState();
+}
+
+class _DcdcAppState extends State<DcdcApp> {
+  /// null = 跟随系统；否则为用户手动选择的语言代码。
+  String? _localeCode;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLocale();
+  }
+
+  Future<void> _loadLocale() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final code = p.getString(kLocalePrefKey);
+      if (code != null && mounted) setState(() => _localeCode = code);
+    } catch (_) {/* 读取失败保持跟随系统 */}
+  }
+
+  /// 切换语言并持久化；传入 null 恢复跟随系统。
+  Future<void> _setLocale(String? code) async {
+    if (!mounted) return;
+    setState(() => _localeCode = code);
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (code == null) {
+        await p.remove(kLocalePrefKey);
+      } else {
+        await p.setString(kLocalePrefKey, code);
+      }
+    } catch (_) {/* 持久化失败不影响切换 */}
+  }
 
   @override
   Widget build(BuildContext context) {
+    final locale = _localeCode == null ? null : Locale(_localeCode!);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'DCDC 电阻设计器',
+      onGenerateTitle: (ctx) => S.of(ctx)!.appTitle,
       theme: DcdcTheme.theme,
+      locale: locale,
+      localizationsDelegates: S.localizationsDelegates,
+      supportedLocales: S.supportedLocales,
       // 屏宽/高自适应：手机（窄 <600dp）或矮屏（高 <600dp，横屏手机 800×360dp）
       // 一律走单列移动界面；桌面/macOS（1440×900/1080）保持原双栏布局。
       // 关键：横屏手机宽度 800dp 会误入桌面分支，必须用高度兜底，否则右侧面板溢出。
-      home: LayoutBuilder(builder: (context, constraints) {
-        final isPhoneLike = constraints.maxWidth < 600 || constraints.maxHeight < 600;
-        return isPhoneLike ? const MobileShell() : const DesktopShell();
+      home: Builder(builder: (context) {
+        return _LocaleScope(
+          localeCode: _localeCode,
+          onChanged: _setLocale,
+          child: LayoutBuilder(builder: (context, constraints) {
+            final isPhoneLike = constraints.maxWidth < 600 || constraints.maxHeight < 600;
+            return isPhoneLike ? const MobileShell() : const DesktopShell();
+          }),
+        );
       }),
+    );
+  }
+}
+
+/// 把语言切换回调下发到整棵树（侧栏与移动端标题栏都要用）。
+class _LocaleScope extends InheritedWidget {
+  final String? localeCode;
+  final ValueChanged<String?> onChanged;
+  const _LocaleScope({required this.localeCode, required this.onChanged, required super.child});
+
+  static _LocaleScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_LocaleScope>();
+
+  @override
+  bool updateShouldNotify(_LocaleScope old) => old.localeCode != localeCode;
+}
+
+/// 语言切换菜单（三态：跟随系统 / 简体中文 / English）。
+class LanguageMenu extends StatelessWidget {
+  /// compact=true 时只显示图标（移动端标题行空间紧张）
+  final bool compact;
+  const LanguageMenu({super.key, this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    final scope = _LocaleScope.maybeOf(context);
+    final current = scope?.localeCode;
+    // PopupMenuButton 不会为 value == null 触发 onSelected，用空串代表跟随系统。
+    String label(String? code) => switch (code) {
+          'zh' => s.langZh,
+          'en' => s.langEn,
+          _ => s.langAuto,
+        };
+    final entries = <(String, String)>[
+      ('', s.langAuto),
+      ('zh', s.langZh),
+      ('en', s.langEn),
+    ];
+    return PopupMenuButton<String>(
+      tooltip: s.langLabel,
+      onSelected: (v) => scope?.onChanged(v.isEmpty ? null : v),
+      itemBuilder: (_) => [
+        for (final (code, name) in entries)
+          PopupMenuItem<String>(value: code, child: Row(children: [
+                Icon(code == current ? Icons.radio_button_checked : Icons.radio_button_off,
+                    size: 16, color: DcdcTheme.accent),
+                const SizedBox(width: 8),
+                Text(name),
+              ])),
+      ],
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8, vertical: compact ? 2 : 6),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.language_rounded, size: 16, color: DcdcTheme.muted),
+          if (!compact) ...[
+            const SizedBox(width: 6),
+            Text(label(current),
+                style: const TextStyle(fontSize: 11, color: DcdcTheme.muted)),
+          ],
+          const Icon(Icons.arrow_drop_down_rounded, size: 16, color: DcdcTheme.muted),
+        ]),
+      ),
     );
   }
 }
@@ -53,14 +167,6 @@ class DesktopShell extends StatefulWidget {
 class _DesktopShellState extends State<DesktopShell> {
   int _index = 0;
 
-  // 每个模块对应一套复古色：DCDC 琥珀 / 拆解 墨绿 / K 比例 棕褐 / 说明 奶白
-  static const _nav = [
-    (Icons.tune_rounded, 'DCDC 分压', DcdcTheme.accent),
-    (Icons.call_split_rounded, '元器件拆解', DcdcTheme.green),
-    (Icons.percent_rounded, 'K 比例设计', DcdcTheme.brown),
-    (Icons.help_outline_rounded, '使用说明', DcdcTheme.chrome),
-  ];
-
   static const _pages = [
     DcdcPage(),
     DisassemblePage(),
@@ -72,6 +178,15 @@ class _DesktopShellState extends State<DesktopShell> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.l10n;
+    // 每个模块对应一套复古色：DCDC 琥珀 / 拆解 墨绿 / K 比例 棕褐 / 说明 奶白
+    final nav = [
+      (Icons.tune_rounded, s.navDcdc, DcdcTheme.accent),
+      (Icons.call_split_rounded, s.navDisassemble, DcdcTheme.green),
+      (Icons.percent_rounded, s.navKRatio, DcdcTheme.brown),
+      (Icons.help_outline_rounded, s.navHelp, DcdcTheme.chrome),
+    ];
+
     return Scaffold(
       body: Row(children: [
         // 侧边导航栏：胡桃木机壳 + 金属铭牌 + 指示灯导航
@@ -117,13 +232,13 @@ class _DesktopShellState extends State<DesktopShell> {
                 ),
                 const SizedBox(height: 12),
                 // 窄侧栏下标题换行，避免溢出
-                const Text('让天下没有\n难做的设计',
+                Text(s.appName,
                     softWrap: true,
-                    style: TextStyle(fontSize: 14,
-                    fontWeight: FontWeight.w700, color: DcdcTheme.text,
-                    letterSpacing: 0.2, height: 1.3)),
+                    style: const TextStyle(fontSize: 14,
+                        fontWeight: FontWeight.w700, color: DcdcTheme.text,
+                        letterSpacing: 0.2, height: 1.3)),
                 const SizedBox(height: 4),
-                const Text('工程师随身工具 · 桌面版', style: TextStyle(fontSize: 11,
+                Text(s.appTagline, style: const TextStyle(fontSize: 11,
                     color: DcdcTheme.muted)),
               ]),
             ),
@@ -134,20 +249,22 @@ class _DesktopShellState extends State<DesktopShell> {
                 )),
             const SizedBox(height: 16),
             // 导航项：琴键式，选中亮指示灯
-            for (int i = 0; i < _nav.length; i++)
+            for (int i = 0; i < nav.length; i++)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: _NavItem(icon: _nav[i].$1, label: _nav[i].$2,
-                    color: _nav[i].$3,
+                child: _NavItem(icon: nav[i].$1, label: nav[i].$2,
+                    color: nav[i].$3,
                     selected: i == _index, onTap: () => setState(() => _index = i)),
               ),
             const Spacer(),
+            // 语言切换（跟随系统 / 中文 / English）
+            const Align(alignment: Alignment.centerLeft, child: LanguageMenu()),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Row(children: [
                 const PilotLamp(color: DcdcTheme.signal, size: 6),
                 const SizedBox(width: 8),
-                Expanded(child: Text('纯本地运行 · 不上传数据',
+                Expanded(child: Text(s.appLocalOnly,
                     style: TextStyle(fontSize: 10, color: DcdcTheme.muted.withValues(alpha: 0.8)))),
               ]),
             ),
