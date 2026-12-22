@@ -173,8 +173,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "export_hdr_rev": "电阻逆推降本计算结果",
         "about_title": "关于",
         "about_body": (
-            "DCDC 电阻设计器 V4.0（融合 HW_clac 核心）\n"
-            "作者: 谭树杰 (TT)\n\n"
+            "DCDC 电阻设计器 V4.0（融合 HW_clac 核心）\n\n"
             "四大核心工具：\n"
             "1. DCDC 分压设计 — 常用5值 / 扩展E6 / 真实库存库三种 RB 模式\n"
             "2. 元器件拆解 — 完整 E6/E12/E24/E96 与自定义阻值误差升序拆解\n"
@@ -301,8 +300,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "export_hdr_rev": "Reverse Cost-Down Resistor Results",
         "about_title": "About",
         "about_body": (
-            "DCDC Resistor Designer V4.0 (Unified with HW_clac)\n"
-            "Author: Shujie Tan (TT)\n\n"
+            "DCDC Resistor Designer V4.0 (Unified with HW_clac)\n\n"
             "Four Integrated Tools:\n"
             "1. DCDC Divider — Common 5 / Extended E6 / Real Inventory RB modes\n"
             "2. Disassemble — Full E6/E12/E24/E96 + custom, sorted by error ascending\n"
