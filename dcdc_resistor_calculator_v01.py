@@ -14,24 +14,29 @@ DCDC电源分压电阻计算函数 (V0.1)
 
 import itertools
 
-# 基础E6值
+# DCDC 分压专用 E6 基础值（刻意不含 1.5，详见 docs/DESIGN_DECISIONS.md）
 E6_BASE = [1.0, 2.2, 3.3, 4.7, 6.8]
 
 # RB固定序列值 (kΩ)
-#RB_VALUES = [4.7, 10, 22, 47, 100]
-RB_VALUES = [4.7, 10, 47, 100]
+RB_VALUES = [4.7, 10, 22, 47, 100]
 
 # 常用电阻值 (kΩ),优先级较高
 COMMON_RESISTORS = [10, 47, 100]
 
 # 生成E6系列电阻衍生值 (kΩ)
-def generate_e6_resistors():
+def generate_e6_resistors(custom_e6=None):
     """
     生成E6系列电阻衍生值,范围1kΩ到1MΩ
     
+    参数:
+        custom_e6: 可选的自定义电阻值列表 (kΩ)
+
     返回:
         list: E6系列电阻衍生值列表 (kΩ)
     """
+    if custom_e6 is not None:
+        return sorted(list(set(round(float(r), 3) for r in custom_e6 if r > 0)))
+
     resistors = []
     # 倍率:10^0到10^3,对应1kΩ到1MΩ
     multipliers = [10**i for i in range(4)]  # 0到3,对应1, 10, 100, 1000
@@ -80,8 +85,8 @@ def parallel_resistance(r1, r2):
     返回:
         float: 并联后的电阻值 (kΩ),如果倍率超过200倍则返回None
     """
-    # 检查倍率限制
-    if r1 == 0 or r2 == 0:
+    # 检查有效性和倍率限制
+    if r1 <= 0 or r2 <= 0:
         return None
     
     ratio = max(r1, r2) / min(r1, r2)
@@ -91,15 +96,18 @@ def parallel_resistance(r1, r2):
     return (r1 * r2) / (r1 + r2)
 
 # 生成RT候选值
-def generate_rt_candidates():
+def generate_rt_candidates(custom_e6=None):
     """
     生成RT候选值,包括单颗电阻、串联和并联组合
     
+    参数:
+        custom_e6: 可选的自定义电阻值列表 (kΩ)
+
     返回:
         list: RT候选值列表,每个元素为 (rt_value, method, resistors)
               其中method为"单颗"、"串联"或"并联",resistors为使用的原始电阻值列表
     """
-    e6_resistors = generate_e6_resistors()
+    e6_resistors = generate_e6_resistors(custom_e6)
     candidates = []
     
     # 添加单颗电阻
@@ -145,6 +153,10 @@ def calculate_ideal_k(vout, vfb):
     返回:
         float: 理想k值
     """
+    if vfb <= 0:
+        raise ValueError("反馈参考电压 VFB 必须大于 0")
+    if vout <= 0:
+        raise ValueError("目标输出电压 Vout 必须大于 0")
     return (vout / vfb) - 1
 
 # 计算实际输出电压
@@ -160,6 +172,8 @@ def calculate_actual_vout(vfb, rt, rb):
     返回:
         float: 实际输出电压 (V)
     """
+    if rb <= 0:
+        raise ValueError("RB 电阻值必须大于 0")
     return vfb * (1 + rt / rb)
 
 # 计算电压误差
@@ -174,6 +188,8 @@ def calculate_voltage_error(actual_vout, target_vout):
     返回:
         tuple: (误差值 (mV), 误差百分比 (%))
     """
+    if target_vout <= 0:
+        raise ValueError("目标输出电压 Vout 必须大于 0")
     error = actual_vout - target_vout
     error_mv = error * 1000
     error_percent = (error / target_vout) * 100
@@ -251,9 +267,8 @@ def get_sort_key(result):
     else:
         error_type = 2
     
-    # 排序键:(电阻数量, 误差类型, 误差绝对值, 电阻种类数, -常用程度得分)
-    # 电阻数量越少越好(单颗优先),误差类型越小越好,误差绝对值越小越好,电阻种类数越少越好,常用程度得分越高越好
-    return (resistor_count, error_type, abs(error_percent), resistor_types, -common_score)
+    # 排序键:(电阻数量, 误差类型, 误差绝对值(消除浮点噪声), 电阻种类数, -常用程度得分)
+    return (resistor_count, error_type, round(abs(error_percent), 9), resistor_types, -common_score)
 
 # 主计算函数
 def calculate_dcdc_resistors(vout, vfb, custom_e6=None, custom_rb=None):
@@ -269,23 +284,24 @@ def calculate_dcdc_resistors(vout, vfb, custom_e6=None, custom_rb=None):
     返回:
         list: 包含RT、RB、实际Vout、误差、电阻组合方式等信息的字典列表
     """
+    # 参数校验
+    calculate_ideal_k(vout, vfb)
+    if vout < vfb:
+        return []
+
     # 使用自定义RB值或默认值
-    rb_values = custom_rb if custom_rb else RB_VALUES
+    rb_values = [r for r in (custom_rb if custom_rb else RB_VALUES) if r > 0]
+    if not rb_values:
+        return []
     
-    # 生成RT候选值
-    rt_candidates = generate_rt_candidates()
-    
-    # 计算理想k值
-    ideal_k = calculate_ideal_k(vout, vfb)
+    # 生成RT候选值 (传入 custom_e6)
+    rt_candidates = generate_rt_candidates(custom_e6)
     
     # 存储所有符合要求的结果
     results = []
     
     # 遍历所有RB值
     for rb in rb_values:
-        # 计算理想RT值
-        ideal_rt = ideal_k * rb
-        
         # 遍历所有RT候选值
         for rt, method, resistors in rt_candidates:
             # 计算实际输出电压
@@ -398,27 +414,6 @@ def format_results(results, vout, vfb):
         #print()
     
     print("=" * 100)
-
-# 示例调用
-def example_usage():
-    """
-    示例调用
-    """
-    # 定义Vout和VFB的取值范围
-    vout_values = [5.0, 3.3, 1.8, 1.2, 1.0, 0.9]   # Vout: 5V、3.3V、1.8V、1.2V、1.0V、0.9V
-    vfb_values = [0.6, 0.8, 1.0, 1.2]              # VFB: 0.6V、0.8V、1.0V、1.2V
-    
-    # 生成所有可能的Vout和VFB组合
-    test_cases = []
-    for vout in vout_values:
-        for vfb in vfb_values:
-            test_cases.append((vout, vfb))
-    
-    # 遍历所有测试用例
-    for vout, vfb in test_cases:
-        print(f"\n\n测试:Vout={vout}V, VFB={vfb}V")
-        results = calculate_dcdc_resistors(vout, vfb)
-        format_results(results, vout, vfb)
 
 # 导出结果到txt文件
 def export_results_to_txt(results, vout, vfb):

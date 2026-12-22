@@ -32,27 +32,24 @@ The DCDC Resistor Calculator is a tool for calculating voltage divider resistors
 ### 电阻生成策略
 ### Resistor Generation Strategy
 
-1. **E6电阻系列**：使用E6系列的基础值[1.0, 2.2, 3.3, 4.7, 6.8]，通过不同倍率（1, 10, 100, 1000）生成完整的电阻系列
-2. **浮点数精度处理**：对计算结果进行四舍五入处理，确保电阻值显示正确，避免精度误差
-3. **组合计算**：支持单颗电阻、串联和并联三种组合方式，满足不同场景需求
+1. **E6电阻系列（刻意设计，详见 [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md)）**：
+   - DCDC 分压专用基值：`[1.0, 2.2, 3.3, 4.7, 6.8]`（刻意不含 `1.5`）
+   - 元器件拆解完整基值：`[1.0, 1.5, 2.2, 3.3, 4.7, 6.8]`（含 `1.5`）
+2. **统一算法真源 (`core/`)**：已融合 `HW_clac` 的 `core/dcdc_core.py` 与 `core/inventory.py`（支持 `R50W_E24_plus` 等真实库存库、`4R7`/`2K2`/`470Ω` 丝印单位解析、并联优先、不对称误差窗口 `[-1%, +tol%]` 与 `tol=0` 严格模式）
+3. **四大功能合一**：DCDC 分压设计、元器件拆解、K 比例设计（基础多档位 + 高级串/并/三并）、电阻逆推降本（手动勾选系列、并联比上限 `2000×`）
 
 ### 计算逻辑
 ### Calculation Logic
 
 1. **理想值计算**：根据目标输出电压和反馈参考电压计算理想的k值（k = RT/RB）
-2. **误差评估**：计算实际输出电压与目标电压的误差，确保在允许范围内
-3. **并联限制**：对并联电阻设置倍率限制（不超过200倍），确保电路稳定性
+2. **不对称误差评估**：正误差允许至 `+tol%`（走线 IR 压降裕量），负误差下界固定 `-1%`，`tol=0` 为严格精确匹配（含 `1e-9` 浮点容差）
+3. **并联限制**：DCDC/拆解并联阻值比上限 `200×`；逆推降本小工具上限 `2000×`
 
 ### 排序算法
 ### Sorting Algorithm
 
-采用多维度排序策略，优先级从高到低为：
-
-1. **电阻数量**：单颗电阻优先，简化电路设计
-2. **误差类型**：零误差 > 正误差 > 负误差
-3. **误差大小**：误差绝对值越小越好
-4. **电阻种类**：使用的电阻种类越少越好
-5. **常用程度**：常用电阻值（如10kΩ, 47kΩ, 100kΩ）优先级更高
+- **DCDC 分压**：颗数最少（单颗优先）> 并联优先（预留 Cff 电容位不改板）> 零误差 > 正误差（过压）> 负误差（欠压）> 误差绝对值 > 电阻种类少 > 常用阻值
+- **元器件拆解**：纯误差升序（同分时 单颗 < 并联 < 串联）
 
 ## 快速开始
 ## Quick Start
@@ -60,18 +57,39 @@ The DCDC Resistor Calculator is a tool for calculating voltage divider resistors
 ### 环境要求
 ### Environment Requirements
 
-- Python 3.6+
+- Python 3.8+（仅使用标准库 `tkinter` / `ttk`，无需额外安装依赖）
+- Python 3.8+ (uses only standard library `tkinter` / `ttk`, no extra packages required)
 
 ### 运行方式
 ### Running Method
 
+**桌面图形界面工具（V4.0，融合 `HW_clac` 核心与库存库，4 大工具 Tab，支持中文 / English / 双语实时切换）**
+**Desktop GUI Tool (V4.0, unified `HW_clac` core & inventory, 4 tabs, live Chinese / English / Bilingual switching)**
+
 ```bash
-python3 dcdc_resistor_calculator_v01.py
+python3 DCDC2_Designer_RTresistor_calc_GUI.py
 ```
 
-运行后，程序会自动测试所有预设的Vout/VFB组合，并将结果输出到控制台和TXT文件中。
+**离线双语网页版 / Offline Bilingual Web UI**
 
-After running, the program will automatically test all preset Vout/VFB combinations and output the results to the console and TXT files.
+直接用浏览器打开 [`web/index.html`](web/index.html)（无需启动服务器）。
+Open [`web/index.html`](web/index.html) directly in a browser (no server required).
+
+**命令行版本 / CLI Version**
+
+```bash
+python3 dcdc_resistor_calculator_v02.py
+```
+
+**运行单元测试（含 `HW_clac` 6 组验证方案与黄金用例） / Run Unit Tests**
+
+```bash
+python3 -m unittest test_single_resistor.py -v
+```
+
+运行命令行脚本后，程序会自动测试所有预设的Vout/VFB组合，并将结果输出到控制台和TXT文件中。
+
+After running the CLI script, the program will automatically test all preset Vout/VFB combinations and output the results to the console and TXT files.
 
 ## 使用指南
 ## Usage Guide
@@ -168,8 +186,8 @@ E6系列电阻值由基础值和倍率计算得到：
 
 E6 series resistor values are calculated from base values and multipliers:
 
-- **基础值**：[1.0, 2.2, 3.3, 4.7, 6.8]
-- **Base Values**：[1.0, 2.2, 3.3, 4.7, 6.8]
+- **基础值**：[1.0, 1.5, 2.2, 3.3, 4.7, 6.8]
+- **Base Values**：[1.0, 1.5, 2.2, 3.3, 4.7, 6.8]
 - **倍率**：1, 10, 100, 1000
 - **Multipliers**：1, 10, 100, 1000
 - **生成范围**：1kΩ到1MΩ

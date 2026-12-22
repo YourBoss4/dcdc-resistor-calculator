@@ -1,1195 +1,1760 @@
 """
-DCDC电压设计工具 - 集成版V3
-集成了DCDC电压设计功能和元器件拆解功能
+DCDC 电阻设计器 V4.0 — 融合 HW_clac 统一算法核心与库存库
+DCDC Resistor Designer V4.0 — Unified with HW_clac Core Engine & Inventory
+
+Pure Python 3 standard library implementation (tkinter / ttk).
+Directly powered by core/dcdc_core.py and core/inventory.py.
+Supports live Chinese / English / Bilingual (中文 / EN / 双语) switching.
 """
-import sys
+
+from __future__ import annotations
+
 import os
-import itertools
+import re
+import time
+import unicodedata
 import tkinter as tk
-from tkinter import messagebox
-from tkinter import *
-from tkinter.ttk import *
+from tkinter import filedialog, font as tkfont, messagebox, ttk
+from typing import Dict, List, Optional, Sequence, Tuple
 
-# 导入已整理，移除不必要的重复导入
-
-# 定义各系列电阻的基础值（10以内）
-e6_base = [1.0, 1.5, 2.2, 3.3, 4.7, 6.8]
-e12_base = [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2]
-e24_base = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1]
-e96_base = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1, 
-            10.0, 10.2, 10.5, 10.7, 11.0, 11.3, 11.5, 11.8, 12.1, 12.4, 12.7, 13.0, 13.3, 13.7, 14.0, 14.3, 14.7, 15.0, 15.4, 15.8, 16.2, 
-            16.5, 16.9, 17.4, 17.8, 18.2, 18.7, 19.1, 19.6, 20.0, 20.5, 21.0, 21.6, 22.1, 22.6, 23.2, 23.7, 24.3, 24.9, 25.5, 26.1, 26.7, 
-            27.4, 28.0, 28.7, 29.4, 30.1, 30.9, 31.6, 32.4, 33.2, 34.0, 34.8, 35.7, 36.5, 37.4, 38.3, 39.2, 40.2, 41.2, 42.2, 43.2, 44.2, 
-            45.3, 46.4, 47.5, 48.7, 49.9, 51.1, 52.3, 53.6, 54.9, 56.2, 57.6, 59.0, 60.4, 61.9, 63.4, 64.9, 66.5, 68.1, 69.8, 71.5, 73.2, 
-            75.0, 76.8, 78.7, 80.6, 82.5, 84.5, 86.6, 88.7, 90.9, 93.1, 95.3, 97.6]
-
-# 定义倍率（生成10、100、1000倍的电阻值）
-multipliers = [1, 10, 100, 1000]
-
-# 生成完整的电阻值数组
-def generate_res_array(base_values):
-    """根据基础值和倍率生成完整的电阻值数组"""
-    result = []
-    for value in base_values:
-        for multiplier in multipliers:
-            result.append(value * multiplier)
-    return result
-
-# 生成各系列电阻的完整数组
-array6 = generate_res_array(e6_base)
-array12 = generate_res_array(e12_base)
-array24 = generate_res_array(e24_base)
-array96 = generate_res_array(e96_base)
-
-# 定义全局变量
-e6 = 1  # 默认启用E6
-e12 = 1  # 默认启用E12
-e24 = 0
-e96 = 0
-euser = 1  # 默认启用自定义电阻
-
-# 定义全局变量来跟踪已显示的元件值组合
-shown_components = set()
-
-def series(resistor1, resistor2):
-    """计算两个电阻的串联值"""
-    return resistor1 + resistor2
+from core import dcdc_core as dc
+from core import inventory as inv
 
 
-def parallel(resistor1, resistor2):
-    """计算两个电阻的并联值，防止除零错误"""
-    if resistor1 == 0 or resistor2 == 0:
-        return 0
-    return (resistor1 * resistor2) / (resistor1 + resistor2) if (resistor1 + resistor2) != 0 else 0
+# Display cap to keep Treeview snappy on huge inventory searches
+MAX_DISPLAY_RESULTS = 300
+
+# Available inventory preset keys in display order
+INVENTORY_KEYS: Tuple[str, ...] = (
+    "R50W_E24_plus",
+    "R100W_plus",
+    "R50W_plus",
+    "R50W_100W",
+    "E24_values",
+    "E96_values",
+)
+
+# Presentation-layer mapping only (internal method literals stay Chinese per HW_clac contract)
+METHOD_EN: Dict[str, str] = {
+    "单颗": "Single",
+    "单个电阻": "Single",
+    "串联": "Series",
+    "并联": "Parallel",
+    "三并": "3-Parallel",
+}
+
+METHOD_BI: Dict[str, str] = {
+    "单颗": "单颗/1R",
+    "单个电阻": "单颗/1R",
+    "串联": "串联/Ser",
+    "并联": "并联/Par",
+    "三并": "三并/3P",
+}
 
 
-def calc_res_values(custom_resistors=None):
-    """
-    根据启用的电阻系列和自定义电阻值计算可用电阻组合
-    
-    Args:
-        custom_resistors: 自定义电阻值，以逗号分隔的字符串
-        
-    Returns:
-        tuple: (自定义电阻列表, 输入电阻列表, 串联电阻列表, 并联电阻列表, 所有电阻组合列表)
-    """
-    # 初始化变量
-    input_array = []
-    custom_array = []
-    
-    # 处理自定义电阻值
-    if euser == 1:
-        if custom_resistors is not None:
-            try:
-                # 使用仅逗号作为分隔符，自动去除空格
-                custom_array = [float(res.strip()) for res in custom_resistors.split(",")]
-                input_array += custom_array
-            except ValueError:
-                custom_array = []  # 如果解析失败，使用空列表
+# =============================================================================
+# Internationalization Dictionary (zh / en / bi)
+# =============================================================================
+
+TRANSLATIONS: Dict[str, Dict[str, str]] = {
+    "zh": {
+        "app_title": "DCDC 电阻设计器",
+        "app_subtitle": "分压网络 · 阻值拆解 · K比例 · 逆推降本",
+        "lang_zh": "中文",
+        "lang_en": "EN",
+        "lang_bi": "双语",
+        "btn_about": "关于",
+        "tab_dcdc": "DCDC 分压",
+        "tab_dis": "元器件拆解",
+        "tab_k": "K 比例设计",
+        "tab_rev": "电阻逆推",
+        "sec_schematic": "实时电路原理图",
+        "sec_results": "计算结果",
+        "sec_detail": "详情与说明",
+        "btn_calc": "开始计算",
+        "btn_copy": "复制选中",
+        "btn_copy_all": "复制全部",
+        "btn_export": "导出 TXT",
+        "btn_clear": "清空",
+        "lbl_vout": "目标输出 VOUT (V)",
+        "lbl_vfb": "反馈基准 VFB (V)",
+        "lbl_tol": "正误差上限 (+%)",
+        "lbl_tol_hint": "负误差下界固定 -1%；设 0 为精确匹配",
+        "lbl_rb_mode": "RB 取值模式",
+        "rb_common": "常用5值 [4.7~100]",
+        "rb_extended": "扩展 E6 [4~100]",
+        "rb_inventory": "真实库存库",
+        "lbl_inventory": "选择库存库",
+        "lbl_custom_r": "自定义/补充阻值 (支持 4R7 / 2K2 / 470Ω / 10k)",
+        "chk_prefer_par": "并联优先（预留 Cff 电容位不改板）",
+        "lbl_target_r": "目标阻值 R (kΩ)",
+        "lbl_precision_pct": "允许误差 (±%)",
+        "lbl_series": "启用系列",
+        "lbl_series_e6_full": "E6 (含1.5)",
+        "lbl_k_target": "目标比例 K = R1 / R2",
+        "lbl_k_mode": "求解模式",
+        "k_basic": "基础 (多档位扩展)",
+        "k_advanced": "高级 (串并组合/三并)",
+        "chk_strict_k": "严格按目标 K（关闭多档位偏移）",
+        "lbl_max_parts": "单侧最多颗数",
+        "lbl_r_bounds": "R1 / R2 范围 (kΩ)",
+        "lbl_forbidden": "禁用阻值 (逗号分隔)",
+        "lbl_rev_note": "仅使用手动勾选系列，不自动升级；并联比上限 2000×",
+        "kpi_total": "匹配方案",
+        "kpi_best_err": "最优误差",
+        "kpi_pick": "推荐配置",
+        "col_idx": "#",
+        "col_vout": "Vout (V)",
+        "col_err_mv": "误差(mV)",
+        "col_err_pct": "误差(%)",
+        "col_rt": "RT (kΩ)",
+        "col_rb": "RB (kΩ)",
+        "col_method": "方式",
+        "col_parts": "用料组合 (kΩ)",
+        "col_actual_r": "实际(kΩ)",
+        "col_delta_r": "ΔR(kΩ)",
+        "col_k_tgt": "目标 K",
+        "col_k_act": "实际 K",
+        "col_r1": "R1 (kΩ)",
+        "col_r2": "R2 (kΩ)",
+        "col_series": "系列标签",
+        "col_count": "颗数",
+        "sch_idle_dcdc": "点击结果行实时预览电路",
+        "sch_idle_generic": "运行计算并点击结果行查看原理图",
+        "sch_formula_dcdc": "Vout = VFB × (1 + RT / RB)",
+        "sch_formula_k": "K = R1 / R2",
+        "sch_formula_single": "R = R1",
+        "sch_formula_series": "R = R1 + R2",
+        "sch_formula_parallel": "R = (R1 × R2) / (R1 + R2)",
+        "sch_formula_parallel3": "1/R = 1/R1 + 1/R2 + 1/R3",
+        "err_title": "输入错误",
+        "warn_title": "提示",
+        "info_title": "信息",
+        "err_invalid_num": "请输入有效的数字。",
+        "err_vout_lt_vfb": "VOUT 必须大于 VFB，且两者均为正数（无源分压物理约束）。",
+        "err_no_series": "请至少勾选一个电阻系列（E6 / E12 / E24）。",
+        "msg_no_results": "当前条件下未找到匹配方案，可尝试放宽容差或切换为“真实库存库”模式。",
+        "msg_done": "计算完成：共 {total} 组（展示前 {shown} 组） | 耗时 {ms:.1f} ms",
+        "msg_done_all": "计算完成：共 {total} 组方案 | 耗时 {ms:.1f} ms",
+        "msg_ready": "就绪 · 算法核心与 HW_clac 完全一致 · 按 Enter 快速计算，Ctrl+S 导出报告",
+        "msg_copied": "已复制到剪贴板。",
+        "msg_nothing_copy": "没有可复制的内容。",
+        "msg_exported": "已导出到: {path}",
+        "msg_export_empty": "请先运行计算再导出结果。",
+        "detail_dcdc": (
+            "第 [{idx}] 组  |  {method} · {count} 颗  |  输出 {vout} V (目标 {target} V, {err_mv:+.2f} mV / {err_pct:+.3f}%)\n"
+            "RT = {rt} kΩ ({expr})  |  RB = {rb} kΩ  |  RT/RB = {ratio:.4f}"
+        ),
+        "detail_dis": (
+            "第 [{idx}] 组拆解  |  {method}  |  目标 {target} kΩ → 实际 {actual} kΩ\n"
+            "偏差: {delta:+.4f} kΩ ({err_pct:+.3f}%)  |  {expr}"
+        ),
+        "detail_k_basic": (
+            "第 [{idx}] 组比例  |  {direct}  |  目标档位 K = {k_tgt:.4f} → 实际 K = {k_act:.5f} (误差 {err_pct:+.3f}%)\n"
+            "R1 = {r1} kΩ  |  R2 = {r2} kΩ"
+        ),
+        "detail_k_adv": (
+            "第 [{idx}] 组高级 K  |  总颗数 {count}  |  实际 K = {k_act:.5f} (误差 {err_pct:+.3f}%)\n"
+            "R1 = {r1} kΩ [{m1}: {e1}]  |  R2 = {r2} kΩ [{m2}: {e2}]"
+        ),
+        "detail_rev": (
+            "第 [{idx}] 组逆推  |  {method} · [{tags}]  |  目标 {target} kΩ → 实际 {actual} kΩ\n"
+            "偏差: {delta:+.4f} kΩ ({err_pct:+.3f}%)  |  {expr}"
+        ),
+        "tag_direct": "E24单颗直出",
+        "tag_calc": "需组合/非标",
+        "note_dcdc": "刻意设计：颗数最少 > 并联优先(不改PCB) > 零误差 > 正误差(过压裕量) > 负误差(下界-1%)；E6 分压不含 1.5。",
+        "note_dis": "刻意设计：拆解使用完整 E6(含 1.5)，纯误差升序排序，同分时 单颗 < 并联 < 串联。",
+        "note_k": "刻意设计：基础模式采用 [k-0.01, k, k+0.01, k+0.02, k+0.03] 多档位；高级模式支持 1/2/3 并延迟求解。",
+        "note_rev": "刻意设计：仅使用手动勾选系列（不自动升级），支持同值组合（如 10∥10），并联比上限 2000×。",
+        "export_hdr_dcdc": "DCDC 分压电阻计算结果",
+        "export_hdr_dis": "元器件拆解计算结果",
+        "export_hdr_k": "K 比例设计计算结果",
+        "export_hdr_rev": "电阻逆推降本计算结果",
+        "about_title": "关于",
+        "about_body": (
+            "DCDC 电阻设计器 V4.0（融合 HW_clac 核心）\n"
+            "作者: 谭树杰 (TT)\n\n"
+            "四大核心工具：\n"
+            "1. DCDC 分压设计 — 常用5值 / 扩展E6 / 真实库存库三种 RB 模式\n"
+            "2. 元器件拆解 — 完整 E6/E12/E24/E96 与自定义阻值误差升序拆解\n"
+            "3. K 比例设计 — 基础多档位 + 高级串/并/三并渐进求解\n"
+            "4. 电阻逆推降本 — 手动系列勾选（不自动升级），并联比上限 2000×\n\n"
+            "统一算法真源：core/dcdc_core.py + core/inventory.py\n"
+            "设计契约详见：docs/DESIGN_DECISIONS.md\n"
+            "附带权威网页版：web/index.html（双语离线可用）"
+        ),
+    },
+    "en": {
+        "app_title": "DCDC Resistor Designer",
+        "app_subtitle": "Divider · Disassemble · K-Ratio · Reverse Cost-Down",
+        "lang_zh": "中文",
+        "lang_en": "EN",
+        "lang_bi": "Dual",
+        "btn_about": "About",
+        "tab_dcdc": "DCDC Divider",
+        "tab_dis": "Disassemble",
+        "tab_k": "K-Ratio",
+        "tab_rev": "Reverse",
+        "sec_schematic": "Live Schematic",
+        "sec_results": "Results",
+        "sec_detail": "Details & Notes",
+        "btn_calc": "Calculate",
+        "btn_copy": "Copy Row",
+        "btn_copy_all": "Copy All",
+        "btn_export": "Export TXT",
+        "btn_clear": "Clear",
+        "lbl_vout": "Target VOUT (V)",
+        "lbl_vfb": "Reference VFB (V)",
+        "lbl_tol": "Pos Tolerance (+%)",
+        "lbl_tol_hint": "Lower bound fixed at -1%; 0 = exact match",
+        "lbl_rb_mode": "RB Mode",
+        "rb_common": "Common 5 [4.7~100]",
+        "rb_extended": "Extended E6 [4~100]",
+        "rb_inventory": "Inventory Library",
+        "lbl_inventory": "Inventory Set",
+        "lbl_custom_r": "Custom Values (4R7 / 2K2 / 470Ω / 10k)",
+        "chk_prefer_par": "Prefer parallel (reuse Cff pad, no PCB change)",
+        "lbl_target_r": "Target R (kΩ)",
+        "lbl_precision_pct": "Tolerance (±%)",
+        "lbl_series": "Series",
+        "lbl_series_e6_full": "E6 (w/ 1.5)",
+        "lbl_k_target": "Target Ratio K = R1 / R2",
+        "lbl_k_mode": "Solver Mode",
+        "k_basic": "Basic (multi-offset)",
+        "k_advanced": "Advanced (S/P/3P)",
+        "chk_strict_k": "Strict K (disable multi-offset targets)",
+        "lbl_max_parts": "Max parts / side",
+        "lbl_r_bounds": "R1 / R2 Bounds (kΩ)",
+        "lbl_forbidden": "Forbidden values (comma sep)",
+        "lbl_rev_note": "Manual series only (no auto-upgrade); parallel ratio ≤ 2000×",
+        "kpi_total": "Matches",
+        "kpi_best_err": "Best Error",
+        "kpi_pick": "Top Pick",
+        "col_idx": "#",
+        "col_vout": "Vout (V)",
+        "col_err_mv": "Err(mV)",
+        "col_err_pct": "Err(%)",
+        "col_rt": "RT (kΩ)",
+        "col_rb": "RB (kΩ)",
+        "col_method": "Type",
+        "col_parts": "Parts (kΩ)",
+        "col_actual_r": "Actual(kΩ)",
+        "col_delta_r": "ΔR(kΩ)",
+        "col_k_tgt": "Target K",
+        "col_k_act": "Actual K",
+        "col_r1": "R1 (kΩ)",
+        "col_r2": "R2 (kΩ)",
+        "col_series": "Series Tags",
+        "col_count": "Parts",
+        "sch_idle_dcdc": "Select a row to preview schematic",
+        "sch_idle_generic": "Run calculation and select a row",
+        "sch_formula_dcdc": "Vout = VFB × (1 + RT / RB)",
+        "sch_formula_k": "K = R1 / R2",
+        "sch_formula_single": "R = R1",
+        "sch_formula_series": "R = R1 + R2",
+        "sch_formula_parallel": "R = (R1 × R2) / (R1 + R2)",
+        "sch_formula_parallel3": "1/R = 1/R1 + 1/R2 + 1/R3",
+        "err_title": "Input Error",
+        "warn_title": "Notice",
+        "info_title": "Information",
+        "err_invalid_num": "Please enter valid numbers.",
+        "err_vout_lt_vfb": "VOUT must be greater than VFB, and both must be positive.",
+        "err_no_series": "Select at least one resistor series (E6 / E12 / E24).",
+        "msg_no_results": "No matching combinations found. Try widening tolerance or switching to Inventory Library.",
+        "msg_done": "Done: {total} matches (showing top {shown}) | {ms:.1f} ms",
+        "msg_done_all": "Done: {total} matches | {ms:.1f} ms",
+        "msg_ready": "Ready · Unified with HW_clac core · Press Enter to run, Ctrl+S to export",
+        "msg_copied": "Copied to clipboard.",
+        "msg_nothing_copy": "Nothing to copy.",
+        "msg_exported": "Exported to: {path}",
+        "msg_export_empty": "Run a calculation before exporting results.",
+        "detail_dcdc": (
+            "Option [{idx}]  |  {method} · {count} pcs  |  Vout {vout} V (Target {target} V, {err_mv:+.2f} mV / {err_pct:+.3f}%)\n"
+            "RT = {rt} kΩ ({expr})  |  RB = {rb} kΩ  |  RT/RB = {ratio:.4f}"
+        ),
+        "detail_dis": (
+            "Match [{idx}]  |  {method}  |  Target {target} kΩ → Actual {actual} kΩ\n"
+            "Deviation: {delta:+.4f} kΩ ({err_pct:+.3f}%)  |  {expr}"
+        ),
+        "detail_k_basic": (
+            "Ratio [{idx}]  |  {direct}  |  Target K = {k_tgt:.4f} → Actual K = {k_act:.5f} ({err_pct:+.3f}%)\n"
+            "R1 = {r1} kΩ  |  R2 = {r2} kΩ"
+        ),
+        "detail_k_adv": (
+            "Adv K [{idx}]  |  Total {count} pcs  |  Actual K = {k_act:.5f} ({err_pct:+.3f}%)\n"
+            "R1 = {r1} kΩ [{m1}: {e1}]  |  R2 = {r2} kΩ [{m2}: {e2}]"
+        ),
+        "detail_rev": (
+            "Reverse [{idx}]  |  {method} · [{tags}]  |  Target {target} kΩ → Actual {actual} kΩ\n"
+            "Deviation: {delta:+.4f} kΩ ({err_pct:+.3f}%)  |  {expr}"
+        ),
+        "tag_direct": "Direct E24",
+        "tag_calc": "Combo / Non-E24",
+        "note_dcdc": "Design rules: Fewest parts > Parallel first (Cff pad) > Zero err > Overvoltage > Undervoltage (-1% floor); DCDC E6 omits 1.5.",
+        "note_dis": "Design rules: Full E6 (with 1.5), sorted purely by error ascending; tie-breaker Single < Parallel < Series.",
+        "note_k": "Design rules: Basic mode checks [k-0.01..k+0.03]; Advanced mode supports lazy 3-parallel solver.",
+        "note_rev": "Design rules: Manual series selection only (no auto-upgrade); identical pairs allowed; parallel ratio ≤ 2000×.",
+        "export_hdr_dcdc": "DCDC Voltage Divider Results",
+        "export_hdr_dis": "Component Disassembly Results",
+        "export_hdr_k": "K-Ratio Design Results",
+        "export_hdr_rev": "Reverse Cost-Down Resistor Results",
+        "about_title": "About",
+        "about_body": (
+            "DCDC Resistor Designer V4.0 (Unified with HW_clac)\n"
+            "Author: Shujie Tan (TT)\n\n"
+            "Four Integrated Tools:\n"
+            "1. DCDC Divider — Common 5 / Extended E6 / Real Inventory RB modes\n"
+            "2. Disassemble — Full E6/E12/E24/E96 + custom, sorted by error ascending\n"
+            "3. K-Ratio — Basic multi-offset + Advanced S/P/3P progressive solver\n"
+            "4. Reverse Cost-Down — Manual series only, parallel ratio ≤ 2000×\n\n"
+            "Single Source of Truth: core/dcdc_core.py + core/inventory.py\n"
+            "Design Contract: docs/DESIGN_DECISIONS.md\n"
+            "Companion Offline Web App: web/index.html (bilingual)"
+        ),
+    },
+}
+
+BI_COMPACT: Dict[str, str] = {
+    "app_title": "DCDC 电阻设计器 / Designer",
+    "app_subtitle": "",
+    "btn_about": "关于/About",
+    "tab_dcdc": "分压/DCDC",
+    "tab_dis": "拆解/Dis",
+    "tab_k": "K比例/K",
+    "tab_rev": "逆推/Rev",
+    "sec_schematic": "实时原理图 / Live Schematic",
+    "sec_results": "计算结果 / Results",
+    "sec_detail": "详情 / Details",
+    "btn_calc": "开始计算 / Calculate",
+    "btn_copy": "复制/Copy",
+    "btn_copy_all": "全部/All",
+    "btn_export": "导出/TXT",
+    "btn_clear": "清空/Clear",
+    "kpi_total": "匹配 / Matches",
+    "kpi_best_err": "最优误差 / Best",
+    "kpi_pick": "推荐 / Top Pick",
+    "col_vout": "Vout(V)",
+    "col_err_mv": "误差(mV)",
+    "col_err_pct": "误差(%)",
+    "col_method": "方式/Type",
+    "col_parts": "组合 / Parts (kΩ)",
+    "col_actual_r": "实际(kΩ)",
+    "col_delta_r": "ΔR(kΩ)",
+    "col_k_tgt": "目标K",
+    "col_k_act": "实际K",
+    "col_series": "系列/Tags",
+    "col_count": "颗数",
+    "lbl_k_target": "目标 K / Target K",
+    "lbl_precision_pct": "误差(±%) / Tol",
+    "k_basic": "基础/Basic",
+    "k_advanced": "高级(三并)/Adv",
+    "chk_strict_k": "严格按目标 K / Strict K",
+    "lbl_rb_mode": "RB 模式 / RB Mode",
+    "lbl_custom_r": "自定义 / Custom (4R7, 2K2, 10k)",
+    "lbl_tol_hint": "负下界 -1%；0=精确 / -1% floor; 0=exact",
+    "lbl_max_parts": "单侧颗数 / Max pcs",
+    "lbl_forbidden": "禁用阻值 / Forbidden",
+    "lbl_r_bounds": "R1 / R2 范围 / Bounds (kΩ)",
+}
+
+
+def tr(lang: str, key: str, **kwargs) -> str:
+    if lang == "bi":
+        if key in BI_COMPACT:
+            text = BI_COMPACT[key]
+            return text.format(**kwargs) if kwargs else text
+        z = TRANSLATIONS["zh"][key]
+        e = TRANSLATIONS["en"][key]
+        if kwargs:
+            z = z.format(**kwargs)
+            e = e.format(**kwargs)
+        if z == e:
+            return z
+        if "\n" in z or "\n" in e:
+            return f"{z}\n— — —\n{e}"
+        return f"{z} / {e}"
+    text = TRANSLATIONS.get(lang, TRANSLATIONS["zh"])[key]
+    return text.format(**kwargs) if kwargs else text
+
+
+def tr_method(lang: str, method: str) -> str:
+    if lang == "en":
+        return METHOD_EN.get(method, method)
+    if lang == "bi":
+        return METHOD_BI.get(method, method)
+    return method
+
+
+# =============================================================================
+# Formatting & Parsing Helpers (Delegating to core.dcdc_core)
+# =============================================================================
+
+def format_num(val: float, max_decimals: int = 3) -> str:
+    if abs(val) < 1e-12:
+        return "0"
+    text = f"{val:.{max_decimals}f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return "0" if text == "-0" else text
+
+
+def parse_custom_friendly(raw: str) -> List[float]:
+    """Normalize Chinese commas, semicolons and spaces before calling HW_clac parser."""
+    if not raw or not raw.strip():
+        return []
+    normalized = re.sub(r"[,，;；\s]+", ",", raw.strip())
+    return dc.parse_custom_resistors(normalized)
+
+
+def fmt_expr(resistors: Sequence[float], method: str) -> str:
+    if method in ("单颗", "单个电阻") or len(resistors) == 1:
+        return f"{format_num(resistors[0], 3)} kΩ"
+    parts = [format_num(r, 3) for r in resistors]
+    if method == "串联":
+        return " + ".join(parts) + " kΩ"
+    return " ∥ ".join(parts) + " kΩ"
+
+
+def display_width(text: str) -> int:
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in str(text))
+
+
+def pad_cell(text: str, width: int) -> str:
+    s = str(text)
+    return s + " " * max(0, width - display_width(s))
+
+
+def format_export(mode: str, lang: str, rows: Sequence[Dict], meta: Dict, params: Dict) -> str:
+    hdr_key = {"dcdc": "export_hdr_dcdc", "dis": "export_hdr_dis", "k": "export_hdr_k", "rev": "export_hdr_rev"}[mode]
+    lines = [f"=== {tr(lang, hdr_key)} ==="]
+    lines.append(f"Params: {params}  |  Total: {meta.get('total_found', len(rows))}")
+    lines.append("-" * 100)
+
+    if mode == "dcdc":
+        lines.append(" ".join(pad_cell(h, w) for h, w in (("#", 5), ("Vout(V)", 10), ("Err(mV)", 10), ("Err(%)", 10), ("RT(kΩ)", 10), ("RB(kΩ)", 9), ("Type", 12), ("Parts", 24))))
+        for i, r in enumerate(rows, 1):
+            lines.append(" ".join(pad_cell(v, w) for v, w in (
+                (i, 5), (f"{r['actual_vout']:.4f}", 10), (f"{r['error_mv']:+.2f}", 10),
+                (f"{r['error_percent']:+.3f}", 10), (format_num(r["rt"]), 10), (format_num(r["rb"]), 9),
+                (tr_method(lang, r["method"]), 12), (fmt_expr(r["resistors"], r["method"]), 24),
+            )))
+    elif mode == "dis":
+        lines.append(" ".join(pad_cell(h, w) for h, w in (("#", 5), ("Actual(kΩ)", 12), ("ΔR(kΩ)", 11), ("Err(%)", 10), ("Type", 12), ("Parts", 26))))
+        tgt = params["target"]
+        for i, r in enumerate(rows, 1):
+            delta = r["total"] - tgt
+            lines.append(" ".join(pad_cell(v, w) for v, w in (
+                (i, 5), (format_num(r["total"]), 12), (f"{delta:+.4f}", 11),
+                (f"{r['error']*100:+.3f}", 10), (tr_method(lang, r["method"]), 12), (fmt_expr(r["resistors"], r["method"]), 26),
+            )))
+    elif mode == "k":
+        if meta.get("k_mode") == "basic":
+            lines.append(" ".join(pad_cell(h, w) for h, w in (("#", 5), ("TargetK", 10), ("ActualK", 10), ("Err(%)", 10), ("R1(kΩ)", 10), ("R2(kΩ)", 10), ("Note", 18))))
+            for i, r in enumerate(rows, 1):
+                lines.append(" ".join(pad_cell(v, w) for v, w in (
+                    (i, 5), (f"{r['k_target']:.4f}", 10), (f"{r['k_actual']:.5f}", 10),
+                    (f"{r['error']*100:+.3f}", 10), (format_num(r["r1"]), 10), (format_num(r["r2"]), 10),
+                    (tr(lang, "tag_direct" if r["direct"] else "tag_calc"), 18),
+                )))
         else:
-            custom_array = []
-    
-    # 添加启用的电阻系列
-    if e6 == 1:
-        input_array += array6
-    if e12 == 1:
-        input_array += array12
-    if e24 == 1:
-        input_array += array24
-    if e96 == 1:
-        input_array += array96
-
-    # 确保输入电阻列表不为空，至少使用E6和E12
-    if not input_array:
-        input_array = list(set(array6 + array12))  # 默认使用E6和E12
-        
-    # 去重并排序
-    input_array = sorted(list(set(input_array)))
-
-    # 计算所有可能的串联电阻值组合
-    series_array = []
-    for i in range(len(input_array)):
-        for j in range(i, len(input_array)):
-            res_series = series(input_array[i], input_array[j])
-            if res_series not in series_array:
-                series_array.append(res_series)
-    series_array.sort()
-
-    # 计算所有可能的并联电阻值组合（只考虑1000以下的电阻）
-    parallel_array = []
-    small_resistors = [res for res in input_array if res <= 1000]
-    for i in range(len(small_resistors)):
-        for j in range(i, len(small_resistors)):
-            res_parallel = parallel(small_resistors[i], small_resistors[j])
-            if res_parallel not in parallel_array:
-                parallel_array.append(res_parallel)
-    parallel_array.sort()
-    
-    # 合并所有电阻组合（串联 + 并联 + 单个电阻）
-    all_array = sorted(list(set(series_array + parallel_array + input_array)))
-
-    return custom_array, input_array, series_array, parallel_array, all_array
+            lines.append(" ".join(pad_cell(h, w) for h, w in (("#", 5), ("ActualK", 10), ("Err(%)", 10), ("Pcs", 5), ("R1", 24), ("R2", 24))))
+            for i, r in enumerate(rows, 1):
+                e1 = fmt_expr(r["r1_way"]["parts"], r["r1_way"]["method"])
+                e2 = fmt_expr(r["r2_way"]["parts"], r["r2_way"]["method"])
+                cnt = r["r1_way"]["count"] + r["r2_way"]["count"]
+                lines.append(" ".join(pad_cell(v, w) for v, w in (
+                    (i, 5), (f"{r['k_actual']:.5f}", 10), (f"{r['error']*100:+.3f}", 10), (cnt, 5), (e1, 24), (e2, 24),
+                )))
+    else:
+        tgt = params["target"]
+        lines.append(" ".join(pad_cell(h, w) for h, w in (("#", 5), ("Actual(kΩ)", 12), ("ΔR(kΩ)", 11), ("Err(%)", 10), ("Type", 12), ("Tags", 12), ("Parts", 24))))
+        for i, r in enumerate(rows, 1):
+            vals = [v for v, _ in r["resistors"]]
+            delta = r["value"] - tgt
+            err_pct = (delta / tgt) * 100.0
+            tags = "+".join(dict.fromkeys(r["series_tags"]))
+            lines.append(" ".join(pad_cell(v, w) for v, w in (
+                (i, 5), (format_num(r["value"]), 12), (f"{delta:+.4f}", 11),
+                (f"{err_pct:+.3f}", 10), (tr_method(lang, r["method"]), 12), (tags, 12), (fmt_expr(vals, r["method"]), 24),
+            )))
+    lines.append("")
+    return "\n".join(lines)
 
 
-def calculate_combinations(target, precision, resistor_series):
-    """
-    计算所有符合要求的电阻组合（串联和并联）
-    
-    Args:
-        target: 目标电阻值
-        precision: 允许的误差范围
-        resistor_series: 可用电阻值列表
-        
-    Returns:
-        list: 符合要求的电阻组合列表，每个元素为 (电阻组合, 总电阻值, 组合方式)
-    """
-    results = []
-    
-    # 遍历单个电阻值
-    for resistor in resistor_series:
-        rounded_resistor = round(resistor, 3)  # 保留三位小数
-        error = abs(rounded_resistor - target) / target
-        if error <= precision:
-            results.append(([rounded_resistor], rounded_resistor, "单个电阻"))
-    
-    # 过滤出用于并联计算的电阻（只保留<=1000Ω的电阻）
-    parallel_resistors = [resistor for resistor in resistor_series if resistor <= 1000]
-    
-    # 遍历两个电阻的所有组合用于串联计算（可以使用所有电阻）
-    for r1, r2 in itertools.combinations(resistor_series, 2):
-        r1_rounded = round(r1, 3)  # 保留三位小数
-        r2_rounded = round(r2, 3)  # 保留三位小数
-        
-        # 串联计算
-        series_value = r1_rounded + r2_rounded
-        series_value_rounded = round(series_value, 3)  # 保留三位小数
-        error_series = abs(series_value_rounded - target) / target
-        if error_series <= precision:
-            results.append(([r1_rounded, r2_rounded], series_value_rounded, "串联"))
-    
-    # 遍历两个电阻的所有组合用于并联计算（只使用<=1000Ω的电阻）
-    for r1, r2 in itertools.combinations(parallel_resistors, 2):
-        r1_rounded = round(r1, 3)  # 保留三位小数
-        r2_rounded = round(r2, 3)  # 保留三位小数
-        
-        # 并联计算 - 已经过滤了>1000的电阻值
-        if r1_rounded != 0 and r2_rounded != 0:
-            parallel_value = 1 / (1 / r1_rounded + 1 / r2_rounded)
-            parallel_value_rounded = round(parallel_value, 3)  # 保留三位小数
-            error_parallel = abs(parallel_value_rounded - target) / target
-            if error_parallel <= precision:
-                results.append(([r1_rounded, r2_rounded], parallel_value_rounded, "并联"))
-    
-    return results
+# =============================================================================
+# Theme (Warm Paper Engineering Palette aligned with HW_clac/web/index.html)
+# =============================================================================
+
+PALETTE = {
+    "bg": "#F5F3EE",
+    "surface": "#FFFFFF",
+    "surface_alt": "#FBFAF6",
+    "border": "#E2DDD2",
+    "border_strong": "#CFC8B8",
+    "header_bg": "#1B1B18",
+    "header_fg": "#F5F3EE",
+    "header_muted": "#A8A49B",
+    "text": "#1B1B18",
+    "text_muted": "#5C5A52",
+    "text_hint": "#7E7B72",
+    "chip_bg": "#F3F0E8",
+    "chip_border": "#D4CEC0",
+    "stripe": "#FAF8F3",
+    "select_bg": "#F4E8D1",
+    "status_bg": "#EAE6DC",
+    "wire": "#3A3934",
+    "res_fill": "#EFECE3",
+    "res_stroke": "#1B1B18",
+    # Error color scale from HW_clac DcdcTheme.errorColor
+    "err_zero": "#2F7D46",
+    "err_over": "#B95012",
+    "err_under": "#0369A1",
+    # Mode accents matching web/index.html
+    "m_dcdc": "#B97014",
+    "m_dcdc_hover": "#96580D",
+    "m_dis": "#0F766E",
+    "m_dis_hover": "#0B5C55",
+    "m_k": "#2563EB",
+    "m_k_hover": "#1D4ED8",
+    "m_rev": "#2F7D46",
+    "m_rev_hover": "#235F35",
+}
 
 
-def find_resistance_combinations(target_resistance, tolerance, vfb=None, rb=None, custom_resistors=None):
-    """
-    查找符合要求的电阻组合，用于替代目标电阻值
-    
-    Args:
-        target_resistance: 目标电阻值（kΩ）
-        tolerance: 允许的误差范围
-        vfb: 反馈电压（可选）
-        rb: 下电阻RB值（可选）
-        custom_resistors: 自定义电阻值，以逗号分隔的字符串（可选）
-        
-    Returns:
-        list: 符合要求的电阻组合列表
-    """
-    results = []
-    global e6, e12, e24, e96, euser, shown_components
-    
-    if target_resistance <= 0:
-        print("无效的电阻值")
-        return results
-        
-    # 获取电阻组合数据，传递自定义电阻值
-    custom_array, input_array, series_array, parallel_array, all_array = calc_res_values(custom_resistors)
-    
-    # 只有在启用了对应系列时，才检查该系列
-    if e6 == 1 and target_resistance in array6:
-        print("该值已在E6库中,请直接使用。")
-        return results
-    if e12 == 1 and target_resistance in array12:
-        print("该值已在E12库中,请直接使用。")
-        return results
-    if e24 == 1 and target_resistance in array24:
-        print("该值已在E24库中,请直接使用。")
-        return results
-    if e96 == 1 and target_resistance in array96:
-        print("该值已在E96库中,可以直接使用。")
-        return results
-    if euser == 1 and target_resistance in custom_array:
-        print("该值已在用户自定义库中,请直接使用。")
-        return results
-    if target_resistance in input_array:
-        print("该值已在自定义元件库中,请直接使用。")
-        return results
-    
-    # 计算符合要求的电阻组合
-    combinations = calculate_combinations(target_resistance, tolerance, input_array)
-
-    if not combinations:  # 没有找到符合条件的值
-        print("没有找到符合条件的值。")
-    else:  # 如果列表不为空，说明有符合条件的值
-        # 去重处理，避免相同的组合重复显示
-        seen_combinations = set()
-        
-        for combination in combinations:
-            resistors, total_value, method = combination
-            
-            # 计算精度误差
-            error = abs(total_value - target_resistance) / target_resistance
-            
-            # 格式化输出，根据不同类型使用不同格式
-            if method == "单个电阻":
-                comp_value = f"{total_value:g}"  # 单个电阻使用简洁格式
-            elif method == "并联":
-                comp_value = f"{total_value:.3f}"  # 并联结果显示3位小数
-            else:
-                comp_value = f"{total_value:g}"  # 串联结果使用简洁格式
-            
-            # 重新计算真实的输出电压
-            actual_output_voltage = None
-            if vfb is not None and rb is not None:
-                actual_rt = total_value  # 组合出来的真实RT值
-                actual_output_voltage = vfb * (1 + actual_rt / rb)  # 重新计算输出电压
-            
-            # 创建元件组合的唯一标识符，用于去重
-            comp_key = tuple(sorted(resistors)) + (method,)
-            
-            # 只显示未显示过的元件组合
-            if comp_key not in seen_combinations and comp_key not in shown_components:
-                # 构建输出字符串
-                resistor_str = "和".join([f"{r:g}" for r in resistors])
-                
-                if actual_output_voltage is not None:
-                    # 调整电阻值连接符为" 和 "
-                    resistor_str = " 和 ".join([f"{r:.1f}" for r in resistors])
-                    # 调整精度误差显示为负数，与参考形式一致
-                    result_str = f"元件值= {comp_value}，" \
-                          f"由 {resistor_str} " \
-                          f"{method}得到，" \
-                          f"误差 {error:.1%}，" \
-                          f"实际电压= {actual_output_voltage:.3f} V"
-                    print(result_str)
-                else:
-                    # 调整电阻值连接符为" 和 "
-                    resistor_str = " 和 ".join([f"{r:.1f}" for r in resistors])
-                    # 调整精度误差显示为负数，与参考形式一致
-                    result_str = f"元件值= {comp_value}，" \
-                          f"它由 {resistor_str} " \
-                          f"{method}得到，" \
-                          f"误差为 {error:.1%} "
-                    print(result_str)
-                
-                # 将该元件组合标记为已显示
-                seen_combinations.add(comp_key)
-                shown_components.add(comp_key)
-    return results
+def pick_fonts(root: tk.Tk) -> Tuple[str, str]:
+    available = set(tkfont.families(root))
+    sans = next((f for f in (
+        "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC",
+        "WenQuanYi Micro Hei", "Segoe UI", "Helvetica Neue", "DejaVu Sans",
+    ) if f in available), "TkDefaultFont")
+    mono = next((f for f in (
+        "Cascadia Mono", "JetBrains Mono", "Noto Sans Mono CJK SC",
+        "Consolas", "Menlo", "DejaVu Sans Mono",
+    ) if f in available), "TkFixedFont")
+    return sans, mono
 
 
-def dcdc_designer(vout, vfb, tolerance, custom_resistors=None):
-    global shown_components, e6, e12, e24, e96, euser
-    shown_components.clear()  # 每次运行时重置已显示的元件组合集合
-    
-    # 从全局变量获取系列选择
-    # 注意：在命令行模式下，这些值需要手动设置
-    result_str = f"自定义启用: {euser},  E6系列启用: {e6},  E12系列启用: {e12},  E24系列启用: {e24},  E96系列启用: {e96} \n"
-    print(result_str)
+# =============================================================================
+# Live Vector Schematic Canvas
+# =============================================================================
 
-    # 计算目标k值
-    target_k = (vout / vfb) - 1
-    results = []
-    count = 0
-    calc_count = 0
-    
-    # 当E96系列启用时，自动缩小公差以减少计算量
-    adjusted_tolerance = tolerance
-    if e96 == 1:
-            #adjusted_tolerance = max(0.001, tolerance * 0.1)  # 缩小10倍，最低到0.001
-            adjusted_tolerance = 0  # 不允许公差了，避免过多无效类似的重复
-            result_str = f"为减少计算量, 已自动调整公差到0, (因为启用了E96系列)\n"
-            print(result_str)
-    
-    error_V = adjusted_tolerance * vout
+class SchematicCanvas(tk.Canvas):
+    """Dynamic-height vector schematic for Divider (RT/RB, R1/R2) & 1/2/3-part equivalents."""
 
-    array_user, arrayinput, arraySer, arrayPar, arrayPSA = calc_res_values(custom_resistors)
+    def __init__(self, master: tk.Widget, sans_font: str, mono_font: str, **kwargs):
+        super().__init__(master, bg=PALETTE["surface"], highlightthickness=0, bd=0, height=168, **kwargs)
+        self.sans_font = sans_font
+        self.mono_font = mono_font
+        self.lang = "zh"
+        self.state: Dict = {"kind": "idle", "text_key": "sch_idle_dcdc"}
+        self.bind("<Configure>", lambda _e: self.redraw())
 
-    # 构建下电阻arrayRB，优先使用自定义数据，然后使用所有启用的系列
-    arrayRB = []
-    
-    # 1. 优先添加自定义数据库中的电阻（如果启用且有数据）
-    if euser == 1 and array_user:
-        rb_custom = [x for x in array_user if 10 <= x <= 100]
-        arrayRB += rb_custom
-    
-    # 2. 添加所有启用的系列电阻
-    if e6 == 1:
-        rb_e6 = [x for x in array6 if 10 <= x <= 100]
-        arrayRB += rb_e6
-    if e12 == 1:
-        rb_e12 = [x for x in array12 if 10 <= x <= 100]
-        arrayRB += rb_e12
-    if e24 == 1:
-        rb_e24 = [x for x in array24 if 10 <= x <= 100]
-        arrayRB += rb_e24
-    if e96 == 1:
-        rb_e96 = [x for x in array96 if 10 <= x <= 100]
-        arrayRB += rb_e96
-    
-    # 去重并排序
-    arrayRB = sorted(list(set(arrayRB)))
-    
-    # 确保arrayRB不为空，至少使用E6系列
-    if not arrayRB:
-        arrayRB = [x for x in array6 if 10 <= x <= 100]
-        if not arrayRB:
-            arrayRB = array6.copy()  # 如果还是空，使用整个array6
-        # 对默认添加的E6电阻进行排序
-        arrayRB = sorted(arrayRB)
+    def set_lang(self, lang: str) -> None:
+        self.lang = lang
+        self.redraw()
 
-    # 辅助函数：格式化电阻值列表，整数显示为整数，小数正常显示
-    def format_resistor_list(res_list):
-        return [int(x) if x.is_integer() else x for x in res_list]
-    
-    # 始终显示自定义array_user信息，与参考形式一致
-    formatted_user = format_resistor_list(array_user)
-    formatted_rb = format_resistor_list(arrayRB)
-    result_str = f"自定义库: {formatted_user}\n"
-    result_str += f"下电阻RB: {formatted_rb}\n"
-    result_str += "--------------------------------------------------------------------------\n"
-    print(result_str)
+    def show_idle(self, text_key: str) -> None:
+        self.state = {"kind": "idle", "text_key": text_key}
+        self.redraw()
 
-    # 新的高效计算方式：根据RB直接计算RT，然后验证
-    for q in range(len(arrayRB)):
-        rb = arrayRB[q]
-        # 计算理想的RT值
-        ideal_rt = target_k * rb
-        
-        # 遍历所有可能的电阻组合，寻找与ideal_rt匹配的RT值
-        for rt_candidate in arrayPSA:
-            # 计算当前rt_candidate对应的k值
-            current_k = rt_candidate / rb
-            # 计算输出电压
-            out = (1 + current_k) * vfb
-            
-            # 检查输出电压是否在允许的误差范围内
-            if abs(out - vout) <= error_V:
-                # 计算k值差异，用于结果排序
-                k_diff = abs(current_k - target_k)
-                
-                # 添加到结果列表
-                results.append((out, current_k, rt_candidate, rb))
-                count += 1
-                # 不break，继续寻找所有可能的匹配结果
+    def show_divider(self, top_lbl: str, mid_lbl: str, bot_lbl: str,
+                     r1_name: str, r1_val: str, r1_expr: str,
+                     r2_name: str, r2_val: str, r2_expr: str,
+                     footer: str, accent: str) -> None:
+        self.state = {
+            "kind": "divider", "top": top_lbl, "mid": mid_lbl, "bot": bot_lbl,
+            "r1_name": r1_name, "r1_val": r1_val, "r1_expr": r1_expr,
+            "r2_name": r2_name, "r2_val": r2_val, "r2_expr": r2_expr,
+            "footer": footer, "accent": accent,
+        }
+        self.redraw()
 
-    # 去重结果，避免同一个RT-RB组合出现多次
-    seen = set()
-    unique_results = []
-    for result in results:
-        # 使用RT和RB的组合作为唯一标识符
-        key = (result[2], result[3])
-        if key not in seen:
-            seen.add(key)
-            unique_results.append(result)
-    results = unique_results
-    count = len(results)
+    def show_network(self, eq_text: str, err_text: str, method: str,
+                     resistors: Sequence[float], accent: str) -> None:
+        self.state = {
+            "kind": "network", "eq": eq_text, "err": err_text,
+            "method": method, "parts": list(resistors), "accent": accent,
+        }
+        self.redraw()
 
-    # 对结果进行排序：误差为0的排在前面，然后是正误差从小到大，最后是负误差从小到大
-    if results:
-        def sort_key(result):
-            out_voltage = result[0]
-            diff = out_voltage - vout
-            error = abs(diff)
-            
-            # 第一优先级：误差等于0的排在最前面
-            # 第二优先级：正误差排在负误差前面
-            # 第三优先级：正误差按从小到大排序，负误差按从小到大排序
-            if abs(diff) < 1e-9:  # 误差为0
-                return (0, 0, diff)
-            elif diff > 0:  # 正误差
-                return (1, diff, 0)
-            else:  # 负误差
-                return (2, -diff, 0)  # 负误差按绝对值从小到大排序
-        
-        results.sort(key=sort_key)
+    def redraw(self) -> None:
+        self.delete("all")
+        w = max(self.winfo_width(), 280)
+        h = max(self.winfo_height(), 156)
+        kind = self.state.get("kind", "idle")
+        if kind == "divider":
+            self._draw_divider(w, h)
+        elif kind == "network":
+            self._draw_network(w, h)
+        else:
+            self.create_text(
+                w / 2, h / 2,
+                text=tr(self.lang, self.state.get("text_key", "sch_idle_dcdc")),
+                fill=PALETTE["text_hint"], font=(self.sans_font, 9),
+            )
 
-    if results:  # 如果结果列表不为空
-        result_str = f"=========汇总结果如下=========\n"
-        print(result_str)
-        
-        result_str = f"输出电压设置为{vout} V，比较基准FB={vfb} V，输出精度要求{1000 * error_V:.1f} mV，共找到 {count} 组结果\n"
-        #result_str += f"\n"
-        print(result_str)
-        
-        for z, result in enumerate(results):  # 用1个for循环和enumerate函数来遍历列表中的每一项，并获取序号
-            # 格式化RT和RB值，整数显示为整数，小数显示为1-3位
-            rt_formatted = f"{result[2]:g}"  # 使用g格式，自动移除不必要的小数
-            rb_formatted = f"{result[3]:g}"  # 使用g格式，自动移除不必要的小数
-            
-            # 恢复原始输出格式，显示正负误差
-            error_mv = (result[0] - vout) * 1000
-            result_str = f"第【{z + 1}】组结果：输出是{result[0]:.3f} V, 误差= {error_mv:.1f} mV, RT/RB= {result[1]:.3f}, RT={rt_formatted} kΩ, RB={rb_formatted} kΩ"
-            print(result_str)
+    def _res_v(self, cx: float, y1: float, y2: float, stroke: str, hw: float = 10) -> None:
+        self.create_rectangle(cx - hw, y1, cx + hw, y2, fill=PALETTE["res_fill"], outline=stroke, width=2)
 
-        result_str = f"\n=========下面开始详细计算========="
-        print(result_str)
-        
-        # 判断结果数量是否超过阈值，E96启用时阈值为10，否则为100
-        continue_calculation = True
-        threshold = 10 if e96 == 1 else 100
-        if count > threshold:  # 弹出⼀个询问框 提示结果数量⽐较多， 询问⽤户是否继续进⾏详细的find_res的计算
-            answer = messagebox.askokcancel("提示", f"结果数量⽐较多, 共有{count}组,是否继续进⾏详细的计算")
-            if not answer:
-                continue_calculation = False
+    def _res_h(self, x1: float, x2: float, cy: float, stroke: str, hh: float = 10) -> None:
+        self.create_rectangle(x1, cy - hh, x2, cy + hh, fill=PALETTE["res_fill"], outline=stroke, width=2)
 
-        if continue_calculation:
-            for z, result in enumerate(results):  # 用1个for循环和enumerate函数来遍历列表中的每一项，并获取序号
-                output_voltage = result[0]
-                result_str = f"\n-->第[{z + 1}]组结果: 输出{output_voltage:.3f} V, RT={result[2]:.3f} kΩ, RB={result[3]} kΩ"
-                print(result_str)
-                
-                # 为E96系列实现动态误差调整，从0开始尝试，最多到0.0001
-                if e96 == 1:
-                    # 动态调整误差，从0开始，最多到0.0001
-                    tolerance = 0.0
-                    found = False
-                    while tolerance <= 0.0001 and not found:
-                        # 调用find_resistance_combinations并检查是否返回结果，传递custom_resistors
-                        res_results = find_resistance_combinations(result[2], tolerance, vfb, result[3], custom_resistors)
-                        if res_results or len(shown_components) > 0:  # 检查是否找到结果
-                            found = True
-                        else:
-                            # 如果没有结果，增加误差
-                            tolerance += 0.00005  # 每次增加0.00005
-                else:
-                    # 非E96系列使用固定误差0.01，传递custom_resistors
-                    find_resistance_combinations(result[2], 0.01, vfb, result[3], custom_resistors)
-                
-                # 计数器变量加1
-                calc_count += 1
-                # 判断计数器变量是否是阈值的整数倍，E96启用时阈值为10，否则为100
-                calc_threshold = 10 if e96 == 1 else 100
-                if calc_count % calc_threshold == 0:
-                    # 弹出⼀个询问框, 提示已经计算了calc_count组结果, 询问⽤户是否继续进⾏详细的计算
-                    answer = messagebox.askokcancel("提示", f"已经计算了{calc_count}组结果，是否继续进⾏后续{calc_threshold}组详细的计算? ")
-                    # 如果⽤户选择取消,就退出循环
-                    if not answer:
-                        continue_calculation = False
-                        break
-                # 移除空行，让输出更密集
-        else:  # 如果用户取消了详细计算，直接返回
-            return results
-    else:  # 如果结果列表为空
-        result_str = "没有找到符合要求的结果\n"
-        print(result_str)
-        return results
+    def _draw_divider(self, w: float, h: float) -> None:
+        s = self.state
+        cx = w * 0.42
+        wire = PALETTE["wire"]
+        accent = s["accent"]
 
-    # 只有在用户没有取消的情况下才显示成功消息
-    if continue_calculation:
-        messagebox.showinfo("成功", f"已经计算完成，共{calc_count}组结果 ")
-        #result_str = f"\n=>电压设置为{vout} V，基准FB={vfb} V，输出电压精度{1000 * error_V:.1f} mV，共找到上述 {count} 组结果\n"
-        #print(result_str)
-    return results
+        top_y = max(14, h * 0.08)
+        footer_y = h - 10
+        gnd_y = footer_y - 25
+        span = max(80, gnd_y - top_y)
+        r1_y1, r1_y2 = top_y + span * 0.08, top_y + span * 0.41
+        mid_y = top_y + span * 0.50
+        r2_y1, r2_y2 = top_y + span * 0.59, top_y + span * 0.92
 
-"""
-本代码由[Tkinter布局助手]生成
-官网:https://www.pytk.net
-"""
+        self.create_line(cx, top_y, cx, r1_y1, fill=wire, width=2)
+        self._res_v(cx, r1_y1, r1_y2, accent)
+        self.create_line(cx, r1_y2, cx, r2_y1, fill=wire, width=2)
+        self._res_v(cx, r2_y1, r2_y2, PALETTE["res_stroke"])
+        self.create_line(cx, r2_y2, cx, gnd_y, fill=wire, width=2)
 
-# 全局控制器实例
-app_controller = None
+        # Top rail
+        self.create_line(cx - 18, top_y, cx + 18, top_y, fill=accent, width=2.5)
+        self.create_oval(cx - 3.5, top_y - 3.5, cx + 3.5, top_y + 3.5, fill=accent, outline="")
+        self.create_text(cx + 26, top_y, text=s["top"], anchor="w", fill=accent, font=(self.mono_font, 10, "bold"))
 
-class AppController:
-    def __init__(self):
-        global app_controller
-        app_controller = self
-        self.win = None
-    
-    def init(self, win):
-        self.win = win
-        # 绑定事件
-        self.__bind_events()
-        
-    def __bind_events(self):
-        # 绑定快速输入按钮事件
-        self.win.tk_button_快速输入VOUT_1_0.config(command=lambda: self.set_vout("1.0"))
-        self.win.tk_button_快速输入VOUT_1_2.config(command=lambda: self.set_vout("1.2"))
-        self.win.tk_button_快速输入VOUT_1_8.config(command=lambda: self.set_vout("1.8"))
-        self.win.tk_button_快速输入VOUT_3_3.config(command=lambda: self.set_vout("3.3"))
-        self.win.tk_button_快速输入VOUT_5_0.config(command=lambda: self.set_vout("5.0"))
-        
-        # 绑定VFB快速输入按钮事件
-        self.win.tk_button_快速输入VFB_0_6.config(command=lambda: self.set_vfb("0.6"))
-        self.win.tk_button_快速输入VFB_0_8.config(command=lambda: self.set_vfb("0.8"))
-        self.win.tk_button_快速输入VFB_1_0.config(command=lambda: self.set_vfb("1.0"))
-        
-        # 绑定误差快速输入按钮事件
-        self.win.tk_button_误差输入0_1.config(command=lambda: self.set_tolerance("0.001"))
-        self.win.tk_button_误差输入1.config(command=lambda: self.set_tolerance("0.01"))
-        self.win.tk_button_误差输入2.config(command=lambda: self.set_tolerance("0.02"))
-        
-        # 绑定开始计算按钮事件
-        self.win.tk_button_开始计算.config(command=self.start_calculation)
-        
-        # 为"关于"按钮添加点击事件, 显示程序信息
-        self.win.tk_button_程序说明.config(command=self.show_about_info)
-        
-        # 绑定元器件拆解功能的事件
-        self.win.tk_button_拆解计算精度1.config(command=lambda: self.set_disassemble_tolerance("0.01"))
-        self.win.tk_button_拆解计算精度2.config(command=lambda: self.set_disassemble_tolerance("0.02"))
-        self.win.tk_button_拆解计算精度5.config(command=lambda: self.set_disassemble_tolerance("0.05"))
-        self.win.tk_button_开始拆解计算.config(command=self.start_disassemble_calculation)
-        
-    def set_vout(self, value):
-        self.win.tk_input_VOUT电压输入设置.delete(0, END)
-        self.win.tk_input_VOUT电压输入设置.insert(0, value)
-        
-    def set_vfb(self, value):
-        self.win.tk_input_VFB电压输入.delete(0, END)
-        self.win.tk_input_VFB电压输入.insert(0, value)
-        
-    def set_tolerance(self, value):
-        self.win.tk_input_精度误差输入.delete(0, END)
-        self.win.tk_input_精度误差输入.insert(0, value)
-        
-    def get_custom_resistors(self):
-        """获取自定义电阻值"""
-        return self.win.tk_input_自定义元件值输入框.get().strip()
-        
-    def get_series_selection(self):
-        """获取系列选择状态"""
-        e6 = self.win.tk_check_button_是否启用E6.var.get()
-        e12 = self.win.tk_check_button_是否启用E12.var.get()
-        e24 = self.win.tk_check_button_是否启用E24.var.get()
-        e96 = self.win.tk_check_button_是否启用E96.var.get()
-        euser = self.win.tk_check_button_是否启用自定义.var.get()
-        return e6, e12, e24, e96, euser
-        
-    def add_output(self, text):
-        """向终端输出内容"""
-        print(text)
-            
-    def start_calculation(self):
-        """开始计算"""
+        # Mid tap
+        fx = cx - 64
+        self.create_line(fx, mid_y, cx, mid_y, fill=wire, width=2)
+        self.create_oval(cx - 3.5, mid_y - 3.5, cx + 3.5, mid_y + 3.5, fill=wire, outline="")
+        self.create_oval(fx - 3.5, mid_y - 3.5, fx + 3.5, mid_y + 3.5, fill=PALETTE["surface"], outline=accent, width=2)
+        self.create_text(fx - 8, mid_y, text=s["mid"], anchor="e", fill=PALETTE["text"], font=(self.mono_font, 9, "bold"))
+
+        # R1 / R2 labels
+        cy1, cy2 = (r1_y1 + r1_y2) / 2, (r2_y1 + r2_y2) / 2
+        self.create_text(cx - 16, cy1, text=s["r1_name"], anchor="e", fill=PALETTE["text"], font=(self.sans_font, 9, "bold"))
+        self.create_text(cx + 16, cy1 - (6 if s["r1_expr"] else 0), text=s["r1_val"], anchor="w", fill=PALETTE["text"], font=(self.mono_font, 9, "bold"))
+        if s["r1_expr"]:
+            self.create_text(cx + 16, cy1 + 8, text=s["r1_expr"], anchor="w", fill=PALETTE["text_muted"], font=(self.mono_font, 8))
+
+        self.create_text(cx - 16, cy2, text=s["r2_name"], anchor="e", fill=PALETTE["text"], font=(self.sans_font, 9, "bold"))
+        self.create_text(cx + 16, cy2 - (6 if s["r2_expr"] else 0), text=s["r2_val"], anchor="w", fill=PALETTE["text"], font=(self.mono_font, 9, "bold"))
+        if s["r2_expr"]:
+            self.create_text(cx + 16, cy2 + 8, text=s["r2_expr"], anchor="w", fill=PALETTE["text_muted"], font=(self.mono_font, 8))
+
+        # Ground
+        self.create_line(cx - 14, gnd_y, cx + 14, gnd_y, fill=wire, width=2)
+        self.create_line(cx - 9, gnd_y + 4, cx + 9, gnd_y + 4, fill=wire, width=1.8)
+        self.create_line(cx - 4, gnd_y + 8, cx + 4, gnd_y + 8, fill=wire, width=1.5)
+        self.create_text(cx + 22, gnd_y + 2, text=s["bot"], anchor="w", fill=PALETTE["text_muted"], font=(self.mono_font, 8, "bold"))
+
+        self.create_text(w / 2, footer_y, text=s["footer"], fill=PALETTE["text_muted"], font=(self.mono_font, 8))
+
+    def _draw_network(self, w: float, h: float) -> None:
+        s = self.state
+        parts = s["parts"]
+        method = s["method"]
+        accent = s["accent"]
+        wire = PALETTE["wire"]
+        cy = h * 0.48
+        lx, rx = 34, w - 34
+
+        self.create_text(w / 2, 16, text=f"{s['eq']}   ({s['err']})", fill=accent, font=(self.mono_font, 9, "bold"))
+        self.create_oval(lx - 3.5, cy - 3.5, lx + 3.5, cy + 3.5, fill=PALETTE["surface"], outline=accent, width=2)
+        self.create_oval(rx - 3.5, cy - 3.5, rx + 3.5, cy + 3.5, fill=PALETTE["surface"], outline=accent, width=2)
+
+        if method in ("单颗", "单个电阻") or len(parts) == 1:
+            rx1, rx2 = w * 0.34, w * 0.66
+            self.create_line(lx + 4, cy, rx1, cy, fill=wire, width=2)
+            self._res_h(rx1, rx2, cy, accent, hh=12)
+            self.create_line(rx2, cy, rx - 4, cy, fill=wire, width=2)
+            self.create_text(w / 2, cy - 22, text=f"R1 = {format_num(parts[0])} kΩ", fill=PALETTE["text"], font=(self.mono_font, 9, "bold"))
+            fkey = "sch_formula_single"
+        elif method == "串联":
+            rw = min(76, (rx - lx) * 0.27)
+            gap = 24
+            mid = w / 2
+            a1, a2 = mid - gap / 2 - rw, mid - gap / 2
+            b1, b2 = mid + gap / 2, mid + gap / 2 + rw
+            self.create_line(lx + 4, cy, a1, cy, fill=wire, width=2)
+            self._res_h(a1, a2, cy, accent, hh=11)
+            self.create_line(a2, cy, b1, cy, fill=wire, width=2)
+            self._res_h(b1, b2, cy, accent, hh=11)
+            self.create_line(b2, cy, rx - 4, cy, fill=wire, width=2)
+            self.create_text((a1 + a2) / 2, cy - 20, text=f"{format_num(parts[0])} kΩ", fill=PALETTE["text"], font=(self.mono_font, 8, "bold"))
+            self.create_text((b1 + b2) / 2, cy - 20, text=f"{format_num(parts[1])} kΩ", fill=PALETTE["text"], font=(self.mono_font, 8, "bold"))
+            fkey = "sch_formula_series"
+        elif method == "三并" and len(parts) == 3:
+            ys = [cy - 32, cy, cy + 32]
+            bx1, bx2 = lx + 40, rx - 40
+            rx1, rx2 = w * 0.36, w * 0.64
+            self.create_line(lx + 4, cy, bx1, cy, fill=wire, width=2)
+            self.create_line(bx2, cy, rx - 4, cy, fill=wire, width=2)
+            self.create_line(bx1, ys[0], bx1, ys[2], fill=wire, width=2)
+            self.create_line(bx2, ys[0], bx2, ys[2], fill=wire, width=2)
+            for y, rv in zip(ys, parts):
+                self.create_line(bx1, y, rx1, y, fill=wire, width=2)
+                self._res_h(rx1, rx2, y, accent, hh=8)
+                self.create_line(rx2, y, bx2, y, fill=wire, width=2)
+                self.create_text(w / 2, y, text=f"{format_num(rv)} k", fill=PALETTE["text"], font=(self.mono_font, 7, "bold"))
+            fkey = "sch_formula_parallel3"
+        else:
+            yt, yb = cy - 26, cy + 26
+            bx1, bx2 = lx + 42, rx - 42
+            rx1, rx2 = w * 0.35, w * 0.65
+            self.create_line(lx + 4, cy, bx1, cy, fill=wire, width=2)
+            self.create_line(bx2, cy, rx - 4, cy, fill=wire, width=2)
+            self.create_line(bx1, yt, bx1, yb, fill=wire, width=2)
+            self.create_line(bx2, yt, bx2, yb, fill=wire, width=2)
+            self.create_oval(bx1 - 3, cy - 3, bx1 + 3, cy + 3, fill=wire, outline="")
+            self.create_oval(bx2 - 3, cy - 3, bx2 + 3, cy + 3, fill=wire, outline="")
+            self.create_line(bx1, yt, rx1, yt, fill=wire, width=2)
+            self._res_h(rx1, rx2, yt, accent, hh=10)
+            self.create_line(rx2, yt, bx2, yt, fill=wire, width=2)
+            self.create_line(bx1, yb, rx1, yb, fill=wire, width=2)
+            self._res_h(rx1, rx2, yb, accent, hh=10)
+            self.create_line(rx2, yb, bx2, yb, fill=wire, width=2)
+            self.create_text(w / 2, yt - 17, text=f"R1 = {format_num(parts[0])} kΩ", fill=PALETTE["text"], font=(self.mono_font, 8, "bold"))
+            self.create_text(w / 2, yb + 17, text=f"R2 = {format_num(parts[1])} kΩ", fill=PALETTE["text"], font=(self.mono_font, 8, "bold"))
+            fkey = "sch_formula_parallel"
+
+        self.create_text(w / 2, h - 10, text=tr(self.lang, fkey), fill=PALETTE["text_muted"], font=(self.mono_font, 8))
+
+
+# =============================================================================
+# Main Desktop Application (V4.0)
+# =============================================================================
+
+class DCDCDesignerApp(tk.Tk):
+    def __init__(self, initial_lang: str = "zh"):
+        super().__init__()
+        self.lang = initial_lang
+        self.sans_font, self.mono_font = pick_fonts(self)
+
+        self.current_mode = "dcdc"  # "dcdc" | "dis" | "k" | "rev"
+        self.last_results: List[Dict] = []
+        self.last_meta: Dict = {}
+        self.last_params: Dict = {}
+
+        # Variables — DCDC
+        self.var_vout = tk.StringVar(value="3.3")
+        self.var_vfb = tk.StringVar(value="0.6")
+        self.var_tol = tk.StringVar(value="1")
+        self.var_rb_mode = tk.StringVar(value=dc.RB_MODE_INVENTORY)
+        self.var_inv_name = tk.StringVar(value="R50W_E24_plus")
+        self.var_custom = tk.StringVar(value="")
+        self.var_prefer_par = tk.BooleanVar(value=True)
+
+        # Variables — Disassemble
+        self.var_dis_r = tk.StringVar(value="33")
+        self.var_dis_tol = tk.StringVar(value="1")
+        self.var_dis_e6 = tk.BooleanVar(value=True)
+        self.var_dis_e12 = tk.BooleanVar(value=True)
+        self.var_dis_e24 = tk.BooleanVar(value=False)
+        self.var_dis_e96 = tk.BooleanVar(value=False)
+        self.var_dis_custom = tk.StringVar(value="")
+
+        # Variables — K-Ratio
+        self.var_k_val = tk.StringVar(value="4.5")
+        self.var_k_tol = tk.StringVar(value="0.5")
+        self.var_k_mode = tk.StringVar(value="basic")
+        self.var_k_strict = tk.BooleanVar(value=False)
+        self.var_k_max_parts = tk.StringVar(value="2")
+        self.var_k_r1_min = tk.StringVar(value="5")
+        self.var_k_r1_max = tk.StringVar(value="1500")
+        self.var_k_r2_min = tk.StringVar(value="4")
+        self.var_k_r2_max = tk.StringVar(value="100")
+        self.var_k_e6 = tk.BooleanVar(value=False)
+        self.var_k_e24 = tk.BooleanVar(value=True)
+        self.var_k_e96 = tk.BooleanVar(value=False)
+        self.var_k_user = tk.StringVar(value="")
+        self.var_k_forbid = tk.StringVar(value="")
+
+        # Variables — Reverse Cost-Down
+        self.var_rev_r = tk.StringVar(value="12.5")
+        self.var_rev_tol = tk.StringVar(value="1")
+        self.var_rev_e6 = tk.BooleanVar(value=True)
+        self.var_rev_e12 = tk.BooleanVar(value=False)
+        self.var_rev_e24 = tk.BooleanVar(value=False)
+
+        # Status & KPIs
+        self.var_status = tk.StringVar()
+        self.var_kpi_total = tk.StringVar(value="—")
+        self.var_kpi_err = tk.StringVar(value="—")
+        self.var_kpi_pick = tk.StringVar(value="—")
+
+        self.geometry("1280x840")
+        self.minsize(1140, 760)
+        self.configure(bg=PALETTE["bg"])
+
+        self._setup_styles()
+        self._build_layout()
+        self.apply_language(self.lang)
+        self.schematic.show_idle("sch_idle_dcdc")
+
+        self.bind("<Return>", lambda _e: self.run_active())
+        self.bind("<Control-s>", lambda _e: self.export_results())
+        self.bind("<Control-S>", lambda _e: self.export_results())
+
+        self.after(80, lambda: self.run_dcdc() if self.current_mode == "dcdc" else None)
+
+    def _mode_accent(self, mode: str) -> Tuple[str, str]:
+        return {
+            "dcdc": (PALETTE["m_dcdc"], PALETTE["m_dcdc_hover"]),
+            "dis": (PALETTE["m_dis"], PALETTE["m_dis_hover"]),
+            "k": (PALETTE["m_k"], PALETTE["m_k_hover"]),
+            "rev": (PALETTE["m_rev"], PALETTE["m_rev_hover"]),
+        }[mode]
+
+    def _setup_styles(self) -> None:
+        self.style = ttk.Style(self)
+        self.style.theme_use("clam")
+        st = self.style
+
+        st.configure(".", background=PALETTE["bg"], foreground=PALETTE["text"], font=(self.sans_font, 9))
+        st.configure("Card.TFrame", background=PALETTE["surface"])
+        st.configure("Card.TLabel", background=PALETTE["surface"], foreground=PALETTE["text"], font=(self.sans_font, 9))
+        st.configure("Field.TLabel", background=PALETTE["surface"], foreground=PALETTE["text_muted"], font=(self.sans_font, 9, "bold"))
+        st.configure("Hint.TLabel", background=PALETTE["surface"], foreground=PALETTE["text_hint"], font=(self.sans_font, 8))
+        st.configure("Section.TLabel", background=PALETTE["surface"], foreground=PALETTE["text"], font=(self.sans_font, 10, "bold"))
+        st.configure("Card.TCheckbutton", background=PALETTE["surface"], foreground=PALETTE["text"], font=(self.sans_font, 9))
+        st.map("Card.TCheckbutton", background=[("active", PALETTE["surface"])])
+        st.configure("Card.TRadiobutton", background=PALETTE["surface"], foreground=PALETTE["text"], font=(self.sans_font, 9))
+        st.map("Card.TRadiobutton", background=[("active", PALETTE["surface"])])
+
+        st.configure(
+            "Modern.TEntry", fieldbackground=PALETTE["surface_alt"], foreground=PALETTE["text"],
+            bordercolor=PALETTE["border_strong"], lightcolor=PALETTE["border_strong"], darkcolor=PALETTE["border_strong"],
+            padding=(7, 5),
+        )
+        st.map("Modern.TEntry", bordercolor=[("focus", PALETTE["m_dcdc"])])
+
+        st.configure(
+            "Chip.TButton", background=PALETTE["chip_bg"], foreground=PALETTE["text"],
+            font=(self.mono_font, 8), bordercolor=PALETTE["chip_border"], borderwidth=1, padding=(4, 2), width=-4,
+        )
+        st.map("Chip.TButton", background=[("active", "#E8E2D4")])
+
+        st.configure(
+            "Secondary.TButton", background=PALETTE["chip_bg"], foreground=PALETTE["text"],
+            font=(self.sans_font, 9), bordercolor=PALETTE["chip_border"], borderwidth=1, padding=(10, 5),
+        )
+        st.map("Secondary.TButton", background=[("active", "#E8E2D4")])
+
+        st.configure("Mode.TNotebook", background=PALETTE["surface"], borderwidth=0, tabmargins=(0, 0, 0, 0))
+        st.configure(
+            "Mode.TNotebook.Tab", background="#ECE8DE", foreground=PALETTE["text_muted"],
+            font=(self.sans_font, 9, "bold"), padding=(9, 7), borderwidth=0,
+        )
+        st.map(
+            "Mode.TNotebook.Tab",
+            background=[("selected", PALETTE["surface"]), ("active", "#E3DEC8")],
+            foreground=[("selected", PALETTE["text"])],
+        )
+
+        st.configure(
+            "Result.Treeview", background=PALETTE["surface"], fieldbackground=PALETTE["surface"],
+            foreground=PALETTE["text"], font=(self.mono_font, 9), rowheight=26, borderwidth=0,
+        )
+        st.configure(
+            "Result.Treeview.Heading", background="#F1EDE4", foreground=PALETTE["text"],
+            font=(self.sans_font, 9, "bold"), bordercolor=PALETTE["border"], padding=(5, 6),
+        )
+        st.map("Result.Treeview", background=[("selected", PALETTE["select_bg"])], foreground=[("selected", PALETTE["text"])])
+        self._apply_mode_accent("dcdc")
+
+    def _apply_mode_accent(self, mode: str) -> None:
+        acc, hov = self._mode_accent(mode)
+        self.style.configure("Primary.TButton", background=acc, foreground="#FFFFFF", font=(self.sans_font, 10, "bold"), borderwidth=0, padding=(12, 8))
+        self.style.map("Primary.TButton", background=[("active", hov), ("pressed", hov)])
+        self.style.map("Modern.TEntry", bordercolor=[("focus", acc)])
+        if hasattr(self, "lbl_kpi_pick_val"):
+            self.lbl_kpi_pick_val.configure(fg=acc)
+
+    def _card(self, parent: tk.Widget) -> tk.Frame:
+        return tk.Frame(parent, bg=PALETTE["surface"], highlightbackground=PALETTE["border"], highlightthickness=1, bd=0)
+
+    def _build_layout(self) -> None:
+        self.grid_rowconfigure(1, weight=1)
+        self.grid_columnconfigure(0, weight=1)
+
+        # Header bar
+        header = tk.Frame(self, bg=PALETTE["header_bg"], height=56)
+        header.grid(row=0, column=0, sticky="ew")
+        header.grid_columnconfigure(0, weight=1)
+
+        title_box = tk.Frame(header, bg=PALETTE["header_bg"])
+        title_box.grid(row=0, column=0, sticky="w", padx=18, pady=9)
+
+        mark = tk.Label(title_box, text="Ω", bg=PALETTE["m_dcdc"], fg="#1B1B18", font=(self.mono_font, 12, "bold"), padx=7, pady=1)
+        mark.pack(side="left", padx=(0, 10))
+        self.lbl_app_title = tk.Label(title_box, bg=PALETTE["header_bg"], fg=PALETTE["header_fg"], font=(self.sans_font, 14, "bold"))
+        self.lbl_app_title.pack(side="left")
+        tk.Label(title_box, text="V4.0", bg="#32312C", fg="#E8DFCE", font=(self.mono_font, 8, "bold"), padx=6, pady=1).pack(side="left", padx=(10, 0))
+        self.lbl_app_subtitle = tk.Label(title_box, bg=PALETTE["header_bg"], fg=PALETTE["header_muted"], font=(self.sans_font, 9))
+        self.lbl_app_subtitle.pack(side="left", padx=(14, 0))
+
+        ctrl_box = tk.Frame(header, bg=PALETTE["header_bg"])
+        ctrl_box.grid(row=0, column=1, sticky="e", padx=18, pady=9)
+
+        self.lang_buttons: Dict[str, tk.Button] = {}
+        seg = tk.Frame(ctrl_box, bg="#32312C", padx=2, pady=2)
+        seg.pack(side="left", padx=(0, 10))
+        for code in ("zh", "en", "bi"):
+            btn = tk.Button(seg, bd=0, relief="flat", cursor="hand2", font=(self.sans_font, 8, "bold"), padx=10, pady=4,
+                            command=lambda c=code: self.apply_language(c))
+            btn.pack(side="left", padx=1)
+            self.lang_buttons[code] = btn
+
+        self.btn_about = tk.Button(
+            ctrl_box, bg="#32312C", fg="#F5F3EE", activebackground="#4A4840", activeforeground="#FFFFFF",
+            bd=0, relief="flat", cursor="hand2", font=(self.sans_font, 8, "bold"), padx=12, pady=5, command=self.show_about,
+        )
+        self.btn_about.pack(side="left")
+
+        # Main body
+        body = tk.Frame(self, bg=PALETTE["bg"])
+        body.grid(row=1, column=0, sticky="nsew", padx=14, pady=10)
+        body.grid_rowconfigure(0, weight=1)
+        body.grid_columnconfigure(0, weight=0, minsize=404)
+        body.grid_columnconfigure(1, weight=1)
+
+        left = tk.Frame(body, bg=PALETTE["bg"], width=404)
+        left.grid(row=0, column=0, sticky="ns", padx=(0, 12))
+        left.grid_propagate(False)
+        left.grid_columnconfigure(0, weight=1)
+        left.grid_rowconfigure(0, weight=0)
+        left.grid_rowconfigure(1, weight=1, minsize=185)
+
+        self._build_controls_card(left).grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        self._build_schematic_card(left).grid(row=1, column=0, sticky="nsew")
+
+        self._build_results_card(body).grid(row=0, column=1, sticky="nsew")
+
+        # Status bar
+        status_bar = tk.Frame(self, bg=PALETTE["status_bg"], height=26)
+        status_bar.grid(row=2, column=0, sticky="ew")
+        self.lbl_status = tk.Label(status_bar, textvariable=self.var_status, bg=PALETTE["status_bg"], fg=PALETTE["text_muted"],
+                                   font=(self.sans_font, 8), anchor="w", padx=14, pady=3)
+        self.lbl_status.pack(side="left", fill="x", expand=True)
+
+    def _build_controls_card(self, parent: tk.Widget) -> tk.Frame:
+        card = self._card(parent)
+        self.nb = ttk.Notebook(card, style="Mode.TNotebook")
+        self.nb.pack(fill="both", expand=True, padx=1, pady=1)
+
+        self.nb.add(self._build_tab_dcdc(self.nb), text="")
+        self.nb.add(self._build_tab_dis(self.nb), text="")
+        self.nb.add(self._build_tab_k(self.nb), text="")
+        self.nb.add(self._build_tab_rev(self.nb), text="")
+        self.nb.bind("<<NotebookTabChanged>>", self._on_tab_changed)
+        return card
+
+    def _build_tab_dcdc(self, nb: ttk.Notebook) -> ttk.Frame:
+        f = ttk.Frame(nb, style="Card.TFrame", padding=(12, 10))
+        f.grid_columnconfigure(0, weight=1)
+        f.grid_columnconfigure(1, weight=1)
+
+        self.lbl_vout = ttk.Label(f, style="Field.TLabel")
+        self.lbl_vout.grid(row=0, column=0, columnspan=2, sticky="w")
+        ttk.Entry(f, textvariable=self.var_vout, style="Modern.TEntry", font=(self.mono_font, 10)).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 3))
+        vc = ttk.Frame(f, style="Card.TFrame")
+        vc.grid(row=2, column=0, columnspan=2, sticky="w", pady=(0, 7))
+        for v in ("1.0", "1.2", "1.8", "3.3", "5.0"):
+            ttk.Button(vc, text=f"{v}V", style="Chip.TButton", takefocus=False, command=lambda x=v: self.var_vout.set(x)).pack(side="left", padx=(0, 5))
+
+        self.lbl_vfb = ttk.Label(f, style="Field.TLabel")
+        self.lbl_vfb.grid(row=3, column=0, sticky="w", padx=(0, 6))
+        self.lbl_tol = ttk.Label(f, style="Field.TLabel")
+        self.lbl_tol.grid(row=3, column=1, sticky="w", padx=(6, 0))
+        ttk.Entry(f, textvariable=self.var_vfb, style="Modern.TEntry", font=(self.mono_font, 10)).grid(row=4, column=0, sticky="ew", padx=(0, 6), pady=(2, 3))
+        ttk.Entry(f, textvariable=self.var_tol, style="Modern.TEntry", font=(self.mono_font, 10)).grid(row=4, column=1, sticky="ew", padx=(6, 0), pady=(2, 3))
+
+        fc = ttk.Frame(f, style="Card.TFrame")
+        fc.grid(row=5, column=0, sticky="w", padx=(0, 6))
+        for v in ("0.6", "0.8", "1.0", "1.2"):
+            ttk.Button(fc, text=v, style="Chip.TButton", takefocus=False, width=4, command=lambda x=v: self.var_vfb.set(x)).pack(side="left", padx=(0, 3))
+        tc = ttk.Frame(f, style="Card.TFrame")
+        tc.grid(row=5, column=1, sticky="w", padx=(6, 0))
+        for v in ("0", "0.1", "1", "2", "3"):
+            ttk.Button(tc, text=f"{v}%", style="Chip.TButton", takefocus=False, width=3, command=lambda x=v: self.var_tol.set(x)).pack(side="left", padx=(0, 2))
+
+        self.lbl_tol_hint = ttk.Label(f, style="Hint.TLabel")
+        self.lbl_tol_hint.grid(row=6, column=0, columnspan=2, sticky="w", pady=(3, 7))
+
+        # RB Mode selector + Inventory dropdown
+        self.lbl_rb_mode = ttk.Label(f, style="Field.TLabel")
+        self.lbl_rb_mode.grid(row=7, column=0, columnspan=2, sticky="w")
+        rb_box = ttk.Frame(f, style="Card.TFrame")
+        rb_box.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(2, 4))
+        self.rb_radios = {}
+        for mode_val, key in ((dc.RB_MODE_COMMON, "rb_common"), (dc.RB_MODE_EXTENDED, "rb_extended"), (dc.RB_MODE_INVENTORY, "rb_inventory")):
+            rb = ttk.Radiobutton(rb_box, variable=self.var_rb_mode, value=mode_val, style="Card.TRadiobutton", command=self._toggle_inv_state)
+            rb.pack(anchor="w", pady=1)
+            self.rb_radios[key] = rb
+
+        inv_row = ttk.Frame(f, style="Card.TFrame")
+        inv_row.grid(row=9, column=0, columnspan=2, sticky="ew", pady=(2, 7))
+        inv_row.grid_columnconfigure(1, weight=1)
+        self.lbl_inventory = ttk.Label(inv_row, style="Card.TLabel")
+        self.lbl_inventory.grid(row=0, column=0, sticky="w", padx=(0, 8))
+        self.cmb_inv = ttk.Combobox(inv_row, textvariable=self.var_inv_name, values=list(INVENTORY_KEYS), state="readonly", font=(self.mono_font, 9))
+        self.cmb_inv.grid(row=0, column=1, sticky="ew")
+
+        # Custom unit-aware input
+        self.lbl_custom_r = ttk.Label(f, style="Field.TLabel")
+        self.lbl_custom_r.grid(row=10, column=0, columnspan=2, sticky="w")
+        ttk.Entry(f, textvariable=self.var_custom, style="Modern.TEntry", font=(self.mono_font, 9)).grid(row=11, column=0, columnspan=2, sticky="ew", pady=(2, 5))
+
+        self.chk_prefer_par = ttk.Checkbutton(f, variable=self.var_prefer_par, style="Card.TCheckbutton")
+        self.chk_prefer_par.grid(row=12, column=0, columnspan=2, sticky="w", pady=(0, 8))
+
+        self.btn_calc_dcdc = ttk.Button(f, style="Primary.TButton", command=self.run_dcdc)
+        self.btn_calc_dcdc.grid(row=13, column=0, columnspan=2, sticky="ew")
+        return f
+
+    def _build_tab_dis(self, nb: ttk.Notebook) -> ttk.Frame:
+        f = ttk.Frame(nb, style="Card.TFrame", padding=(12, 10))
+        f.grid_columnconfigure(0, weight=1)
+
+        self.lbl_dis_r = ttk.Label(f, style="Field.TLabel")
+        self.lbl_dis_r.grid(row=0, column=0, sticky="w")
+        ttk.Entry(f, textvariable=self.var_dis_r, style="Modern.TEntry", font=(self.mono_font, 11)).grid(row=1, column=0, sticky="ew", pady=(2, 8))
+
+        self.lbl_dis_tol = ttk.Label(f, style="Field.TLabel")
+        self.lbl_dis_tol.grid(row=2, column=0, sticky="w")
+        ttk.Entry(f, textvariable=self.var_dis_tol, style="Modern.TEntry", font=(self.mono_font, 10)).grid(row=3, column=0, sticky="ew", pady=(2, 4))
+        chips = ttk.Frame(f, style="Card.TFrame")
+        chips.grid(row=4, column=0, sticky="w", pady=(0, 10))
+        for v in ("0.1", "0.5", "1", "2", "5"):
+            ttk.Button(chips, text=f"±{v}%", style="Chip.TButton", takefocus=False, command=lambda x=v: self.var_dis_tol.set(x)).pack(side="left", padx=(0, 4))
+
+        self.lbl_dis_series = ttk.Label(f, style="Field.TLabel")
+        self.lbl_dis_series.grid(row=5, column=0, sticky="w", pady=(0, 3))
+        srow = ttk.Frame(f, style="Card.TFrame")
+        srow.grid(row=6, column=0, sticky="w", pady=(0, 10))
+        self.chk_dis_e6 = ttk.Checkbutton(srow, variable=self.var_dis_e6, style="Card.TCheckbutton")
+        self.chk_dis_e6.pack(side="left", padx=(0, 8))
+        ttk.Checkbutton(srow, text="E12", variable=self.var_dis_e12, style="Card.TCheckbutton").pack(side="left", padx=(0, 8))
+        ttk.Checkbutton(srow, text="E24", variable=self.var_dis_e24, style="Card.TCheckbutton").pack(side="left", padx=(0, 8))
+        ttk.Checkbutton(srow, text="E96", variable=self.var_dis_e96, style="Card.TCheckbutton").pack(side="left")
+
+        self.lbl_dis_custom = ttk.Label(f, style="Field.TLabel")
+        self.lbl_dis_custom.grid(row=7, column=0, sticky="w")
+        ttk.Entry(f, textvariable=self.var_dis_custom, style="Modern.TEntry", font=(self.mono_font, 9)).grid(row=8, column=0, sticky="ew", pady=(2, 12))
+
+        self.btn_calc_dis = ttk.Button(f, style="Primary.TButton", command=self.run_disassemble)
+        self.btn_calc_dis.grid(row=9, column=0, sticky="ew")
+        return f
+
+    def _build_tab_k(self, nb: ttk.Notebook) -> ttk.Frame:
+        f = ttk.Frame(nb, style="Card.TFrame", padding=(12, 10))
+        f.grid_columnconfigure(0, weight=1)
+        f.grid_columnconfigure(1, weight=1)
+
+        self.lbl_k_val = ttk.Label(f, style="Field.TLabel")
+        self.lbl_k_val.grid(row=0, column=0, sticky="w", padx=(0, 6))
+        self.lbl_k_tol = ttk.Label(f, style="Field.TLabel")
+        self.lbl_k_tol.grid(row=0, column=1, sticky="w", padx=(6, 0))
+        ttk.Entry(f, textvariable=self.var_k_val, style="Modern.TEntry", font=(self.mono_font, 10)).grid(row=1, column=0, sticky="ew", padx=(0, 6), pady=(2, 4))
+        ttk.Entry(f, textvariable=self.var_k_tol, style="Modern.TEntry", font=(self.mono_font, 10)).grid(row=1, column=1, sticky="ew", padx=(6, 0), pady=(2, 4))
+
+        kc = ttk.Frame(f, style="Card.TFrame")
+        kc.grid(row=2, column=0, columnspan=2, sticky="w", pady=(0, 6))
+        for v in ("0", "0.1", "0.5", "1", "2"):
+            ttk.Button(kc, text=f"±{v}%", style="Chip.TButton", takefocus=False, command=lambda x=v: self.var_k_tol.set(x)).pack(side="left", padx=(0, 4))
+
+        self.lbl_k_mode = ttk.Label(f, style="Field.TLabel")
+        self.lbl_k_mode.grid(row=3, column=0, columnspan=2, sticky="w")
+        mr = ttk.Frame(f, style="Card.TFrame")
+        mr.grid(row=4, column=0, columnspan=2, sticky="w", pady=(2, 4))
+        self.rb_k_basic = ttk.Radiobutton(mr, variable=self.var_k_mode, value="basic", style="Card.TRadiobutton", command=self._toggle_k_state)
+        self.rb_k_basic.pack(side="left", padx=(0, 12))
+        self.rb_k_adv = ttk.Radiobutton(mr, variable=self.var_k_mode, value="adv", style="Card.TRadiobutton", command=self._toggle_k_state)
+        self.rb_k_adv.pack(side="left")
+
+        self.chk_strict_k = ttk.Checkbutton(f, variable=self.var_k_strict, style="Card.TCheckbutton")
+        self.chk_strict_k.grid(row=5, column=0, columnspan=2, sticky="w", pady=(0, 5))
+
+        # Bounds
+        self.lbl_r_bounds = ttk.Label(f, style="Field.TLabel")
+        self.lbl_r_bounds.grid(row=6, column=0, columnspan=2, sticky="w")
+        bgrid = ttk.Frame(f, style="Card.TFrame")
+        bgrid.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(2, 5))
+        for col, (lbl, var) in enumerate((("R1≥", self.var_k_r1_min), ("R1≤", self.var_k_r1_max), ("R2≥", self.var_k_r2_min), ("R2≤", self.var_k_r2_max))):
+            ttk.Label(bgrid, text=lbl, style="Hint.TLabel").grid(row=0, column=col * 2, padx=(4 if col else 0, 2))
+            ttk.Entry(bgrid, textvariable=var, style="Modern.TEntry", width=6, font=(self.mono_font, 8)).grid(row=0, column=col * 2 + 1)
+
+        # Advanced options
+        self.adv_frame = ttk.Frame(f, style="Card.TFrame")
+        self.adv_frame.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(2, 6))
+        self.adv_frame.grid_columnconfigure(1, weight=1)
+
+        self.lbl_max_parts = ttk.Label(self.adv_frame, style="Card.TLabel")
+        self.lbl_max_parts.grid(row=0, column=0, sticky="w", padx=(0, 8))
+        ttk.Combobox(self.adv_frame, textvariable=self.var_k_max_parts, values=["1", "2", "3"], width=4, state="readonly").grid(row=0, column=1, sticky="w")
+
+        sbox = ttk.Frame(self.adv_frame, style="Card.TFrame")
+        sbox.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 4))
+        ttk.Checkbutton(sbox, text="E6", variable=self.var_k_e6, style="Card.TCheckbutton").pack(side="left", padx=(0, 10))
+        ttk.Checkbutton(sbox, text="E24", variable=self.var_k_e24, style="Card.TCheckbutton").pack(side="left", padx=(0, 10))
+        ttk.Checkbutton(sbox, text="E96", variable=self.var_k_e96, style="Card.TCheckbutton").pack(side="left")
+
+        self.lbl_forbidden = ttk.Label(self.adv_frame, style="Field.TLabel")
+        self.lbl_forbidden.grid(row=2, column=0, columnspan=2, sticky="w")
+        ttk.Entry(self.adv_frame, textvariable=self.var_k_forbid, style="Modern.TEntry", font=(self.mono_font, 8)).grid(row=3, column=0, columnspan=2, sticky="ew", pady=(2, 4))
+
+        self.btn_calc_k = ttk.Button(f, style="Primary.TButton", command=self.run_k_ratio)
+        self.btn_calc_k.grid(row=9, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        self._toggle_k_state()
+        return f
+
+    def _build_tab_rev(self, nb: ttk.Notebook) -> ttk.Frame:
+        f = ttk.Frame(nb, style="Card.TFrame", padding=(12, 10))
+        f.grid_columnconfigure(0, weight=1)
+
+        self.lbl_rev_r = ttk.Label(f, style="Field.TLabel")
+        self.lbl_rev_r.grid(row=0, column=0, sticky="w")
+        ttk.Entry(f, textvariable=self.var_rev_r, style="Modern.TEntry", font=(self.mono_font, 11)).grid(row=1, column=0, sticky="ew", pady=(2, 8))
+
+        self.lbl_rev_tol = ttk.Label(f, style="Field.TLabel")
+        self.lbl_rev_tol.grid(row=2, column=0, sticky="w")
+        ttk.Entry(f, textvariable=self.var_rev_tol, style="Modern.TEntry", font=(self.mono_font, 10)).grid(row=3, column=0, sticky="ew", pady=(2, 4))
+        chips = ttk.Frame(f, style="Card.TFrame")
+        chips.grid(row=4, column=0, sticky="w", pady=(0, 10))
+        for v in ("0.5", "1", "2", "5"):
+            ttk.Button(chips, text=f"±{v}%", style="Chip.TButton", takefocus=False, command=lambda x=v: self.var_rev_tol.set(x)).pack(side="left", padx=(0, 5))
+
+        self.lbl_rev_series = ttk.Label(f, style="Field.TLabel")
+        self.lbl_rev_series.grid(row=5, column=0, sticky="w", pady=(0, 4))
+        srow = ttk.Frame(f, style="Card.TFrame")
+        srow.grid(row=6, column=0, sticky="w", pady=(0, 6))
+        ttk.Checkbutton(srow, text="E6", variable=self.var_rev_e6, style="Card.TCheckbutton").pack(side="left", padx=(0, 14))
+        ttk.Checkbutton(srow, text="E12", variable=self.var_rev_e12, style="Card.TCheckbutton").pack(side="left", padx=(0, 14))
+        ttk.Checkbutton(srow, text="E24", variable=self.var_rev_e24, style="Card.TCheckbutton").pack(side="left")
+
+        self.lbl_rev_note = ttk.Label(f, style="Hint.TLabel", wraplength=360)
+        self.lbl_rev_note.grid(row=7, column=0, sticky="w", pady=(2, 14))
+
+        self.btn_calc_rev = ttk.Button(f, style="Primary.TButton", command=self.run_reverse)
+        self.btn_calc_rev.grid(row=8, column=0, sticky="ew")
+        return f
+
+    def _build_schematic_card(self, parent: tk.Widget) -> tk.Frame:
+        card = self._card(parent)
+        inner = ttk.Frame(card, style="Card.TFrame", padding=(12, 8))
+        inner.pack(fill="both", expand=True)
+        self.lbl_sec_sch = ttk.Label(inner, style="Section.TLabel")
+        self.lbl_sec_sch.pack(anchor="w", pady=(0, 2))
+        self.schematic = SchematicCanvas(inner, self.sans_font, self.mono_font)
+        self.schematic.pack(fill="both", expand=True)
+        return card
+
+    def _build_results_card(self, parent: tk.Widget) -> tk.Frame:
+        card = self._card(parent)
+        card.grid_columnconfigure(0, weight=1)
+        card.grid_rowconfigure(2, weight=1)
+
+        top = ttk.Frame(card, style="Card.TFrame", padding=(14, 10, 14, 6))
+        top.grid(row=0, column=0, sticky="ew")
+        top.grid_columnconfigure(0, weight=1)
+        self.lbl_sec_results = ttk.Label(top, style="Section.TLabel")
+        self.lbl_sec_results.grid(row=0, column=0, sticky="w")
+
+        actions = ttk.Frame(top, style="Card.TFrame")
+        actions.grid(row=0, column=1, sticky="e")
+        self.btn_copy = ttk.Button(actions, style="Secondary.TButton", command=self.copy_selected, takefocus=False)
+        self.btn_copy.pack(side="left", padx=(0, 5))
+        self.btn_copy_all = ttk.Button(actions, style="Secondary.TButton", command=self.copy_all, takefocus=False)
+        self.btn_copy_all.pack(side="left", padx=(0, 5))
+        self.btn_export = ttk.Button(actions, style="Secondary.TButton", command=self.export_results, takefocus=False)
+        self.btn_export.pack(side="left", padx=(0, 5))
+        self.btn_clear = ttk.Button(actions, style="Secondary.TButton", command=self.clear_results, takefocus=False)
+        self.btn_clear.pack(side="left")
+
+        # KPI strip
+        kpi_bar = tk.Frame(card, bg=PALETTE["surface_alt"], highlightbackground=PALETTE["border"], highlightthickness=1)
+        kpi_bar.grid(row=1, column=0, sticky="ew", padx=14, pady=(0, 8))
+        for i in range(3):
+            kpi_bar.grid_columnconfigure(i, weight=1)
+
+        self.lbl_kpi_total_t, _ = self._kpi_cell(kpi_bar, 0, self.var_kpi_total, PALETTE["text"])
+        self.lbl_kpi_err_t, _ = self._kpi_cell(kpi_bar, 1, self.var_kpi_err, PALETTE["err_zero"])
+        self.lbl_kpi_pick_t, self.lbl_kpi_pick_val = self._kpi_cell(kpi_bar, 2, self.var_kpi_pick, PALETTE["m_dcdc"])
+
+        # Table
+        wrap = tk.Frame(card, bg=PALETTE["surface"])
+        wrap.grid(row=2, column=0, sticky="nsew", padx=14)
+        wrap.grid_rowconfigure(0, weight=1)
+        wrap.grid_columnconfigure(0, weight=1)
+
+        self.tree = ttk.Treeview(wrap, style="Result.Treeview", show="headings", selectmode="browse")
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        vs = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
+        vs.grid(row=0, column=1, sticky="ns")
+        hs = ttk.Scrollbar(wrap, orient="horizontal", command=self.tree.xview)
+        hs.grid(row=1, column=0, sticky="ew")
+        self.tree.configure(yscrollcommand=vs.set, xscrollcommand=hs.set)
+
+        self.tree.tag_configure("odd", background=PALETTE["stripe"])
+        self.tree.tag_configure("even", background=PALETTE["surface"])
+        self.tree.tag_configure("err_zero", foreground=PALETTE["err_zero"])
+        self.tree.tag_configure("err_over", foreground=PALETTE["err_over"])
+        self.tree.tag_configure("err_under", foreground=PALETTE["err_under"])
+        self.tree.bind("<<TreeviewSelect>>", self._on_select)
+
+        # Detail panel
+        dw = ttk.Frame(card, style="Card.TFrame", padding=(14, 8, 14, 12))
+        dw.grid(row=3, column=0, sticky="ew")
+        dw.grid_columnconfigure(0, weight=1)
+        self.lbl_sec_detail = ttk.Label(dw, style="Field.TLabel")
+        self.lbl_sec_detail.grid(row=0, column=0, sticky="w", pady=(0, 3))
+        self.txt_detail = tk.Text(
+            dw, height=6, wrap="word", bg=PALETTE["surface_alt"], fg=PALETTE["text"],
+            font=(self.mono_font, 9), relief="flat", highlightbackground=PALETTE["border"],
+            highlightthickness=1, padx=10, pady=7, state="disabled",
+        )
+        self.txt_detail.grid(row=1, column=0, sticky="ew")
+        return card
+
+    def _kpi_cell(self, parent: tk.Widget, col: int, var: tk.StringVar, fg: str) -> Tuple[tk.Label, tk.Label]:
+        cell = tk.Frame(parent, bg=PALETTE["surface_alt"], padx=12, pady=7)
+        cell.grid(row=0, column=col, sticky="ew")
+        lt = tk.Label(cell, bg=PALETTE["surface_alt"], fg=PALETTE["text_hint"], font=(self.sans_font, 8), anchor="w")
+        lt.pack(anchor="w")
+        lv = tk.Label(cell, textvariable=var, bg=PALETTE["surface_alt"], fg=fg, font=(self.mono_font, 11, "bold"), anchor="w")
+        lv.pack(anchor="w", pady=(1, 0))
+        return lt, lv
+
+    # -------------------------------------------------------------------------
+    # State Toggles & i18n
+    # -------------------------------------------------------------------------
+
+    def _toggle_inv_state(self) -> None:
+        self.cmb_inv.configure(state="readonly" if self.var_rb_mode.get() == dc.RB_MODE_INVENTORY else "disabled")
+
+    def _toggle_k_state(self) -> None:
+        is_adv = self.var_k_mode.get() == "adv"
+        state = "normal" if is_adv else "disabled"
+        self.chk_strict_k.configure(state="disabled" if is_adv else "normal")
+        for w in self.adv_frame.winfo_children():
+            if isinstance(w, (ttk.Entry, ttk.Combobox)):
+                w.configure(state="readonly" if isinstance(w, ttk.Combobox) and is_adv else state)
+            elif isinstance(w, ttk.Frame):
+                for sub in w.winfo_children():
+                    if isinstance(sub, ttk.Checkbutton):
+                        sub.configure(state=state)
+
+    def apply_language(self, lang: str) -> None:
+        self.lang = lang
+        self.title(tr(lang, "app_title"))
+        self.lbl_app_title.configure(text=tr(lang, "app_title"))
+        self.lbl_app_subtitle.configure(text=tr(lang, "app_subtitle"))
+        self.btn_about.configure(text=tr(lang, "btn_about"))
+
+        acc, hov = self._mode_accent(self.current_mode)
+        for code, btn in self.lang_buttons.items():
+            label = {"zh": "中文", "en": "EN", "bi": "Dual" if lang == "en" else "双语"}[code]
+            active = code == lang
+            btn.configure(text=label, bg=acc if active else "#32312C", fg="#FFFFFF" if active else "#D6D2C7",
+                          activebackground=hov if active else "#4A4840", activeforeground="#FFFFFF")
+
+        for i, key in enumerate(("tab_dcdc", "tab_dis", "tab_k", "tab_rev")):
+            self.nb.tab(i, text=tr(lang, key))
+
+        # DCDC tab
+        self.lbl_vout.configure(text=tr(lang, "lbl_vout"))
+        self.lbl_vfb.configure(text=tr(lang, "lbl_vfb"))
+        self.lbl_tol.configure(text=tr(lang, "lbl_tol"))
+        self.lbl_tol_hint.configure(text=tr(lang, "lbl_tol_hint"))
+        self.lbl_rb_mode.configure(text=tr(lang, "lbl_rb_mode"))
+        for key, rb in self.rb_radios.items():
+            rb.configure(text=tr(lang, key))
+        self.lbl_inventory.configure(text=tr(lang, "lbl_inventory"))
+        self.lbl_custom_r.configure(text=tr(lang, "lbl_custom_r"))
+        self.chk_prefer_par.configure(text=tr(lang, "chk_prefer_par"))
+        self.btn_calc_dcdc.configure(text=tr(lang, "btn_calc"))
+
+        # Disassemble tab
+        self.lbl_dis_r.configure(text=tr(lang, "lbl_target_r"))
+        self.lbl_dis_tol.configure(text=tr(lang, "lbl_precision_pct"))
+        self.lbl_dis_series.configure(text=tr(lang, "lbl_series"))
+        self.chk_dis_e6.configure(text=tr(lang, "lbl_series_e6_full"))
+        self.lbl_dis_custom.configure(text=tr(lang, "lbl_custom_r"))
+        self.btn_calc_dis.configure(text=tr(lang, "btn_calc"))
+
+        # K tab
+        self.lbl_k_val.configure(text=tr(lang, "lbl_k_target"))
+        self.lbl_k_tol.configure(text=tr(lang, "lbl_precision_pct"))
+        self.lbl_k_mode.configure(text=tr(lang, "lbl_k_mode"))
+        self.rb_k_basic.configure(text=tr(lang, "k_basic"))
+        self.rb_k_adv.configure(text=tr(lang, "k_advanced"))
+        self.chk_strict_k.configure(text=tr(lang, "chk_strict_k"))
+        self.lbl_r_bounds.configure(text=tr(lang, "lbl_r_bounds"))
+        self.lbl_max_parts.configure(text=tr(lang, "lbl_max_parts"))
+        self.lbl_forbidden.configure(text=tr(lang, "lbl_forbidden"))
+        self.btn_calc_k.configure(text=tr(lang, "btn_calc"))
+
+        # Rev tab
+        self.lbl_rev_r.configure(text=tr(lang, "lbl_target_r"))
+        self.lbl_rev_tol.configure(text=tr(lang, "lbl_precision_pct"))
+        self.lbl_rev_series.configure(text=tr(lang, "lbl_series"))
+        self.lbl_rev_note.configure(text=tr(lang, "lbl_rev_note"))
+        self.btn_calc_rev.configure(text=tr(lang, "btn_calc"))
+
+        # Shared
+        self.lbl_sec_sch.configure(text=tr(lang, "sec_schematic"))
+        self.lbl_sec_results.configure(text=tr(lang, "sec_results"))
+        self.lbl_sec_detail.configure(text=tr(lang, "sec_detail"))
+        self.btn_copy.configure(text=tr(lang, "btn_copy"))
+        self.btn_copy_all.configure(text=tr(lang, "btn_copy_all"))
+        self.btn_export.configure(text=tr(lang, "btn_export"))
+        self.btn_clear.configure(text=tr(lang, "btn_clear"))
+        self.lbl_kpi_total_t.configure(text=tr(lang, "kpi_total"))
+        self.lbl_kpi_err_t.configure(text=tr(lang, "kpi_best_err"))
+        self.lbl_kpi_pick_t.configure(text=tr(lang, "kpi_pick"))
+
+        self.schematic.set_lang(lang)
+        self._config_columns(self.current_mode)
+        if self.last_results:
+            self._populate_rows(self.last_results, keep_sel=True)
+            self._update_kpis()
+        else:
+            self.var_status.set(tr(lang, "msg_ready"))
+            self._set_detail(tr(lang, f"note_{self.current_mode}"))
+
+    def _on_tab_changed(self, _e=None) -> None:
+        modes = ("dcdc", "dis", "k", "rev")
+        new_mode = modes[self.nb.index(self.nb.select())]
+        if new_mode == self.current_mode:
+            return
+        self.current_mode = new_mode
+        self._apply_mode_accent(new_mode)
+        self.clear_results()
+        self.apply_language(self.lang)
+
+    def run_active(self) -> None:
+        {"dcdc": self.run_dcdc, "dis": self.run_disassemble, "k": self.run_k_ratio, "rev": self.run_reverse}[self.current_mode]()
+
+    # -------------------------------------------------------------------------
+    # Calculations (Calling HW_clac core directly)
+    # -------------------------------------------------------------------------
+
+    def run_dcdc(self) -> None:
         try:
-            # 获取输入参数
-            vout = float(self.win.tk_input_VOUT电压输入设置.get())
-            if vout <= 0:
-                messagebox.showerror("错误", "输出电压必须大于0")
-                return
-            
-            vfb = float(self.win.tk_input_VFB电压输入.get())
-            if vfb <= 0:
-                messagebox.showerror("错误", "反馈电压必须大于0")
-                return
-            
-            tolerance = float(self.win.tk_input_精度误差输入.get())
-            if tolerance < 0:
-                messagebox.showerror("错误", "电压精度不能为负数")
-                return
-            
-            # 获取系列选择状态
-            e6_val, e12_val, e24_val, e96_val, euser_val = self.get_series_selection()
-            
-            # 更新全局变量
-            global e6, e12, e24, e96, euser
-            e6 = e6_val
-            e12 = e12_val
-            e24 = e24_val
-            e96 = e96_val
-            euser = euser_val
-            
-            # 获取自定义电阻值
-            custom_resistors = self.get_custom_resistors()
-            
-            # 调用计算函数，传递自定义电阻值
-            print("\n========= DCDC计算开始 =========")
-            dcdc_designer(vout, vfb, tolerance, custom_resistors)
-            print("========= DCDC计算结束 =========")
-            
+            vout = float(self.var_vout.get().strip())
+            vfb = float(self.var_vfb.get().strip())
+            tol = float(self.var_tol.get().strip())
         except ValueError:
-            messagebox.showerror("错误", "请输入有效的数字")
-            
-    def set_disassemble_tolerance(self, value):
-        """设置元器件拆解的精度"""
-        self.win.tk_input_待拆解元件精度输入.delete(0, END)
-        self.win.tk_input_待拆解元件精度输入.insert(0, value)
-        
-    def start_disassemble_calculation(self):
-        """开始元器件拆解计算"""
+            messagebox.showerror(tr(self.lang, "err_title"), tr(self.lang, "err_invalid_num"))
+            return
+        if vout <= 0 or vfb <= 0 or vfb >= vout:
+            messagebox.showerror(tr(self.lang, "err_title"), tr(self.lang, "err_vout_lt_vfb"))
+            return
+        if tol < 0:
+            messagebox.showerror(tr(self.lang, "err_title"), tr(self.lang, "err_invalid_num"))
+            return
+
+        rb_mode = self.var_rb_mode.get()
+        inv_list = inv.INVENTORIES.get(self.var_inv_name.get()) if rb_mode == dc.RB_MODE_INVENTORY else None
+        custom = parse_custom_friendly(self.var_custom.get())
+
+        t0 = time.perf_counter()
+        results = dc.calculate_dcdc_resistors(
+            vout=vout, vfb=vfb, tolerance=tol,
+            custom_e6=custom or None,
+            rb_mode=rb_mode,
+            inventory=inv_list,
+            prefer_parallel=self.var_prefer_par.get(),
+        )
+        ms = (time.perf_counter() - t0) * 1000.0
+        self._finish_run("dcdc", results, {"vout": vout, "vfb": vfb, "tol": tol, "rb_mode": rb_mode}, ms)
+
+    def run_disassemble(self) -> None:
         try:
-            # 获取输入参数
-            target_str = self.win.tk_input_待拆解元件值输入.get().strip()
-            if not target_str:
-                messagebox.showerror("错误", "请输入电阻值")
-                return
-            target = float(target_str)
-            if target <= 0:
-                messagebox.showerror("错误", "电阻值必须大于0")
-                return
-            
-            precision_str = self.win.tk_input_待拆解元件精度输入.get().strip()
-            if not precision_str:
-                # 如果没有输入精度，使用默认值0.01
-                precision = 0.01
+            target = float(self.var_dis_r.get().strip())
+            tol_pct = float(self.var_dis_tol.get().strip() or "1")
+            if target <= 0 or tol_pct < 0:
+                raise ValueError()
+        except ValueError:
+            messagebox.showerror(tr(self.lang, "err_title"), tr(self.lang, "err_invalid_num"))
+            return
+
+        custom = parse_custom_friendly(self.var_dis_custom.get())
+        t0 = time.perf_counter()
+        results = dc.disassemble_resistor(
+            target=target, precision=tol_pct / 100.0,
+            e6=self.var_dis_e6.get(), e12=self.var_dis_e12.get(),
+            e24=self.var_dis_e24.get(), e96=self.var_dis_e96.get(),
+            custom=custom or None,
+        )
+        ms = (time.perf_counter() - t0) * 1000.0
+        self._finish_run("dis", results, {"target": target, "tol": tol_pct}, ms)
+
+    def run_k_ratio(self) -> None:
+        try:
+            k_val = float(self.var_k_val.get().strip())
+            tol_pct = float(self.var_k_tol.get().strip() or "0.5")
+            r1_min = float(self.var_k_r1_min.get().strip())
+            r1_max = float(self.var_k_r1_max.get().strip())
+            r2_min = float(self.var_k_r2_min.get().strip())
+            r2_max = float(self.var_k_r2_max.get().strip())
+            if k_val <= 0 or tol_pct < 0 or r1_min <= 0 or r2_min <= 0 or r1_max < r1_min or r2_max < r2_min:
+                raise ValueError()
+        except ValueError:
+            messagebox.showerror(tr(self.lang, "err_title"), tr(self.lang, "err_invalid_num"))
+            return
+
+        k_mode = self.var_k_mode.get()
+        t0 = time.perf_counter()
+        if k_mode == "basic":
+            results = dc.find_k_ratio_resistors(
+                k=k_val, precision=tol_pct / 100.0,
+                r2_min=r2_min, r2_max=r2_max, r1_min=r1_min, r1_max=r1_max,
+                multi_offset=not self.var_k_strict.get(),
+                strict_k=self.var_k_strict.get(),
+            )
+        else:
+            forbidden = parse_custom_friendly(self.var_k_forbid.get())
+            results = dc.solve_k_ratio_advanced(
+                target_k=k_val, tolerance=tol_pct / 100.0,
+                forbidden=forbidden or None,
+                use_e24=self.var_k_e24.get(), use_e96=self.var_k_e96.get(), use_e6=self.var_k_e6.get(),
+                r1_bounds=(r1_min, r1_max), r2_bounds=(r2_min, r2_max),
+                max_parts=int(self.var_k_max_parts.get()),
+                max_results=MAX_DISPLAY_RESULTS,
+            )
+        ms = (time.perf_counter() - t0) * 1000.0
+        self._finish_run("k", results, {"k": k_val, "tol": tol_pct, "mode": k_mode}, ms, extra_meta={"k_mode": k_mode})
+
+    def run_reverse(self) -> None:
+        try:
+            target = float(self.var_rev_r.get().strip())
+            tol_pct = float(self.var_rev_tol.get().strip() or "1")
+            if target <= 0 or tol_pct < 0:
+                raise ValueError()
+        except ValueError:
+            messagebox.showerror(tr(self.lang, "err_title"), tr(self.lang, "err_invalid_num"))
+            return
+
+        picked = [name for flag, name in ((self.var_rev_e6.get(), "E6"), (self.var_rev_e12.get(), "E12"), (self.var_rev_e24.get(), "E24")) if flag]
+        if not picked:
+            messagebox.showwarning(tr(self.lang, "warn_title"), tr(self.lang, "err_no_series"))
+            return
+
+        t0 = time.perf_counter()
+        out = dc.reverse_resistor(target=target, precision=tol_pct / 100.0, series=",".join(picked))
+        ms = (time.perf_counter() - t0) * 1000.0
+        self._finish_run("rev", out["results"], {"target": target, "tol": tol_pct, "series": ",".join(picked)}, ms)
+
+    def _finish_run(self, mode: str, all_results: List[Dict], params: Dict, ms: float, extra_meta: Optional[Dict] = None) -> None:
+        self.current_mode = mode
+        total = len(all_results)
+        shown = all_results[:MAX_DISPLAY_RESULTS]
+        self.last_results = shown
+        self.last_params = params
+        self.last_meta = {"total_found": total, "elapsed_ms": ms, **(extra_meta or {})}
+
+        self._config_columns(mode)
+        self._populate_rows(shown)
+        self._update_kpis()
+
+        if not shown:
+            msg = tr(self.lang, "msg_no_results")
+            self.var_status.set(msg)
+            self._set_detail(f"{msg}\n{tr(self.lang, f'note_{mode}')}")
+            self.schematic.show_idle("sch_idle_dcdc" if mode == "dcdc" else "sch_idle_generic")
+            return
+
+        if total > len(shown):
+            self.var_status.set(tr(self.lang, "msg_done", total=total, shown=len(shown), ms=ms))
+        else:
+            self.var_status.set(tr(self.lang, "msg_done_all", total=total, ms=ms))
+
+        first = self.tree.get_children()[0]
+        self.tree.selection_set(first)
+        self.tree.focus(first)
+        self._show_detail(0)
+
+    # -------------------------------------------------------------------------
+    # Table / KPI / Schematic Rendering
+    # -------------------------------------------------------------------------
+
+    def _config_columns(self, mode: str) -> None:
+        if mode == "dcdc":
+            cols = (
+                ("idx", "col_idx", 38, "center"), ("vout", "col_vout", 90, "center"),
+                ("err_mv", "col_err_mv", 82, "center"), ("err_pct", "col_err_pct", 82, "center"),
+                ("rt", "col_rt", 80, "center"), ("rb", "col_rb", 72, "center"),
+                ("method", "col_method", 86, "center"), ("parts", "col_parts", 180, "w"),
+            )
+        elif mode == "dis":
+            cols = (
+                ("idx", "col_idx", 42, "center"), ("actual", "col_actual_r", 104, "center"),
+                ("delta", "col_delta_r", 96, "center"), ("err_pct", "col_err_pct", 88, "center"),
+                ("method", "col_method", 92, "center"), ("parts", "col_parts", 220, "w"),
+            )
+        elif mode == "k":
+            if self.last_meta.get("k_mode", self.var_k_mode.get()) == "basic":
+                cols = (
+                    ("idx", "col_idx", 42, "center"), ("k_tgt", "col_k_tgt", 92, "center"),
+                    ("k_act", "col_k_act", 98, "center"), ("err_pct", "col_err_pct", 88, "center"),
+                    ("r1", "col_r1", 92, "center"), ("r2", "col_r2", 92, "center"),
+                    ("series", "col_series", 130, "center"),
+                )
             else:
-                precision = float(precision_str)
-            if precision < 0:
-                messagebox.showerror("错误", "精度不能为负数")
-                return
-            
-            # 获取系列选择状态
-            e6, e12, e24, e96, euser = self.get_series_selection()
-            
-            # 获取自定义电阻值
-            custom_resistors = self.get_custom_resistors()
-            
-            # 调用计算函数
-            result_text, total_count = self.calculate_resistor_combinations(target, precision, e6, e12, e24, e96, euser, custom_resistors)
-            
-            # 显示结果到终端
-            print("\n========= 元器件拆解结果 =========")
-            print(result_text)
-            print("====================================")
-            
-            # 显示找到的替代方案数量
-            messagebox.showinfo("成功", f"已找到 {total_count} 组替代方案")
-            
-        except ValueError as e:
-            messagebox.showerror("错误", f"请输入有效的数字: {str(e)}")
-    
-    def calculate_resistor_combinations(self, target, precision, e6, e12, e24, e96, euser, custom_resistors):
-        """计算电阻组合, 数据来源取自于DCDC模块的元器件定义"""
-        # 外部已经定义了完整的电阻值数组，直接使用全局变量
-        # 生成电阻值（kΩ单位），与外部保持一致
-        multipliers = [10**i for i in range(-1, 6)]  # 范围从0.01kΩ到10MΩ
-        
-        # 使用全局定义的电阻基础值，生成完整的电阻值列表
-        E6_values = [r * m for r in e6_base for m in multipliers]
-        E12_values = [r * m for r in e12_base for m in multipliers]
-        E24_values = [r * m for r in e24_base for m in multipliers]
-        E96_values = [r * m for r in e96_base for m in multipliers]
-        
-        # 构建电阻值到系列来源的映射
-        resistor_to_series = {}
-        
-        # 添加自定义电阻值（如果启用）
-        custom_values = []
-        if euser == 1 and custom_resistors:
-            try:
-                custom_values = [float(r.strip()) for r in custom_resistors.split(",")]
-                for r in custom_values:
-                    resistor_to_series[r] = "自定义"
-            except ValueError:
-                pass
-        
-        # 添加E6系列（如果启用）
-        if e6 == 1:
-            for r in E6_values:
-                if r not in resistor_to_series:  # 优先保留自定义电阻的来源
-                    resistor_to_series[r] = "E6"
-        
-        # 添加E12系列（如果启用）
-        if e12 == 1:
-            for r in E12_values:
-                if r not in resistor_to_series:  # 优先保留E6和自定义电阻的来源
-                    resistor_to_series[r] = "E12"
-        
-        # 添加E24系列（如果启用）
-        if e24 == 1:
-            for r in E24_values:
-                if r not in resistor_to_series:  # 优先保留E12、E6和自定义电阻的来源
-                    resistor_to_series[r] = "E24"
-        
-        # 添加E96系列（如果启用）
-        if e96 == 1:
-            for r in E96_values:
-                if r not in resistor_to_series:  # 优先保留E24、E12、E6和自定义电阻的来源
-                    resistor_to_series[r] = "E96"
-        
-        # 构建用于计算的电阻值列表
-        calculation_series = list(resistor_to_series.keys())
-        calculation_series.sort()
-        
-        # 确保列表不为空
-        if not calculation_series:
-            # 默认使用E6系列
-            calculation_series = E6_values
-            for r in calculation_series:
-                resistor_to_series[r] = "E6"
-        
-        def calculate_combinations(target, precision, series):
-            """按照串联和并联逻辑, 计算所有符合要求的电阻组合"""
-            results = []
-            
-            # 遍历单个电阻值
-            for r in series:
-                r_rounded = round(r, 3)  # 保留三位小数
-                error = abs(r_rounded - target) / target
-                if error <= precision:
-                    # 确定电阻的来源系列
-                    r_original = next((key for key in resistor_to_series if abs(key - r) < 1e-6), None)
-                    series_source = resistor_to_series.get(r_original, "未知")
-                    results.append(([r_rounded], r_rounded, "单个电阻", series_source))
-            
-            # 遍历两个电阻的所有组合用于串联计算（可以使用所有电阻）
-            for r1, r2 in itertools.combinations(series, 2):
-                r1_rounded = round(r1, 3)  # 保留三位小数
-                r2_rounded = round(r2, 3)  # 保留三位小数
-                
-                # 串联计算
-                series_value = r1_rounded + r2_rounded
-                series_value_rounded = round(series_value, 3)  # 保留三位小数
-                error_series = abs(series_value_rounded - target) / target
-                if error_series <= precision:
-                    # 确定电阻的来源系列（取较高精度的系列）
-                    r1_original = next((key for key in resistor_to_series if abs(key - r1) < 1e-6), None)
-                    r2_original = next((key for key in resistor_to_series if abs(key - r2) < 1e-6), None)
-                    series1 = resistor_to_series.get(r1_original, "未知")
-                    series2 = resistor_to_series.get(r2_original, "未知")
-                    
-                    # 系列优先级: 自定义 > E6 > E12 > E24 > E96 > 未知
-                    series_priority = {"自定义": 5, "E6": 4, "E12": 3, "E24": 2, "E96": 1, "未知": 0}
-                    series_source = series1 if series_priority[series1] > series_priority[series2] else series2
-                    results.append(([r1_rounded, r2_rounded], series_value_rounded, "串联", series_source))
-            
-            # 遍历两个电阻的所有组合用于并联计算（只使用<=1000Ω的电阻）
-            parallel_series = [r for r in series if r <= 1000]
-            for r1, r2 in itertools.combinations(parallel_series, 2):
-                r1_rounded = round(r1, 3)  # 保留三位小数
-                r2_rounded = round(r2, 3)  # 保留三位小数
-                
-                # 并联计算 - 已经过滤了<=1000的电阻值
-                if r1_rounded != 0 and r2_rounded != 0:
-                    parallel_value = 1 / (1 / r1_rounded + 1 / r2_rounded)
-                    parallel_value_rounded = round(parallel_value, 3)  # 保留三位小数
-                    error_parallel = abs(parallel_value_rounded - target) / target
-                    if error_parallel <= precision:
-                        # 确定电阻的来源系列（取较高精度的系列）
-                        r1_original = next((key for key in resistor_to_series if abs(key - r1) < 1e-6), None)
-                        r2_original = next((key for key in resistor_to_series if abs(key - r2) < 1e-6), None)
-                        series1 = resistor_to_series.get(r1_original, "未知")
-                        series2 = resistor_to_series.get(r2_original, "未知")
-                        
-                        # 系列优先级: 自定义 > E6 > E12 > E24 > E96 > 未知
-                        series_priority = {"自定义": 5, "E6": 4, "E12": 3, "E24": 2, "E96": 1, "未知": 0}
-                        series_source = series1 if series_priority[series1] > series_priority[series2] else series2
-                        results.append(([r1_rounded, r2_rounded], parallel_value_rounded, "并联", series_source))
-            
-            return results
-        
-        # 使用构建的电阻值列表进行计算
-        results = calculate_combinations(target, precision, calculation_series)
-        
-        if results:
-            # 按照系列来源分组结果
-            results_by_series = {}
-            total_count = 0
-            for combination, value, method, series_source in results:
-                if series_source not in results_by_series:
-                    results_by_series[series_source] = []
-                # 使用排序后的组合作为键, 避免重复
-                sorted_combination = sorted(combination)
-                result_tuple = (sorted_combination, value, method)
-                if result_tuple not in results_by_series[series_source]:
-                    results_by_series[series_source].append(result_tuple)
-                    total_count += 1
-            
-            # 按照系列优先级排序输出
-            series_order = ["自定义", "E6", "E12", "E24", "E96", "未知"]
-            ordered_series = sorted(results_by_series.keys(), key=lambda x: series_order.index(x) if x in series_order else len(series_order))
-            
-            # 构建输出文本
-            result_text = f"目标值: {target} kΩ, 精度 ±{precision * 100:.2f}%\n\n"
-            result_text += f"共找到 {total_count} 组替代方案:\n\n"
-            
-            for series_source in ordered_series:
-                series_results = results_by_series[series_source]
-                if series_results:
-                    result_text += f"{series_source}系列: \n"
-                    for combination, value, method in series_results:
-                        result_text += f"{method}：{combination} → {value:.3f} kΩ\n"
-                    result_text += "\n"
-            
-            # 移除最后一个空行
-            if result_text.endswith("\n\n"):
-                result_text = result_text[:-2]
-            
-            return result_text, total_count
-        
-        return f"目标值：{target} kΩ, 精度 ±{precision * 100:.2f}%\n\n未找到合适的电阻组合。", 0
-    
-    def show_about_info(self):
-        """显示程序相关信息、版本和作者"""
-        about_info = """
-DCDC电压输出设计+元件替代降本工具
-版本: 1.0
-作者: 谭树杰
+                cols = (
+                    ("idx", "col_idx", 40, "center"), ("k_act", "col_k_act", 92, "center"),
+                    ("err_pct", "col_err_pct", 84, "center"), ("count", "col_count", 52, "center"),
+                    ("r1", "col_r1", 210, "w"), ("r2", "col_r2", 180, "w"),
+                )
+        else:
+            cols = (
+                ("idx", "col_idx", 42, "center"), ("actual", "col_actual_r", 100, "center"),
+                ("delta", "col_delta_r", 92, "center"), ("err_pct", "col_err_pct", 86, "center"),
+                ("method", "col_method", 90, "center"), ("series", "col_series", 92, "center"),
+                ("parts", "col_parts", 180, "w"),
+            )
+        self.tree.configure(columns=[c[0] for c in cols])
+        for cid, key, w, anc in cols:
+            self.tree.heading(cid, text=tr(self.lang, key))
+            self.tree.column(cid, width=w, minwidth=min(w, 36), anchor=anc, stretch=(cid in ("parts", "r1")))
 
-DCDC分压电路计算功能：
-- 根据输出电压和反馈电压计算所需的电阻组合
-- 自带E6、E12、E24、E96电阻系列
-- 支持自定义电阻值
-- RB电阻优选固定值序列, 可由自定义电阻加入
-- 动态误差调整, 优化E96系列计算
-- 替代元器件反推功能, 通过两颗其他值的元器件拼出目标数值
+    def _populate_rows(self, rows: Sequence[Dict], keep_sel: bool = False) -> None:
+        sel_idx = self._sel_index() if keep_sel else None
+        for rid in self.tree.get_children():
+            self.tree.delete(rid)
 
-使用说明：
-1. 设置输出电压和反馈电压
-2. 选择要使用的电阻系列
-3. 设置允许的误差范围
-4. 点击开始计算获取结果
+        mode = self.current_mode
+        for i, r in enumerate(rows):
+            stripe = "odd" if i % 2 else "even"
+            if mode == "dcdc":
+                ep = r["error_percent"]
+                etag = "err_zero" if abs(r["error_mv"]) < 0.001 else ("err_over" if ep > 0 else "err_under")
+                vals = (
+                    i + 1, f"{r['actual_vout']:.4f}", f"{r['error_mv']:+.2f}", f"{ep:+.3f}%",
+                    format_num(r["rt"]), format_num(r["rb"]), tr_method(self.lang, r["method"]),
+                    fmt_expr(r["resistors"], r["method"]),
+                )
+            elif mode == "dis":
+                tgt = self.last_params["target"]
+                delta = r["total"] - tgt
+                etag = "err_zero" if r["error"] < 1e-6 else ("err_over" if delta > 0 else "err_under")
+                vals = (
+                    i + 1, format_num(r["total"]), f"{delta:+.4f}", f"{r['error']*100:.3f}%",
+                    tr_method(self.lang, r["method"]), fmt_expr(r["resistors"], r["method"]),
+                )
+            elif mode == "k":
+                etag = "err_zero" if r["error"] < 1e-6 else "err_over"
+                if self.last_meta.get("k_mode") == "basic":
+                    vals = (
+                        i + 1, f"{r['k_target']:.4f}", f"{r['k_actual']:.5f}", f"{r['error']*100:.3f}%",
+                        format_num(r["r1"]), format_num(r["r2"]), tr(self.lang, "tag_direct" if r["direct"] else "tag_calc"),
+                    )
+                else:
+                    cnt = r["r1_way"]["count"] + r["r2_way"]["count"]
+                    vals = (
+                        i + 1, f"{r['k_actual']:.5f}", f"{r['error']*100:.3f}%", cnt,
+                        fmt_expr(r["r1_way"]["parts"], r["r1_way"]["method"]),
+                        fmt_expr(r["r2_way"]["parts"], r["r2_way"]["method"]),
+                    )
+            else:
+                tgt = self.last_params["target"]
+                delta = r["value"] - tgt
+                ep = (delta / tgt) * 100.0
+                etag = "err_zero" if abs(delta) < 1e-6 else ("err_over" if delta > 0 else "err_under")
+                rvals = [v for v, _ in r["resistors"]]
+                tags = "+".join(dict.fromkeys(r["series_tags"]))
+                vals = (
+                    i + 1, format_num(r["value"]), f"{delta:+.4f}", f"{ep:+.3f}%",
+                    tr_method(self.lang, r["method"]), tags, fmt_expr(rvals, r["method"]),
+                )
+            self.tree.insert("", "end", iid=str(i), values=vals, tags=(stripe, etag))
 
-元器件拆解功能：
-1. 在元件拆解功能区输入目标电阻值
-2. 设置允许的误差范围
-3. 点击计算替代方案获取结果
-        """
-        messagebox.showinfo("关于", about_info)
+        if sel_idx is not None and 0 <= sel_idx < len(rows):
+            self.tree.selection_set(str(sel_idx))
+            self._show_detail(sel_idx)
 
-class WinGUI(Tk):
-    def __init__(self):
-        super().__init__()
-        self.__win()
-        self.tk_label_frame_元器件设置区 = self.__tk_label_frame_元器件设置区(self)
-        self.tk_input_自定义元件值输入框 = self.__tk_input_自定义元件值输入框( self.tk_label_frame_元器件设置区) 
-        self.tk_label_启用哪些库 = self.__tk_label_启用哪些库( self.tk_label_frame_元器件设置区) 
-        self.tk_check_button_是否启用E6 = self.__tk_check_button_是否启用E6( self.tk_label_frame_元器件设置区) 
-        self.tk_check_button_是否启用E12 = self.__tk_check_button_是否启用E12( self.tk_label_frame_元器件设置区) 
-        self.tk_check_button_是否启用E24 = self.__tk_check_button_是否启用E24( self.tk_label_frame_元器件设置区) 
-        self.tk_check_button_是否启用E96 = self.__tk_check_button_是否启用E96( self.tk_label_frame_元器件设置区) 
-        self.tk_check_button_是否启用自定义 = self.__tk_check_button_是否启用自定义( self.tk_label_frame_元器件设置区) 
-        self.tk_label_提示 = self.__tk_label_提示(self)
-        self.tk_label_frame_计算参数设置区 = self.__tk_label_frame_计算参数设置区(self)
-        self.tk_label_输出电压 = self.__tk_label_输出电压( self.tk_label_frame_计算参数设置区) 
-        self.tk_input_VOUT电压输入设置 = self.__tk_input_VOUT电压输入设置( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_快速输入VOUT_1_0 = self.__tk_button_快速输入VOUT_1_0( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_快速输入VOUT_1_2 = self.__tk_button_快速输入VOUT_1_2( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_快速输入VOUT_1_8 = self.__tk_button_快速输入VOUT_1_8( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_快速输入VOUT_3_3 = self.__tk_button_快速输入VOUT_3_3( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_快速输入VOUT_5_0 = self.__tk_button_快速输入VOUT_5_0( self.tk_label_frame_计算参数设置区) 
-        self.tk_label_基准VFB = self.__tk_label_基准VFB( self.tk_label_frame_计算参数设置区) 
-        self.tk_input_VFB电压输入 = self.__tk_input_VFB电压输入( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_快速输入VFB_0_6 = self.__tk_button_快速输入VFB_0_6( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_快速输入VFB_0_8 = self.__tk_button_快速输入VFB_0_8( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_快速输入VFB_1_0 = self.__tk_button_快速输入VFB_1_0( self.tk_label_frame_计算参数设置区) 
-        self.tk_label_输出误差 = self.__tk_label_输出误差( self.tk_label_frame_计算参数设置区) 
-        self.tk_input_精度误差输入 = self.__tk_input_精度误差输入( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_误差输入0_1 = self.__tk_button_误差输入0_1( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_误差输入1 = self.__tk_button_误差输入1( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_误差输入2 = self.__tk_button_误差输入2( self.tk_label_frame_计算参数设置区) 
-        self.tk_button_开始计算 = self.__tk_button_开始计算(self)
-        self.tk_label_frame_参数示意区 = self.__tk_label_frame_参数示意区(self)
-        self.tk_label_RT示意图 = self.__tk_label_RT示意图( self.tk_label_frame_参数示意区) 
-        self.tk_canvas_RT = self.__tk_canvas_RT( self.tk_label_frame_参数示意区) 
-        self.tk_canvas_RB = self.__tk_canvas_RB( self.tk_label_frame_参数示意区) 
-        self.tk_label_RB示意图 = self.__tk_label_RB示意图( self.tk_label_frame_参数示意区) 
-        self.tk_label_输出电压示意图 = self.__tk_label_输出电压示意图( self.tk_label_frame_参数示意区) 
-        self.tk_label_GND示意图 = self.__tk_label_GND示意图( self.tk_label_frame_参数示意区) 
-        self.tk_label_VFB示意图 = self.__tk_label_VFB示意图( self.tk_label_frame_参数示意区) 
-        self.tk_canvas_横线 = self.__tk_canvas_横线( self.tk_label_frame_参数示意区) 
-        self.tk_canvas_竖线 = self.__tk_canvas_竖线( self.tk_label_frame_参数示意区) 
-        self.tk_label_frame_拆解单个元件值功能区 = self.__tk_label_frame_拆解单个元件值功能区(self)
-        self.tk_label_待分解的单个阻值 = self.__tk_label_待分解的单个阻值( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_input_待拆解元件值输入 = self.__tk_input_待拆解元件值输入( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_label_电阻单位 = self.__tk_label_电阻单位( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_label_拆解精度 = self.__tk_label_拆解精度( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_input_待拆解元件精度输入 = self.__tk_input_待拆解元件精度输入( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_button_拆解计算精度1 = self.__tk_button_拆解计算精度1( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_button_开始拆解计算 = self.__tk_button_开始拆解计算( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_button_拆解计算精度2 = self.__tk_button_拆解计算精度2( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_button_拆解计算精度5 = self.__tk_button_拆解计算精度5( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_label_精度单位 = self.__tk_label_精度单位( self.tk_label_frame_拆解单个元件值功能区) 
-        self.tk_button_程序说明 = self.__tk_button_程序说明(self)
-    def __win(self):
-        self.title("DCDC设计&元件替代计算工具_2025.1.22")
-        # 设置窗口大小、居中
-        width = 800
-        height = 600
-        screenwidth = self.winfo_screenwidth()
-        screenheight = self.winfo_screenheight()
-        geometry = '%dx%d+%d+%d' % (width, height, (screenwidth - width) / 2, (screenheight - height) / 2)
-        self.geometry(geometry)
-        
-        self.resizable(width=False, height=False)
-        
-    def scrollbar_autohide(self,vbar, hbar, widget):
-        """自动隐藏滚动条"""
-        def show():
-            if vbar: vbar.lift(widget)
-            if hbar: hbar.lift(widget)
-        def hide():
-            if vbar: vbar.lower(widget)
-            if hbar: hbar.lower(widget)
-        hide()
-        widget.bind("<Enter>", lambda e: show())
-        if vbar: vbar.bind("<Enter>", lambda e: show())
-        if vbar: vbar.bind("<Leave>", lambda e: hide())
-        if hbar: hbar.bind("<Enter>", lambda e: show())
-        if hbar: hbar.bind("<Leave>", lambda e: hide())
-        widget.bind("<Leave>", lambda e: hide())
-    
-    def v_scrollbar(self,vbar, widget, x, y, w, h, pw, ph):
-        widget.configure(yscrollcommand=vbar.set)
-        vbar.config(command=widget.yview)
-        vbar.place(relx=(w + x) / pw, rely=y / ph, relheight=h / ph, anchor='ne')
-    def h_scrollbar(self,hbar, widget, x, y, w, h, pw, ph):
-        widget.configure(xscrollcommand=hbar.set)
-        hbar.config(command=widget.xview)
-        hbar.place(relx=x / pw, rely=(y + h) / ph, relwidth=w / pw, anchor='sw')
-    def create_bar(self,master, widget,is_vbar,is_hbar, x, y, w, h, pw, ph):
-        vbar, hbar = None, None
-        if is_vbar:
-            vbar = Scrollbar(master)
-            self.v_scrollbar(vbar, widget, x, y, w, h, pw, ph)
-        if is_hbar:
-            hbar = Scrollbar(master, orient="horizontal")
-            self.h_scrollbar(hbar, widget, x, y, w, h, pw, ph)
-        self.scrollbar_autohide(vbar, hbar, widget)
-    def __tk_label_frame_元器件设置区(self,parent):
-        frame = LabelFrame(parent,text="元器件范围",)
-        frame.place(x=20, y=30, width=475, height=120)
-        return frame
-    def __tk_input_自定义元件值输入框(self,parent):
-        ipt = Entry(parent, )
-        ipt.insert(0, "10,47,100")  # 预填入示例值
-        ipt.place(x=114, y=10, width=340, height=30)
-        return ipt
-    def __tk_label_启用哪些库(self,parent):
-        label = Label(parent,text="启用系列: ",anchor="center", )
-        label.place(x=43, y=55, width=62, height=30)
-        return label
-    def __tk_check_button_是否启用E6(self,parent):
-        # 创建变量并设置初始值为1（选中）
-        var = IntVar(value=1)
-        cb = Checkbutton(parent,text="E6系列", variable=var)
-        cb.place(x=111, y=55, width=61, height=30)
-        # 保存变量引用
-        cb.var = var
-        return cb
-    def __tk_check_button_是否启用E12(self,parent):
-        # 创建变量并设置初始值为0（未选中）
-        var = IntVar(value=0)
-        cb = Checkbutton(parent,text="E12系列", variable=var)
-        cb.place(x=195, y=55, width=70, height=30)
-        # 保存变量引用
-        cb.var = var
-        return cb
-    def __tk_check_button_是否启用E24(self,parent):
-        # 创建变量并设置初始值为0（未选中）
-        var = IntVar(value=0)
-        cb = Checkbutton(parent,text="E24系列", variable=var)
-        cb.place(x=290, y=55, width=70, height=30)
-        # 保存变量引用
-        cb.var = var
-        return cb
-    def __tk_check_button_是否启用E96(self,parent):
-        # 创建变量并设置初始值为0（未选中）
-        var = IntVar(value=0)
-        cb = Checkbutton(parent,text="E96系列", variable=var)
-        cb.place(x=384, y=55, width=70, height=30)
-        # 保存变量引用
-        cb.var = var
-        return cb
-    def __tk_check_button_是否启用自定义(self,parent):
-        # 创建变量并设置初始值为1（选中）
-        var = IntVar(value=1)
-        cb = Checkbutton(parent,text="自定义元件值: ", variable=var)
-        cb.place(x=2, y=10, width=110, height=30)
-        # 保存变量引用
-        cb.var = var
-        return cb
-    def __tk_label_提示(self,parent):
-        # 删除输入格式提示标签, 直接返回None
-        return None
-    def __tk_label_frame_计算参数设置区(self,parent):
-        frame = LabelFrame(parent,text="设定条件",)
-        frame.place(x=20, y=158, width=381, height=325)
-        return frame
-    def __tk_label_输出电压(self,parent):
-        label = Label(parent,text="VOUT:",anchor="center", )
-        label.place(x=20, y=20, width=50, height=30)
-        return label
-    def __tk_input_VOUT电压输入设置(self,parent):
-        ipt = Entry(parent, )
-        ipt.place(x=80, y=20, width=289, height=30)
-        return ipt
-    def __tk_button_快速输入VOUT_1_0(self,parent):
-        btn = Button(parent, text="1.0V", takefocus=False,)
-        btn.place(x=80, y=60, width=50, height=30)
-        return btn
-    def __tk_button_快速输入VOUT_1_2(self,parent):
-        btn = Button(parent, text="1.2V", takefocus=False,)
-        btn.place(x=140, y=60, width=50, height=30)
-        return btn
-    def __tk_button_快速输入VOUT_1_8(self,parent):
-        btn = Button(parent, text="1.8V", takefocus=False,)
-        btn.place(x=200, y=60, width=50, height=30)
-        return btn
-    def __tk_button_快速输入VOUT_3_3(self,parent):
-        btn = Button(parent, text="3.3V", takefocus=False,)
-        btn.place(x=260, y=60, width=50, height=30)  # 调整y坐标为60, 与其他按钮对齐
-        return btn
-    def __tk_button_快速输入VOUT_5_0(self,parent):
-        btn = Button(parent, text="5.0V", takefocus=False,)
-        btn.place(x=320, y=60, width=50, height=30)  # 调整y坐标为60, 与其他按钮对齐
-        return btn
-    def __tk_label_基准VFB(self,parent):
-        label = Label(parent,text="VFB:",anchor="center", )
-        label.place(x=20, y=110, width=50, height=30)
-        return label
-    def __tk_input_VFB电压输入(self,parent):
-        ipt = Entry(parent, )
-        ipt.place(x=80, y=110, width=195, height=30)
-        return ipt
-    def __tk_button_快速输入VFB_0_6(self,parent):
-        btn = Button(parent, text="0.6V", takefocus=False,)
-        btn.place(x=80, y=150, width=50, height=30)
-        return btn
-    def __tk_button_快速输入VFB_0_8(self,parent):
-        btn = Button(parent, text="0.8V", takefocus=False,)
-        btn.place(x=155, y=150, width=50, height=30)
-        return btn
-    def __tk_button_快速输入VFB_1_0(self,parent):
-        btn = Button(parent, text="1.0V", takefocus=False,)
-        btn.place(x=225, y=150, width=50, height=30)
-        return btn
-    def __tk_label_输出误差(self,parent):
-        label = Label(parent,text="误差:",anchor="center", )
-        label.place(x=20, y=210, width=50, height=30)
-        return label
-    def __tk_input_精度误差输入(self,parent):
-        ipt = Entry(parent, )
-        ipt.place(x=80, y=210, width=195, height=30)
-        return ipt
-    def __tk_button_误差输入0_1(self,parent):
-        btn = Button(parent, text="0.1%", takefocus=False,)
-        btn.place(x=85, y=250, width=50, height=30)
-        return btn
-    def __tk_button_误差输入1(self,parent):
-        btn = Button(parent, text="1%", takefocus=False,)
-        btn.place(x=155, y=250, width=50, height=30)
-        return btn
-    def __tk_button_误差输入2(self,parent):
-        btn = Button(parent, text="2%", takefocus=False,)
-        btn.place(x=225, y=250, width=50, height=30)
-        return btn
-    def __tk_button_开始计算(self,parent):
-        btn = Button(parent, text="==开始计算==", takefocus=False, style="Green.TButton")
-        btn.place(x=115, y=505, width=166, height=55)
-        return btn
-    def __tk_label_RT示意图(self,parent):
-        label = Label(parent,text="<-RT",anchor="center", )
-        label.place(x=130, y=35, width=50, height=30)
-        return label
-    def __tk_canvas_RT(self,parent):
-        canvas = Canvas(parent,bg="#aaa")
-        canvas.place(x=82, y=0, width=48, height=100)
-        return canvas
-    def __tk_canvas_RB(self,parent):
-        canvas = Canvas(parent,bg="#aaa")
-        canvas.place(x=82, y=118, width=48, height=100)
-        return canvas
-    def __tk_label_RB示意图(self,parent):
-        label = Label(parent,text="<-RB",anchor="center", )
-        label.place(x=130, y=150, width=50, height=30)
-        return label
-    def __tk_label_输出电压示意图(self,parent):
-        label = Label(parent,text="--Vout电压",anchor="center", )
-        label.place(x=130, y=0, width=65, height=30)
-        return label
-    def __tk_label_GND示意图(self,parent):
-        label = Label(parent,text="--GND",anchor="center", )
-        label.place(x=130, y=200, width=50, height=30)
-        return label
-    def __tk_label_VFB示意图(self,parent):
-        label = Label(parent,text="VFB电压--",anchor="center", )
-        label.place(x=14, y=86, width=60, height=30)
-        return label
-    def __tk_label_frame_参数示意区(self,parent):
-        frame = LabelFrame(parent,text="参数示意区",)
-        frame.place(x=535, y=19, width=220, height=260)
-        return frame
-    def __tk_canvas_横线(self,parent):
-        canvas = Canvas(parent,bg="#aaa")
-        canvas.place(x=8, y=108, width=100, height=5)
-        return canvas
-    def __tk_canvas_竖线(self,parent):
-        canvas = Canvas(parent,bg="#aaa")
-        canvas.place(x=104, y=98, width=5, height=22)
-        return canvas
-    def __tk_label_frame_拆解单个元件值功能区(self,parent):
-        frame = LabelFrame(parent,text="替代电阻计算功能",)
-        frame.place(x=416, y=299, width=360, height=290)
-        return frame
-    def __tk_label_待分解的单个阻值(self,parent):
-        label = Label(parent,text="电阻值:",anchor="center", )
-        label.place(x=30, y=19, width=50, height=30)
-        return label
-    def __tk_input_待拆解元件值输入(self,parent):
-        ipt = Entry(parent, )
-        ipt.place(x=112, y=18, width=150, height=30)
-        return ipt
-    def __tk_label_电阻单位(self,parent):
-        label = Label(parent,text="kΩ",anchor="center", )
-        label.place(x=275, y=20, width=50, height=30)
-        return label
-    def __tk_label_拆解精度(self,parent):
-        label = Label(parent,text="精度:",anchor="center", )
-        label.place(x=29, y=86, width=50, height=30)
-        return label
-    def __tk_input_待拆解元件精度输入(self,parent):
-        ipt = Entry(parent, )
-        ipt.place(x=112, y=87, width=150, height=30)
-        return ipt
-    def __tk_button_拆解计算精度1(self,parent):
-        btn = Button(parent, text="±1%", takefocus=False,)
-        btn.place(x=115, y=135, width=50, height=30)
-        return btn
-    def __tk_button_开始拆解计算(self,parent):
-        btn = Button(parent, text="替代方案", takefocus=False,)
-        btn.place(x=139, y=188, width=89, height=46)
-        return btn
-    def __tk_button_拆解计算精度2(self,parent):
-        btn = Button(parent, text="±2%", takefocus=False,)
-        btn.place(x=177, y=135, width=50, height=30)
-        return btn
-    def __tk_button_拆解计算精度5(self,parent):
-        btn = Button(parent, text="±5%", takefocus=False,)
-        btn.place(x=240, y=135, width=50, height=30)
-        return btn
-    def __tk_label_精度单位(self,parent):
-        label = Label(parent,text="%",anchor="center", )
-        label.place(x=275, y=89, width=50, height=30)
-        return label
-    def __tk_button_程序说明(self,parent):
-        btn = Button(parent, text="关于", takefocus=False,)
-        btn.place(x=23, y=547, width=50, height=30)
-        return btn
+    def _update_kpis(self) -> None:
+        self.var_kpi_total.set(str(self.last_meta.get("total_found", len(self.last_results))))
+        if not self.last_results:
+            self.var_kpi_err.set("—")
+            self.var_kpi_pick.set("—")
+            return
+        b = self.last_results[0]
+        m = self.current_mode
+        if m == "dcdc":
+            self.var_kpi_err.set(f"{b['error_percent']:+.3f}%")
+            self.var_kpi_pick.set(f"RT {format_num(b['rt'], 2)} / RB {format_num(b['rb'], 2)} kΩ")
+        elif m == "dis":
+            self.var_kpi_err.set(f"{b['error']*100:.3f}%")
+            self.var_kpi_pick.set(fmt_expr(b["resistors"], b["method"]))
+        elif m == "k":
+            self.var_kpi_err.set(f"{b['error']*100:.3f}%")
+            self.var_kpi_pick.set(f"{format_num(b['r1'], 2)} / {format_num(b['r2'], 2)} kΩ")
+        else:
+            tgt = self.last_params["target"]
+            self.var_kpi_err.set(f"{(b['value']-tgt)/tgt*100:+.3f}%")
+            self.var_kpi_pick.set(fmt_expr([v for v, _ in b["resistors"]], b["method"]))
 
-class Win(WinGUI):
-    def __init__(self, controller):
-        self.ctl = controller
-        super().__init__()
-        self.__event_bind()
-        self.__style_config()
-        self.ctl.init(self)
-    
-    def __event_bind(self):
-        pass
-    
-    def __style_config(self):
-        # 创建样式, 为开始按钮添加浅绿色背景
-        style = Style()
-        style.configure("Green.TButton", background="#90EE90")
+    def _sel_index(self) -> Optional[int]:
+        sel = self.tree.selection()
+        if not sel:
+            return None
+        try:
+            return int(sel[0])
+        except ValueError:
+            return None
+
+    def _on_select(self, _e=None) -> None:
+        idx = self._sel_index()
+        if idx is not None and 0 <= idx < len(self.last_results):
+            self._show_detail(idx)
+
+    def _show_detail(self, idx: int) -> None:
+        r = self.last_results[idx]
+        m = self.current_mode
+        acc, _ = self._mode_accent(m)
+
+        if m == "dcdc":
+            expr = fmt_expr(r["resistors"], r["method"])
+            self._set_detail(tr(
+                self.lang, "detail_dcdc", idx=idx + 1, method=tr_method(self.lang, r["method"]),
+                count=r["resistor_count"], vout=f"{r['actual_vout']:.4f}", target=self.last_params["vout"],
+                err_mv=r["error_mv"], err_pct=r["error_percent"], rt=format_num(r["rt"]),
+                expr=expr, rb=format_num(r["rb"]), ratio=r["rt"] / r["rb"],
+            ))
+            self.schematic.show_divider(
+                top_lbl=f"{r['actual_vout']:.3f} V", mid_lbl=f"{self.last_params['vfb']:.2f} V", bot_lbl="GND",
+                r1_name="RT", r1_val=f"{format_num(r['rt'])} kΩ", r1_expr=expr if r["method"] != "单颗" else "",
+                r2_name="RB", r2_val=f"{format_num(r['rb'])} kΩ", r2_expr="",
+                footer=f"ΔV = {r['error_mv']:+.2f} mV ({r['error_percent']:+.3f}%)", accent=acc,
+            )
+        elif m == "dis":
+            tgt = self.last_params["target"]
+            delta = r["total"] - tgt
+            expr = fmt_expr(r["resistors"], r["method"])
+            self._set_detail(tr(
+                self.lang, "detail_dis", idx=idx + 1, method=tr_method(self.lang, r["method"]),
+                target=format_num(tgt), actual=format_num(r["total"]), delta=delta,
+                err_pct=r["error"] * 100.0, expr=expr,
+            ))
+            self.schematic.show_network(f"R_eq = {format_num(r['total'])} kΩ", f"{r['error']*100:.3f}%", r["method"], r["resistors"], acc)
+        elif m == "k":
+            if self.last_meta.get("k_mode") == "basic":
+                self._set_detail(tr(
+                    self.lang, "detail_k_basic", idx=idx + 1,
+                    direct=tr(self.lang, "tag_direct" if r["direct"] else "tag_calc"),
+                    k_tgt=r["k_target"], k_act=r["k_actual"], err_pct=r["error"] * 100.0,
+                    r1=format_num(r["r1"]), r2=format_num(r["r2"]),
+                ))
+                self.schematic.show_divider(
+                    top_lbl="VIN", mid_lbl="VOUT", bot_lbl="GND",
+                    r1_name="R1", r1_val=f"{format_num(r['r1'])} kΩ", r1_expr="",
+                    r2_name="R2", r2_val=f"{format_num(r['r2'])} kΩ", r2_expr="",
+                    footer=f"K = R1/R2 = {r['k_actual']:.5f} ({r['error']*100:.3f}%)", accent=acc,
+                )
+            else:
+                e1 = fmt_expr(r["r1_way"]["parts"], r["r1_way"]["method"])
+                e2 = fmt_expr(r["r2_way"]["parts"], r["r2_way"]["method"])
+                self._set_detail(tr(
+                    self.lang, "detail_k_adv", idx=idx + 1,
+                    count=r["r1_way"]["count"] + r["r2_way"]["count"],
+                    k_act=r["k_actual"], err_pct=r["error"] * 100.0,
+                    r1=format_num(r["r1"]), m1=tr_method(self.lang, r["r1_way"]["method"]), e1=e1,
+                    r2=format_num(r["r2"]), m2=tr_method(self.lang, r["r2_way"]["method"]), e2=e2,
+                ))
+                self.schematic.show_divider(
+                    top_lbl="VIN", mid_lbl="VOUT", bot_lbl="GND",
+                    r1_name="R1", r1_val=f"{format_num(r['r1'])} kΩ", r1_expr=e1 if r["r1_way"]["count"] > 1 else "",
+                    r2_name="R2", r2_val=f"{format_num(r['r2'])} kΩ", r2_expr=e2 if r["r2_way"]["count"] > 1 else "",
+                    footer=f"K = {r['k_actual']:.5f} ({r['error']*100:.3f}%)", accent=acc,
+                )
+        else:
+            tgt = self.last_params["target"]
+            delta = r["value"] - tgt
+            rvals = [v for v, _ in r["resistors"]]
+            tags = "+".join(dict.fromkeys(r["series_tags"]))
+            expr = fmt_expr(rvals, r["method"])
+            self._set_detail(tr(
+                self.lang, "detail_rev", idx=idx + 1, method=tr_method(self.lang, r["method"]),
+                tags=tags, target=format_num(tgt), actual=format_num(r["value"]),
+                delta=delta, err_pct=(delta / tgt) * 100.0, expr=expr,
+            ))
+            self.schematic.show_network(f"R_eq = {format_num(r['value'])} kΩ", f"{(delta/tgt)*100:+.3f}%", r["method"], rvals, acc)
+
+    def _set_detail(self, text: str) -> None:
+        self.txt_detail.configure(state="normal")
+        self.txt_detail.delete("1.0", "end")
+        self.txt_detail.insert("1.0", text)
+        self.txt_detail.configure(state="disabled")
+
+    # -------------------------------------------------------------------------
+    # Actions
+    # -------------------------------------------------------------------------
+
+    def copy_selected(self) -> None:
+        text = self.txt_detail.get("1.0", "end").strip()
+        if not text:
+            self.var_status.set(tr(self.lang, "msg_nothing_copy"))
+            return
+        self.clipboard_clear()
+        self.clipboard_append(text)
+        self.var_status.set(tr(self.lang, "msg_copied"))
+
+    def copy_all(self) -> None:
+        if not self.last_results:
+            self.var_status.set(tr(self.lang, "msg_nothing_copy"))
+            return
+        report = format_export(self.current_mode, self.lang, self.last_results, self.last_meta, self.last_params)
+        self.clipboard_clear()
+        self.clipboard_append(report)
+        self.var_status.set(tr(self.lang, "msg_copied"))
+
+    def export_results(self) -> None:
+        if not self.last_results:
+            messagebox.showinfo(tr(self.lang, "info_title"), tr(self.lang, "msg_export_empty"))
+            return
+        path = filedialog.asksaveasfilename(
+            title=tr(self.lang, "btn_export"), defaultextension=".txt",
+            initialfile=f"hw_calc_{self.current_mode}.txt",
+            filetypes=[("Text Files", "*.txt"), ("All Files", "*.*")],
+        )
+        if not path:
+            return
+        report = format_export(self.current_mode, self.lang, self.last_results, self.last_meta, self.last_params)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(report)
+        self.var_status.set(tr(self.lang, "msg_exported", path=path))
+
+    def clear_results(self) -> None:
+        self.last_results = []
+        self.last_meta = {}
+        self._config_columns(self.current_mode)
+        for rid in self.tree.get_children():
+            self.tree.delete(rid)
+        self.var_kpi_total.set("—")
+        self.var_kpi_err.set("—")
+        self.var_kpi_pick.set("—")
+        self.schematic.show_idle("sch_idle_dcdc" if self.current_mode == "dcdc" else "sch_idle_generic")
+        self._set_detail(tr(self.lang, f"note_{self.current_mode}"))
+        self.var_status.set(tr(self.lang, "msg_ready"))
+
+    def show_about(self) -> None:
+        messagebox.showinfo(tr(self.lang, "about_title"), tr(self.lang, "about_body"))
+
+
+# Backward-compatible aliases
+Win = DCDCResistorApp = DCDCDesignerApp
+AppController = DCDCDesignerApp
+
+
+def main() -> None:
+    app = DCDCDesignerApp(initial_lang="zh")
+    app.mainloop()
+
 
 if __name__ == "__main__":
-    # 创建控制器
-    controller = AppController()
-    # 创建窗口
-    win = Win(controller)
-    # 运行主循环
-    win.mainloop()
+    main()

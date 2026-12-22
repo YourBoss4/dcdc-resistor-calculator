@@ -29,8 +29,10 @@ DCDC Power Supply Voltage Divider Resistor Calculator (V0.2)
 
 
 import itertools
+import os
+import unicodedata
 
-# 基础E6值 / Base E6 values
+# DCDC 分压专用 E6 基值（刻意不含 1.5，详见 docs/DESIGN_DECISIONS.md）/ DCDC E6 base (intentionally omits 1.5)
 E6_BASE = [1.0, 2.2, 3.3, 4.7, 6.8]
 
 # RB固定序列值 (kΩ) / RB fixed sequence values (kΩ)
@@ -39,17 +41,44 @@ RB_VALUES = [4.7, 10, 22, 47, 100]
 # 常用电阻值 (kΩ),优先级较高 / Common resistor values (kΩ) with higher priority
 COMMON_RESISTORS = [10, 47, 100]
 
+# 组合方式双语映射 / Bilingual mapping for combination methods
+METHOD_EN = {
+    "单颗": "Single",
+    "串联": "Series",
+    "并联": "Parallel",
+}
+
+def _display_width(text):
+    """计算字符串在等宽终端中的显示宽度（中文字符占2列）"""
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in str(text))
+
+def _pad(text, width):
+    """按终端显示宽度右补空格"""
+    s = str(text)
+    return s + " " * max(0, width - _display_width(s))
+
+def format_number(num, decimal_places=3):
+    """格式化数字，去掉无效小数点和末尾的0"""
+    formatted = f"{num:.{decimal_places}f}"
+    if '.' in formatted:
+        formatted = formatted.rstrip('0').rstrip('.')
+    return formatted if formatted != "-0" else "0"
+
 # 生成E6系列电阻衍生值 (kΩ) / Generate E6 series resistor derivatives (kΩ)
-def generate_e6_resistors():
+def generate_e6_resistors(custom_e6=None):
     """
     生成E6系列电阻衍生值,范围1kΩ到1MΩ
     Generate E6 series resistor derivatives, range 1kΩ to 1MΩ
     
-    返回:
-        list: E6系列电阻衍生值列表 (kΩ)
-    Return:
-        list: E6 series resistor derivatives list (kΩ)
+    参数/Parameters:
+        custom_e6: 可选的自定义电阻值列表 (kΩ) / Optional custom resistor values list (kΩ)
+    
+    返回/Return:
+        list: E6系列电阻衍生值列表 (kΩ) / E6 series resistor derivatives list (kΩ)
     """
+    if custom_e6 is not None:
+        return sorted(list(set(round(float(r), 3) for r in custom_e6 if r > 0)))
+
     resistors = []
     # 倍率:10^0到10^3,对应1kΩ到1MΩ / Multipliers: 10^0 to 10^3, corresponding to 1kΩ to 1MΩ
     multipliers = [10**i for i in range(4)]  # 0到3,对应1, 10, 100, 1000 / 0 to 3, corresponding to 1, 10, 100, 1000
@@ -78,17 +107,12 @@ def series_resistance(r1, r2):
     计算两个电阻的串联值
     Calculate series resistance of two resistors
     
-    参数:
-        r1: 第一个电阻值 (kΩ)
-    Parameters:
-        r1: First resistor value (kΩ)
-        r2: 第二个电阻值 (kΩ)
-        r2: Second resistor value (kΩ)
+    参数/Parameters:
+        r1: 第一个电阻值 (kΩ) / First resistor value (kΩ)
+        r2: 第二个电阻值 (kΩ) / Second resistor value (kΩ)
     
-    返回:
-        float: 串联后的电阻值 (kΩ)
-    Return:
-        float: Series resistance value (kΩ)
+    返回/Return:
+        float: 串联后的电阻值 (kΩ) / Series resistance value (kΩ)
     """
     return r1 + r2
 
@@ -98,20 +122,16 @@ def parallel_resistance(r1, r2):
     计算两个电阻的并联值,并检查倍率限制
     Calculate parallel resistance of two resistors and check ratio limit
     
-    参数:
-        r1: 第一个电阻值 (kΩ)
-    Parameters:
-        r1: First resistor value (kΩ)
-        r2: 第二个电阻值 (kΩ)
-        r2: Second resistor value (kΩ)
+    参数/Parameters:
+        r1: 第一个电阻值 (kΩ) / First resistor value (kΩ)
+        r2: 第二个电阻值 (kΩ) / Second resistor value (kΩ)
     
-    返回:
+    返回/Return:
         float: 并联后的电阻值 (kΩ),如果倍率超过200倍则返回None
-    Return:
-        float: Parallel resistance value (kΩ), returns None if ratio exceeds 200x
+               Parallel resistance value (kΩ), returns None if ratio exceeds 200x
     """
-    # 检查倍率限制 / Check ratio limit
-    if r1 == 0 or r2 == 0:
+    # 检查有效性和倍率限制 / Check validity and ratio limit
+    if r1 <= 0 or r2 <= 0:
         return None
     
     ratio = max(r1, r2) / min(r1, r2)
@@ -121,25 +141,27 @@ def parallel_resistance(r1, r2):
     return (r1 * r2) / (r1 + r2)
 
 # 生成RT候选值 / Generate RT candidate values
-def generate_rt_candidates():
+def generate_rt_candidates(custom_e6=None):
     """
     生成RT候选值,包括单颗电阻、串联和并联组合
     Generate RT candidate values, including single resistor, series and parallel combinations
     
-    返回:
+    参数/Parameters:
+        custom_e6: 可选的自定义电阻值列表 (kΩ) / Optional custom resistor values list (kΩ)
+    
+    返回/Return:
         list: RT候选值列表,每个元素为 (rt_value, method, resistors)
               其中method为"单颗"、"串联"或"并联",resistors为使用的原始电阻值列表
-    Return:
-        list: RT candidate values list, each element is (rt_value, method, resistors)
+              RT candidate values list, each element is (rt_value, method, resistors)
               where method is "单颗", "串联" or "并联", resistors is the list of original resistor values used
     """
-    e6_resistors = generate_e6_resistors()
+    e6_resistors = generate_e6_resistors(custom_e6)
     candidates = []
     
     # 添加单颗电阻 / Add single resistors
     for r in e6_resistors:
         if 1 <= r <= 1000:  # 确保在1kΩ到1MΩ范围内 / Ensure within 1kΩ to 1MΩ range
-            candidates.append((r, "单颗", [r])) #single
+            candidates.append((r, "单颗", [r]))
     
     # 生成所有可能的电阻对 / Generate all possible resistor pairs
     for r1, r2 in itertools.combinations_with_replacement(e6_resistors, 2):
@@ -173,18 +195,17 @@ def calculate_ideal_k(vout, vfb):
     计算理想k值,k = RT/RB
     Calculate ideal k value, k = RT/RB
     
-    参数:
-        vout: 目标输出电压 (V)
-    Parameters:
-        vout: Target output voltage (V)
-        vfb: 反馈参考电压 (V)
-        vfb: Feedback reference voltage (V)
+    参数/Parameters:
+        vout: 目标输出电压 (V) / Target output voltage (V)
+        vfb: 反馈参考电压 (V) / Feedback reference voltage (V)
     
-    返回:
-        float: 理想k值
-    Return:
-        float: Ideal k value
+    返回/Return:
+        float: 理想k值 / Ideal k value
     """
+    if vfb <= 0:
+        raise ValueError("反馈参考电压 VFB 必须大于 0 / VFB must be greater than 0")
+    if vout <= 0:
+        raise ValueError("目标输出电压 Vout 必须大于 0 / Vout must be greater than 0")
     return (vout / vfb) - 1
 
 # 计算实际输出电压 / Calculate actual output voltage
@@ -193,20 +214,16 @@ def calculate_actual_vout(vfb, rt, rb):
     计算实际输出电压
     Calculate actual output voltage
     
-    参数:
-        vfb: 反馈参考电压 (V)
-    Parameters:
-        vfb: Feedback reference voltage (V)
-        rt: RT电阻值 (kΩ)
-        rt: RT resistor value (kΩ)
-        rb: RB电阻值 (kΩ)
-        rb: RB resistor value (kΩ)
+    参数/Parameters:
+        vfb: 反馈参考电压 (V) / Feedback reference voltage (V)
+        rt: RT电阻值 (kΩ) / RT resistor value (kΩ)
+        rb: RB电阻值 (kΩ) / RB resistor value (kΩ)
     
-    返回:
-        float: 实际输出电压 (V)
-    Return:
-        float: Actual output voltage (V)
+    返回/Return:
+        float: 实际输出电压 (V) / Actual output voltage (V)
     """
+    if rb <= 0:
+        raise ValueError("RB 电阻值必须大于 0 / RB must be greater than 0")
     return vfb * (1 + rt / rb)
 
 # 计算电压误差 / Calculate voltage error
@@ -215,18 +232,15 @@ def calculate_voltage_error(actual_vout, target_vout):
     计算电压误差
     Calculate voltage error
     
-    参数:
-        actual_vout: 实际输出电压 (V)
-    Parameters:
-        actual_vout: Actual output voltage (V)
-        target_vout: 目标输出电压 (V)
-        target_vout: Target output voltage (V)
+    参数/Parameters:
+        actual_vout: 实际输出电压 (V) / Actual output voltage (V)
+        target_vout: 目标输出电压 (V) / Target output voltage (V)
     
-    返回:
-        tuple: (误差值 (mV), 误差百分比 (%))
-    Return:
-        tuple: (Error value (mV), Error percentage (%))
+    返回/Return:
+        tuple: (误差值 (mV), 误差百分比 (%)) / (Error value (mV), Error percentage (%))
     """
+    if target_vout <= 0:
+        raise ValueError("目标输出电压 Vout 必须大于 0 / Vout must be greater than 0")
     error = actual_vout - target_vout
     error_mv = error * 1000
     error_percent = (error / target_vout) * 100
@@ -238,15 +252,11 @@ def is_error_acceptable(error_percent):
     检查误差是否在允许范围内 (-1%到3%)
     Check if error is within acceptable range (-1% to 3%)
     
-    参数:
-        error_percent: 误差百分比 (%)
-    Parameters:
-        error_percent: Error percentage (%)
+    参数/Parameters:
+        error_percent: 误差百分比 (%) / Error percentage (%)
     
-    返回:
-        bool: 是否在允许范围内
-    Return:
-        bool: Whether it is within acceptable range
+    返回/Return:
+        bool: 是否在允许范围内 / Whether it is within acceptable range
     """
     return -1 <= error_percent <= 3
 
@@ -256,15 +266,11 @@ def count_resistor_types(resistors):
     计算使用的电阻种类数
     Calculate number of resistor types used
     
-    参数:
-        resistors: 电阻值列表
-    Parameters:
-        resistors: List of resistor values
+    参数/Parameters:
+        resistors: 电阻值列表 / List of resistor values
     
-    返回:
-        int: 电阻种类数
-    Return:
-        int: Number of resistor types
+    返回/Return:
+        int: 电阻种类数 / Number of resistor types
     """
     return len(set(resistors))
 
@@ -274,15 +280,11 @@ def calculate_common_score(resistors):
     计算电阻常用程度得分,常用电阻值得分更高
     Calculate resistor commonness score, common resistor values get higher scores
     
-    参数:
-        resistors: 电阻值列表
-    Parameters:
-        resistors: List of resistor values
+    参数/Parameters:
+        resistors: 电阻值列表 / List of resistor values
     
-    返回:
-        int: 常用程度得分
-    Return:
-        int: Commonness score
+    返回/Return:
+        int: 常用程度得分 / Commonness score
     """
     score = 0
     for r in resistors:
@@ -300,15 +302,11 @@ def get_sort_key(result):
     Sorting rules: Vout zero error > positive error > negative error
     Priority criteria: fewer RT resistors (single resistor priority) > minimum Vout error > fewer RT resistor types > common resistor values
     
-    参数:
-        result: 结果字典
-    Parameters:
-        result: Result dictionary
+    参数/Parameters:
+        result: 结果字典 / Result dictionary
     
-    返回:
-        tuple: 排序键
-    Return:
-        tuple: Sort key
+    返回/Return:
+        tuple: 排序键 / Sort key
     """
     error_mv = result['error_mv']
     error_percent = result['error_percent']
@@ -326,11 +324,9 @@ def get_sort_key(result):
     else:
         error_type = 2
     
-    # 排序键:(电阻数量, 误差类型, 误差绝对值, 电阻种类数, -常用程度得分)
-    # 误差类型越小越好,误差绝对值越小越好,电阻种类数越少越好,常用程度得分越高越好
-    # Sort key: (number of resistors, error type, absolute error, number of resistor types, -commonness score)
-    # Smaller error type is better, smaller absolute error is better, fewer resistor types is better, higher commonness score is better
-    return (resistor_count, error_type, abs(error_percent), resistor_types, -common_score)
+    # 排序键:(电阻数量, 误差类型, 误差绝对值(消除浮点噪声), 电阻种类数, -常用程度得分)
+    # Sort key: (number of resistors, error type, rounded abs error, number of resistor types, -commonness score)
+    return (resistor_count, error_type, round(abs(error_percent), 9), resistor_types, -common_score)
 
 # 主计算函数 / Main calculation function
 def calculate_dcdc_resistors(vout, vfb, custom_e6=None, custom_rb=None):
@@ -338,39 +334,34 @@ def calculate_dcdc_resistors(vout, vfb, custom_e6=None, custom_rb=None):
     计算DCDC电源的分压电阻RT和RB
     Calculate voltage divider resistors RT and RB for DCDC power supply
     
-    参数:
-        vout: 目标输出电压 (V)
-        vfb: 反馈参考电压 (V)
-        custom_e6: 自定义E6系列电阻值列表(可选)
-        custom_rb: 自定义RB电阻值列表(可选)
-    Parameters:
-        vout: Target output voltage (V)
-        vfb: Feedback reference voltage (V)
-        custom_e6: Custom E6 series resistor values list (optional)
-        custom_rb: Custom RB resistor values list (optional)
+    参数/Parameters:
+        vout: 目标输出电压 (V) / Target output voltage (V)
+        vfb: 反馈参考电压 (V) / Feedback reference voltage (V)
+        custom_e6: 自定义E6系列电阻值列表(可选) / Custom E6 series resistor values list (optional)
+        custom_rb: 自定义RB电阻值列表(可选) / Custom RB resistor values list (optional)
     
-    返回:
+    返回/Return:
         list: 包含RT、RB、实际Vout、误差、电阻组合方式等信息的字典列表
-    Return:
-        list: List of dictionaries containing RT, RB, actual Vout, error, resistor combination method, etc.
+              List of dictionaries containing RT, RB, actual Vout, error, resistor combination method, etc.
     """
+    # 参数校验 / Input validation
+    calculate_ideal_k(vout, vfb)
+    if vout < vfb:
+        return []
+
     # 使用自定义RB值或默认值 / Use custom RB values or default values
-    rb_values = custom_rb if custom_rb else RB_VALUES
+    rb_values = [r for r in (custom_rb if custom_rb else RB_VALUES) if r > 0]
+    if not rb_values:
+        return []
     
     # 生成RT候选值 / Generate RT candidate values
-    rt_candidates = generate_rt_candidates()
-    
-    # 计算理想k值 / Calculate ideal k value
-    ideal_k = calculate_ideal_k(vout, vfb)
+    rt_candidates = generate_rt_candidates(custom_e6)
     
     # 存储所有符合要求的结果 / Store all qualified results
     results = []
     
     # 遍历所有RB值 / Iterate through all RB values
     for rb in rb_values:
-        # 计算理想RT值 / Calculate ideal RT value
-        ideal_rt = ideal_k * rb
-        
         # 遍历所有RT候选值 / Iterate through all RT candidate values
         for rt, method, resistors in rt_candidates:
             # 计算实际输出电压 / Calculate actual output voltage
@@ -409,17 +400,13 @@ def calculate_dcdc_resistors(vout, vfb, custom_e6=None, custom_rb=None):
 # 格式化输出结果 / Format output results
 def format_results(results, vout, vfb):
     """
-    格式化输出结果
-    Format output results
+    格式化输出结果（中英文双语）
+    Format output results (bilingual Chinese/English)
     
-    参数:
-        results: 结果列表
-        vout: 目标输出电压 (V)
-        vfb: 反馈参考电压 (V)
-    Parameters:
-        results: List of results
-        vout: Target output voltage (V)
-        vfb: Feedback reference voltage (V)
+    参数/Parameters:
+        results: 结果列表 / List of results
+        vout: 目标输出电压 (V) / Target output voltage (V)
+        vfb: 反馈参考电压 (V) / Feedback reference voltage (V)
     """
     print(f"\n=== DCDC分压电阻计算结果 (Vout={vout}V, VFB={vfb}V) ===")
     print(f"=== DCDC Voltage Divider Resistor Calculation Results (Vout={vout}V, VFB={vfb}V) ===")
@@ -427,20 +414,20 @@ def format_results(results, vout, vfb):
     print("Sorting rules: Vout zero error > positive error > negative error")
     print("优先标准：RT使用电阻数量少(单颗优先) > Vout误差最小 > RT使用电阻种类少 > 常用电阻值")
     print("Priority criteria: fewer RT resistors (single resistor priority) > minimum Vout error > fewer RT resistor types > common resistor values")
-    print("-" * 120)
+    print("-" * 108)
     
-    # 辅助函数：格式化数字，去掉无效的小数点和末尾的0 / Helper function: format number, remove unnecessary decimal points and trailing zeros
-    def format_number(num, decimal_places=3):
-        formatted = f"{num:.{decimal_places}f}"
-        # 去掉末尾的0和无效的小数点 / Remove trailing zeros and unnecessary decimal points
-        if '.' in formatted:
-            formatted = formatted.rstrip('0').rstrip('.')
-        return formatted
-    
-    # 输出精简版制表格式 / Output compact tabular format
-    print(f"{'序号':<6} {'实际Vout':<14} {'误差 (mV)':<12} {'RT (kΩ)':<12} {'使用电阻':<14} {'组合方式':<8} {'误差 (%)':<10} {'RB (kΩ)':<8}")
-    print(f"{'No.':<6} {'Actual Vout':<14} {'Error (mV)':<12} {'RT (kΩ)':<12} {'Resistors':<14} {'Method':<8} {'Error (%)':<10} {'RB (kΩ)':<8}")
-    print("-" * 120)
+    # 输出精简版制表格式（按终端显示宽度对齐）/ Output compact tabular format (CJK width aware)
+    print(
+        f"{_pad('序号', 6)} {_pad('实际Vout(V)', 13)} {_pad('误差(mV)', 10)} "
+        f"{_pad('RT(kΩ)', 10)} {_pad('使用电阻(kΩ)', 16)} {_pad('组合方式', 10)} "
+        f"{_pad('误差(%)', 10)} {_pad('RB(kΩ)', 8)}"
+    )
+    print(
+        f"{_pad('No.', 6)} {_pad('Actual Vout', 13)} {_pad('Error(mV)', 10)} "
+        f"{_pad('RT(kΩ)', 10)} {_pad('Resistors(kΩ)', 16)} {_pad('Method', 10)} "
+        f"{_pad('Error(%)', 10)} {_pad('RB(kΩ)', 8)}"
+    )
+    print("-" * 108)
     
     for i, result in enumerate(results, 1):
         rt = result['rt']
@@ -449,112 +436,83 @@ def format_results(results, vout, vfb):
         error_mv = result['error_mv']
         error_percent = result['error_percent']
         method = result['rt_method']
+        method_en = METHOD_EN.get(method, method)
         resistors = result['rt_resistors']
         
-        # 格式化电阻值，去掉无效的0 / Format resistor values, remove unnecessary zeros
-        formatted_resistors = [format_number(r, 1) for r in resistors]
+        formatted_resistors = [format_number(r, 3) for r in resistors]
         resistor_str = ", ".join(formatted_resistors)
-        
-        # 格式化RT值，去掉无效的0 / Format RT value, remove unnecessary zeros
         formatted_rt = format_number(rt, 3)
-        
-        # 格式化实际Vout，保留三位小数但去掉无效的0 / Format actual Vout, keep three decimal places but remove unnecessary zeros
         formatted_vout = format_number(actual_vout, 3)
         
-        print(f"{i:<6} {formatted_vout:<14} {error_mv:<12.1f} {formatted_rt:<12} {resistor_str:<14} {method:<8} {error_percent:<10.2f} {format_number(rb, 1):<8}")
+        print(
+            f"{_pad(i, 6)} {_pad(formatted_vout, 13)} {_pad(f'{error_mv:+.1f}', 10)} "
+            f"{_pad(formatted_rt, 10)} {_pad(resistor_str, 16)} {_pad(f'{method}/{method_en}', 10)} "
+            f"{_pad(f'{error_percent:+.2f}', 10)} {_pad(format_number(rb, 3), 8)}"
+        )
     
-    print("-" * 120)
+    print("-" * 108)
     print(f"共找到 {len(results)} 组符合要求的结果")
     print(f"Found {len(results)} qualified results")
     print()
     
     # 输出详细格式 / Output detailed format
-    print("=" * 120)
+    print("=" * 108)
     for i, result in enumerate(results, 1):
         rt = result['rt']
         rb = result['rb']
         actual_vout = result['actual_vout']
-        error_mv = result['error_mv']
         error_percent = result['error_percent']
         method = result['rt_method']
+        method_en = METHOD_EN.get(method, method)
         resistors = result['rt_resistors']
         
-        # 格式化输出，去掉无效的0 / Format output, remove unnecessary zeros
         formatted_vout = format_number(actual_vout, 3)
         formatted_rt = format_number(rt, 3)
-        formatted_rb = format_number(rb, 1)
-        
-        # 格式化电阻值，去掉无效的0 / Format resistor values, remove unnecessary zeros
-        formatted_resistors = [format_number(r, 1) for r in resistors]
+        formatted_rb = format_number(rb, 3)
+        formatted_resistors = [format_number(r, 3) for r in resistors]
         resistor_str = " 和 ".join(formatted_resistors)
         resistor_str_en = " and ".join(formatted_resistors)
         
-        # 合并为一行输出 / Combine into one line output
-        print(f"-->第[{i}]组结果: 输出{formatted_vout} V, 精度 {abs(error_percent):.1f}%，RT= {formatted_rt} kΩ, RT由 {resistor_str} {method}得到, RB={formatted_rb} kΩ")
-        print(f"-->Result [{i}]: Output {formatted_vout} V, tol {abs(error_percent):.1f}%, RT= {formatted_rt} kΩ, RT obtained by {resistor_str_en} {method}, RB={formatted_rb} kΩ")
+        print(f"-->第[{i}]组结果: 输出{formatted_vout} V, 误差 {error_percent:+.2f}%，RT={formatted_rt} kΩ, RT由 {resistor_str} {method}得到, RB={formatted_rb} kΩ")
+        print(f"-->Result [{i}]: Output {formatted_vout} V, Error {error_percent:+.2f}%, RT={formatted_rt} kΩ, RT obtained by {resistor_str_en} ({method_en}), RB={formatted_rb} kΩ")
     
-    print("=" * 120)
-
-# 示例调用
-def example_usage():
-    """
-    示例调用
-    """
-    # 定义Vout和VFB的取值范围
-    vout_values = [5.0, 3.3, 1.8, 1.2, 1.0, 0.9]   # Vout: 5V、3.3V、1.8V、1.2V、1.0V、0.9V
-    vfb_values = [0.6, 0.8, 1.0, 1.2]              # VFB: 0.6V、0.8V、1.0V、1.2V
-    
-    # 生成所有可能的Vout和VFB组合
-    test_cases = []
-    for vout in vout_values:
-        for vfb in vfb_values:
-            test_cases.append((vout, vfb))
-    
-    # 遍历所有测试用例
-    for vout, vfb in test_cases:
-        print(f"\n\n测试:Vout={vout}V, VFB={vfb}V")
-        results = calculate_dcdc_resistors(vout, vfb)
-        format_results(results, vout, vfb)
+    print("=" * 108)
 
 # 导出结果到txt文件 / Export results to txt file
-def export_results_to_txt(results, vout, vfb):
+def export_results_to_txt(results, vout, vfb, output_dir="."):
     """
-    导出结果到txt文件
-    Export results to txt file
+    导出结果到txt文件（中英文双语）
+    Export results to txt file (bilingual Chinese/English)
     
-    参数:
-        results: 结果列表
-        vout: 目标输出电压 (V)
-        vfb: 反馈参考电压 (V)
-    Parameters:
-        results: List of results
-        vout: Target output voltage (V)
-        vfb: Feedback reference voltage (V)
+    参数/Parameters:
+        results: 结果列表 / List of results
+        vout: 目标输出电压 (V) / Target output voltage (V)
+        vfb: 反馈参考电压 (V) / Feedback reference voltage (V)
+        output_dir: 输出目录 / Output directory (default: ".")
     """
-    # 生成文件名 / Generate filename
-    filename = f"dcdc_results_vout{vout}_vfb{vfb}.txt"
-    
-    # 辅助函数：格式化数字，去掉无效的0 / Helper function: format number, remove unnecessary zeros
-    def format_number(num, decimal_places=3):
-        formatted = f"{num:.{decimal_places}f}"
-        if '.' in formatted:
-            formatted = formatted.rstrip('0').rstrip('.')
-        return formatted
+    os.makedirs(output_dir, exist_ok=True)
+    filename = os.path.join(output_dir, f"dcdc_results_vout{vout}_vfb{vfb}.txt")
     
     with open(filename, 'w', encoding='utf-8') as f:
-        # 写入标题和说明 / Write title and description
         f.write(f"=== DCDC分压电阻计算结果 (Vout={vout}V, VFB={vfb}V) ===\n")
         f.write(f"=== DCDC Voltage Divider Resistor Calculation Results (Vout={vout}V, VFB={vfb}V) ===\n")
         f.write("排序规则：Vout零误差 > 正误差 > 负误差\n")
         f.write("Sorting rules: Vout zero error > positive error > negative error\n")
         f.write("优先标准：RT使用电阻数量少(单颗优先) > Vout误差最小 > RT使用电阻种类少 > 常用电阻值\n")
         f.write("Priority criteria: fewer RT resistors (single resistor priority) > minimum Vout error > fewer RT resistor types > common resistor values\n")
-        f.write("-" * 120 + "\n")
-        f.write(f"{'序号':<6} {'实际Vout (V)':<15} {'误差 (mV)':<12} {'RT (kΩ)':<12} {'使用的E6电阻值 (kΩ)':<25} {'组合方式':<8} {'误差 (%)':<10} {'RB (kΩ)':<8}\n")
-        f.write(f"{'No.':<6} {'Actual Vout (V)':<15} {'Error (mV)':<12} {'RT (kΩ)':<12} {'E6 Resistor Values (kΩ)':<25} {'Method':<8} {'Error (%)':<10} {'RB (kΩ)':<8}\n")
-        f.write("-" * 120 + "\n")
+        f.write("-" * 112 + "\n")
+        f.write(
+            f"{_pad('序号', 6)} {_pad('实际Vout(V)', 13)} {_pad('误差(mV)', 10)} "
+            f"{_pad('RT(kΩ)', 10)} {_pad('使用的E6电阻(kΩ)', 20)} {_pad('组合方式', 14)} "
+            f"{_pad('误差(%)', 10)} {_pad('RB(kΩ)', 8)}\n"
+        )
+        f.write(
+            f"{_pad('No.', 6)} {_pad('Actual Vout', 13)} {_pad('Error(mV)', 10)} "
+            f"{_pad('RT(kΩ)', 10)} {_pad('E6 Resistors(kΩ)', 20)} {_pad('Method', 14)} "
+            f"{_pad('Error(%)', 10)} {_pad('RB(kΩ)', 8)}\n"
+        )
+        f.write("-" * 112 + "\n")
         
-        # 写入制表格式结果 / Write tabular format results
         for i, result in enumerate(results, 1):
             rt = result['rt']
             rb = result['rb']
@@ -562,80 +520,66 @@ def export_results_to_txt(results, vout, vfb):
             error_mv = result['error_mv']
             error_percent = result['error_percent']
             method = result['rt_method']
+            method_en = METHOD_EN.get(method, method)
             resistors = result['rt_resistors']
             
-            # 格式化电阻值，去掉无效的0 / Format resistor values, remove unnecessary zeros
-            formatted_resistors = [format_number(r, 1) for r in resistors]
+            formatted_resistors = [format_number(r, 3) for r in resistors]
             resistor_str = ", ".join(formatted_resistors)
-            
-            # 格式化RT值，去掉无效的0 / Format RT value, remove unnecessary zeros
             formatted_rt = format_number(rt, 3)
-            
-            # 格式化实际Vout，保留三位小数但去掉无效的0 / Format actual Vout, keep three decimal places but remove unnecessary zeros
             formatted_vout = format_number(actual_vout, 3)
             
-            f.write(f"{i:<6} {formatted_vout:<15} {error_mv:<12.1f} {formatted_rt:<12} {resistor_str:<25} {method:<8} {error_percent:<10.2f} {format_number(rb, 1):<8}\n")
+            f.write(
+                f"{_pad(i, 6)} {_pad(formatted_vout, 13)} {_pad(f'{error_mv:+.1f}', 10)} "
+                f"{_pad(formatted_rt, 10)} {_pad(resistor_str, 20)} {_pad(f'{method}/{method_en}', 14)} "
+                f"{_pad(f'{error_percent:+.2f}', 10)} {_pad(format_number(rb, 3), 8)}\n"
+            )
         
-        f.write("-" * 120 + "\n")
+        f.write("-" * 112 + "\n")
         f.write(f"共找到 {len(results)} 组符合要求的结果\n")
         f.write(f"Found {len(results)} qualified results\n\n")
         
-        # 写入详细格式结果 / Write detailed format results
-        f.write("=" * 120 + "\n")
+        f.write("=" * 112 + "\n")
         for i, result in enumerate(results, 1):
             rt = result['rt']
             rb = result['rb']
             actual_vout = result['actual_vout']
-            error_mv = result['error_mv']
             error_percent = result['error_percent']
             method = result['rt_method']
+            method_en = METHOD_EN.get(method, method)
             resistors = result['rt_resistors']
             
-            # 格式化输出，去掉无效的0 / Format output, remove unnecessary zeros
             formatted_vout = format_number(actual_vout, 3)
             formatted_rt = format_number(rt, 3)
-            formatted_rb = format_number(rb, 1)
-            
-            # 格式化电阻值，去掉无效的0 / Format resistor values, remove unnecessary zeros
-            formatted_resistors = [format_number(r, 1) for r in resistors]
+            formatted_rb = format_number(rb, 3)
+            formatted_resistors = [format_number(r, 3) for r in resistors]
             resistor_str = " 和 ".join(formatted_resistors)
             resistor_str_en = " and ".join(formatted_resistors)
             
-            # 合并为一行输出 / Combine into one line output
-            f.write(f"-->第[{i}]组结果: 输出{formatted_vout} V, 误差 {abs(error_percent):.1f}%，RT={formatted_rt} kΩ, RT由 {resistor_str} {method}得到, RB={formatted_rb} kΩ\n")
-            f.write(f"-->Result [{i}]: Output {formatted_vout} V, Error {abs(error_percent):.1f}%, RT={formatted_rt} kΩ, RT obtained by {resistor_str_en} {method}, RB={formatted_rb} kΩ\n\n")
+            f.write(f"-->第[{i}]组结果: 输出{formatted_vout} V, 误差 {error_percent:+.2f}%，RT={formatted_rt} kΩ, RT由 {resistor_str} {method}得到, RB={formatted_rb} kΩ\n")
+            f.write(f"-->Result [{i}]: Output {formatted_vout} V, Error {error_percent:+.2f}%, RT={formatted_rt} kΩ, RT obtained by {resistor_str_en} ({method_en}), RB={formatted_rb} kΩ\n\n")
         
-        f.write("=" * 120 + "\n")
+        f.write("=" * 112 + "\n")
     
     print(f"结果已导出到文件: {filename}")
     print(f"Results exported to file: {filename}")
+    return filename
 
-# 修改example_usage函数，添加导出功能 / Modify example_usage function, add export functionality
-def example_usage():
+# 示例调用 / Example usage
+def example_usage(output_dir="."):
     """
-    示例调用
-    Example usage
+    示例调用，测试预设的Vout/VFB组合并导出结果
+    Example usage: test preset Vout/VFB combinations and export results
     """
-    # 定义Vout和VFB的取值范围 / Define Vout and VFB value ranges
-    vout_values = [5.0, 3.3, 1.8, 1.2, 1.0, 0.9]   # Vout: 5V、3.3V、1.8V、1.2V、1.0V、0.9V
-    vfb_values = [0.6, 0.8, 1.0, 1.2]              # VFB: 0.6V、0.8V、1.0V、1.2V
+    vout_values = [5.0, 3.3, 1.8, 1.2, 1.0, 0.9]
+    vfb_values = [0.6, 0.8, 1.0, 1.2]
     
-    # 生成所有可能的Vout和VFB组合 / Generate all possible Vout and VFB combinations
-    test_cases = []
     for vout in vout_values:
         for vfb in vfb_values:
-            test_cases.append((vout, vfb))
-    
-    # 遍历所有测试用例 / Iterate through all test cases
-    for vout, vfb in test_cases:
-        print(f"\n\n测试:Vout={vout}V, VFB={vfb}V")
-        print(f"\n\nTest:Vout={vout}V, VFB={vfb}V")
-        results = calculate_dcdc_resistors(vout, vfb)
-        format_results(results, vout, vfb)
-        
-        # 导出结果到txt文件 / Export results to txt file
-        if results:
-            export_results_to_txt(results, vout, vfb)
+            print(f"\n\n测试/Test: Vout={vout}V, VFB={vfb}V")
+            results = calculate_dcdc_resistors(vout, vfb)
+            format_results(results, vout, vfb)
+            if results:
+                export_results_to_txt(results, vout, vfb, output_dir=output_dir)
 
 # 主函数 / Main function
 if __name__ == "__main__":
